@@ -4,3 +4,6 @@ export const SIGN_IN_PATH = '/sign-in';
 export const SIGN_UP_PATH = '/sign-up';
 // FR-ID-01: a new account goes home, and home sends an owner without a project to the wizard (FR-PRJ-01).
 export const AFTER_SIGN_UP_PATH = HOME_PATH;
+/** The owner's share links (3.11), and the public page a link opens (no sign-in). */
+export const SHARE_PATH = '/share';
+export const sharedReportPath = (token: string) => `/share/${token}`;

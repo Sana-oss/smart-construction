@@ -16,6 +16,10 @@
 
 begin;
 
+-- Share links (0033) point at their creator's profile without a cascade, and deleting one writes an audit row that only a project
+-- member may write. So they are removed first with triggers off for this transaction (needs the postgres role, as the SQL editor has).
+set local session_replication_role = replica;
+
 create temporary table e2e_users on commit drop as
   select id from auth.users
   where email like '2189500%@phone.rakeeza.invalid'
@@ -24,6 +28,8 @@ create temporary table e2e_users on commit drop as
 create temporary table e2e_projects on commit drop as
   select id from public.projects where owner_id in (select id from e2e_users);
 
+delete from public.shared_reports where project_id in (select id from e2e_projects);
+set local session_replication_role = origin;
 delete from public.outbox_events where project_id in (select id from e2e_projects);
 delete from public.audit_log where project_id in (select id from e2e_projects) or actor_id in (select id from e2e_users);
 delete from auth.users where id in (select id from e2e_users);

@@ -61,6 +61,10 @@ read-only share link); hard-blocking phase closure or work start; WhatsApp, supp
   filter (one shared filter, so the totals match); wrong dates are said on screen and the period falls back to «كل الفترات» WITH the
   reason (never silently), and the CSV refuses them (400). Export = print (browser print, also saves a PDF) and a CSV file together;
   planned vs actual stays for «كل الفترات» only, on screen, in print and in the file.
+- **3.11 share link (21 Nov):** no engineer accounts; the owner makes a link showing sections he picks per link (phases and progress,
+  pre-pour checklists and results, defects, concrete log), 7, 14 or 30 days (default 7), a private name, instant revocation, several
+  links, shown once (only the hash is stored), owner-only. NEVER money, contracts, prices, the owner's name, phone or identity, and no
+  photos or documents in this version (private storage needs a new policy for a visitor without an account; not tried).
 
 ## Technical patterns established
 - DB per feature: BEFORE guard trigger (same project, never moves, no future dates, server-stamped timestamps) + AFTER
@@ -72,6 +76,9 @@ read-only share link); hard-blocking phase closure or work start; WhatsApp, supp
   at phase end, stop-plan cost into the comparison form.
 - Photos: compressed in the browser, one-time upload token, server checks type/size, unused uploads removed, replaced
   files removed, signed links 10 min.
+- **Anonymous read (share link):** the visitor is `anon`, recognized by a header token that SQL hashes; it reads only `share_*_v` views (chosen
+  columns, `security_barrier`, gated by `private.share_link()`), never a table, never the service role. A function a view calls is
+  EXECUTE-checked on the CALLER, so `anon` is granted exactly the functions the views call (they sit in `private`, not an API schema).
 - Client forms that upload or pre-check do it in `onSubmit` (not the form action) so a refusal keeps the owner's answers.
 
 ## Rejected / failed approaches
