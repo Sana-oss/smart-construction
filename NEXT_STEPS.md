@@ -2,9 +2,10 @@
 
 ## 1. Immediate next action
 
-**Merge the open pull request** (contracts deepening, quick-expense receipt fix, status refresh), then ask the owner what comes next.
-No migration is pending (next number 0033). Candidates: FR-FIN-05 deepening (a period with two dates, export or print), editing an
-extra work itself, or the engineer-dependent items once the engineer answers.
+**Merge the pull request of the report deepening** (FR-FIN-05: a period between two dates in the report and the expenses filter,
+print, CSV), then ask the owner what comes next. No migration is pending (next number 0033). Candidates: the engineer share link
+(3.11), preparing the delivery (e2e against the published site, the presentation scenario, a committee explanation per feature),
+editing an extra work itself, or the engineer-dependent items once the engineer answers.
 
 With about six weeks to the 1 January 2027 delivery, prefer small, bounded items and keep the last weeks for review, testing and
 the committee documentation.
@@ -15,7 +16,7 @@ the committee documentation.
 - Stabilize the dev environment: repo on USB `E:` disconnects (crashes e2e) when worked on locally. Move to an internal disk or fix USB (owner's call).
 
 **P2 — normal**
-- FR-FIN-05 deepening: a period with two dates the owner picks; export or print; review the report screen with the designer (no design screen existed).
+- Review the expenses report screen (and its print) with the designer: no design screen existed for it.
 - 3.22 trade packs — **blocked on the engineer** (D7, D8); engine (quality checklists) is ready.
 - Engineer review of unreviewed content (D4, D10, rebar coefficient 162, readiness and stop-plan templates) — external.
 

@@ -71,15 +71,16 @@ mutation run, UI, e2e on staging, and docs:
 | 3.16 contracts and payment schedule (slice 1) | FR-FIN-08, FR-FIN-12, FR-FIN-09 (schedule) | 0031 | `finance/domain/contracts.ts`, `/contracts/*` |
 | 3.16 pay an installment, its expense, release the retained part (slice 2) | FR-FIN-09 | 0032 | `finance/domain/payments.ts`, `/contracts/[id]/payments/[paymentId]`, `src/app/contracts/due.ts` |
 | Expenses report by phase and type; planned vs actual for «كل الفترات» (PR #47) | FR-FIN-05 | — | `finance/domain/expense-report.ts`, `/expenses/report` |
-| 3.16 deepening: edit a contract and an unpaid payment; link extra works to a contract (open PR) | FR-FIN-08/09, FR-FIN-10 | — | `finance/application/contracts.ts`, `/contracts/[id]/edit`, `/contracts/[id]/payments/[paymentId]/edit`, `ExtrasList` |
+| Report deepening: a period between two dates (report and list filter), print, CSV (branch `feat/report-deepening`) | FR-FIN-05 | — | `finance/domain/expense-filter.ts`, `expense-report-csv.ts`, `/expenses/report/export`, `PrintButton.tsx` |
+| 3.16 deepening: edit a contract and an unpaid payment; link extra works to a contract (PR #48) | FR-FIN-08/09, FR-FIN-10 | — | `finance/application/contracts.ts`, `/contracts/[id]/edit`, `/contracts/[id]/payments/[paymentId]/edit`, `ExtrasList` |
 
 Bugs fixed along the way (all merged): a form refusal in the page wiped the owner's answers (React resets a form after
 its action — check/upload moved to `onSubmit`, in `CheckItemForm` and `IssueForm`); the pre-pour form offered the
 readiness template (now filtered by kind); several old DB tests adapted to new rules (`rls_0002`, `rls_0007`, `rls_0010`,
 `rls_0025`, `rls_0027`) with comments — each still tests what it tested.
 
-Last verified results (21 Nov, open pull request): `npm run check` 641 unit tests pass; `npm run build` passes; 63 DB test files pass
-(Postgres 16; mutation runs for every new migration); full e2e on staging 62 passed, 1 skipped (HEIC, needs a real iPhone file);
+Last verified results (21 Nov, open pull request): `npm run check` 657 unit tests pass; `npm run build` passes; 63 DB test files pass
+(Postgres 16; mutation runs for every new migration); full e2e on staging 66 passed, 1 skipped (HEIC, needs a real iPhone file);
 all 34 Mermaid diagrams in `analysis_and_design.md` parse.
 
 ---
@@ -170,8 +171,8 @@ projects' `outbox_events` and `audit_log` rows (projects cascade). Test files ar
 
 ## 9. Git status (verified 21 Nov)
 
-- `main` @ `ad8d2fa` contains PR #46 (contracts and payments) and PR #47 (FR-FIN-05 expenses report). One pull request is open on top
-  of it (contracts deepening, quick-expense fix, status refresh).
+- `main` @ `7b37a8c` contains PR #46 (contracts and payments), PR #47 (FR-FIN-05 expenses report) and PR #48 (contracts deepening,
+  quick-expense fix, status refresh). The report deepening is on branch `feat/report-deepening`, waiting for its pull request.
 - Untracked: `.claude/` and `AGENTS.md` — **deliberately never committed** (owner's rule). `.env.local` is git-ignored.
 - Nothing unfinished.
 
