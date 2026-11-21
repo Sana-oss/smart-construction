@@ -44,7 +44,7 @@ Vercel sign-in; GitHub `Sana-oss/smart-construction` with CI (`.github/workflows
 tests on Postgres 16). n8n and the AI assistant are planned, read-only, not built.
 
 **Structure (top level).** `src/app` (routes), `src/modules`, `src/shared-kernel`, `src/platform`, `supabase/migrations`
-(0001–0032), `tests/db` (RLS/migration SQL tests), `tests/e2e` (Playwright), `docs/` (source-of-truth documents),
+(0001–0033), `tests/db` (RLS/migration SQL tests), `tests/e2e` (Playwright), `docs/` (source-of-truth documents),
 `Design/` (teammate's Figma exports + outline), `scripts/test-db.sh`.
 
 ---
@@ -71,17 +71,18 @@ mutation run, UI, e2e on staging, and docs:
 | 3.16 contracts and payment schedule (slice 1) | FR-FIN-08, FR-FIN-12, FR-FIN-09 (schedule) | 0031 | `finance/domain/contracts.ts`, `/contracts/*` |
 | 3.16 pay an installment, its expense, release the retained part (slice 2) | FR-FIN-09 | 0032 | `finance/domain/payments.ts`, `/contracts/[id]/payments/[paymentId]`, `src/app/contracts/due.ts` |
 | Expenses report by phase and type; planned vs actual for «كل الفترات» (PR #47) | FR-FIN-05 | — | `finance/domain/expense-report.ts`, `/expenses/report` |
-| Report deepening: a period between two dates (report and list filter), print, CSV (branch `feat/report-deepening`) | FR-FIN-05 | — | `finance/domain/expense-filter.ts`, `expense-report-csv.ts`, `/expenses/report/export`, `PrintButton.tsx` |
+| Report deepening: a period between two dates (report and list filter), print, CSV (PR #49) | FR-FIN-05 | — | `finance/domain/expense-filter.ts`, `expense-report-csv.ts`, `/expenses/report/export`, `PrintButton.tsx` |
 | 3.16 deepening: edit a contract and an unpaid payment; link extra works to a contract (PR #48) | FR-FIN-08/09, FR-FIN-10 | — | `finance/application/contracts.ts`, `/contracts/[id]/edit`, `/contracts/[id]/payments/[paymentId]/edit`, `ExtrasList` |
+| 3.11 read-only share link for the engineer (branch `feat/share-link`) | FR-ID-04 | 0033 | `identity/domain/share-link.ts`, `identity/application/share-links.ts`, `/share`, `/share/[token]`, `platform/supabase/share.ts` |
 
 Bugs fixed along the way (all merged): a form refusal in the page wiped the owner's answers (React resets a form after
 its action — check/upload moved to `onSubmit`, in `CheckItemForm` and `IssueForm`); the pre-pour form offered the
 readiness template (now filtered by kind); several old DB tests adapted to new rules (`rls_0002`, `rls_0007`, `rls_0010`,
 `rls_0025`, `rls_0027`) with comments — each still tests what it tested.
 
-Last verified results (21 Nov, open pull request): `npm run check` 657 unit tests pass; `npm run build` passes; 63 DB test files pass
-(Postgres 16; mutation runs for every new migration); full e2e on staging 66 passed, 1 skipped (HEIC, needs a real iPhone file);
-all 34 Mermaid diagrams in `analysis_and_design.md` parse.
+Last verified results (21 Nov, open pull request): `npm run check` 681 unit tests pass; `npm run build` passes; 65 DB test files pass
+(Postgres 16; mutation runs for every new migration); full e2e on staging 73 passed, 1 skipped (HEIC, needs a real iPhone file);
+all 36 Mermaid diagrams in `analysis_and_design.md` parse.
 
 ---
 
@@ -93,7 +94,7 @@ all 34 Mermaid diagrams in `analysis_and_design.md` parse.
   refreshed on 21 Nov.
 - **Broken:** nothing known in code. Environment: the USB drive `E:` (holds the repo) disconnects intermittently — see §6.
 - **Not built:** 3.22 trade packs, 3.6 AI assistant + knowledge base, 3.20 offline,
-  3.21 weekly report (n8n) + outbox worker, 3.11 read-only share link, 3.23 phase handover/stock count (cut, "designed and
+  3.21 weekly report (n8n) + outbox worker, 3.23 phase handover/stock count (cut, "designed and
   documented"), engineer review workflow (no engineer accounts by design).
 - **Stage:** priority 0 and 1 complete; priority 2 nearly complete (3.16 done; trade packs wait for the engineer).
 
@@ -128,7 +129,7 @@ priorities §8, decisions D1–D10 §16.3, execution rules §17); `docs/system_a
 cite them in commits); `docs/project_change_register.md` (every decision and slice, dated); `docs/status_report_week1.md`;
 `tests/e2e/README.md` (one paragraph per spec); `Design/Screens/rakeza-v2-63-screens.outline.txt` (screen texts S01–S34).
 
-**Database:** `supabase/migrations/0001…0032` (append-only; never edit an applied one). All applied to staging
+**Database:** `supabase/migrations/0001…0033` (append-only; never edit an applied one). All applied to staging
 `rakeeza-staging`. Every table has RLS (`is_member`/`can_write` in schema `private`); global reference tables without
 `project_id` are the stated exception: `phase_templates`, `calc_coefficients`, `checklist_templates`, `kb_entries`,
 `trade_templates`. Helpers: `private.today_tripoli()`, `private.log_audit()`, `private.emit_event()` (outbox),
@@ -136,6 +137,9 @@ cite them in commits); `docs/project_change_register.md` (every decision and sli
 `create_first_project`, `create_expense`, `update_phase_schedule` (8 params since 0029: `p_start_gaps`,
 `p_close_open_issues`), `record_purchase`, `create_checklist`, `create_readiness_checklist`, `create_stop_plan`, `confirm_payment_paid`, `release_payment_retained` (0032).
 Rule: no callable SECURITY DEFINER function in `public`.
+**Share link (0033):** the visitor is `anon`, recognized by the header `x-share-token` (hashed in SQL, compared with `shared_reports.token_hash`);
+he reads only seven `share_*_v` views (`security_barrier`, chosen columns, gated by `private.share_link()`), never a table, never the
+service role. `anon` has EXECUTE on exactly four `private` wrappers because a view's function calls are checked on the caller.
 
 **Storage:** private bucket `project-files`; paths `<project id>/{photos,documents,receipts,checklists,issues}/<uuid>.jpg`;
 browser uploads with a one-time token from a Server Action, server checks type/size, signed links 10 min.
@@ -167,12 +171,12 @@ projects' `outbox_events` and `audit_log` rows (projects cascade). Test files ar
 
 ---
 
-## 8. Immediate next step → `NEXT_STEPS.md` §1 (merge the contracts pull request, then the next P2 item).
+## 8. Immediate next step → `NEXT_STEPS.md` §1 (merge the share-link pull request, then ask the owner).
 
 ## 9. Git status (verified 21 Nov)
 
-- `main` @ `7b37a8c` contains PR #46 (contracts and payments), PR #47 (FR-FIN-05 expenses report) and PR #48 (contracts deepening,
-  quick-expense fix, status refresh). The report deepening is on branch `feat/report-deepening`, waiting for its pull request.
+- `main` @ `4b2b92d` contains PR #46–#49 (contracts and payments, expenses report, their deepenings). The share link (3.11) is on
+  branch `feat/share-link`, waiting for its pull request.
 - Untracked: `.claude/` and `AGENTS.md` — **deliberately never committed** (owner's rule). `.env.local` is git-ignored.
 - Nothing unfinished.
 
