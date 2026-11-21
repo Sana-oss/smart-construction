@@ -127,3 +127,5 @@ tests against a production database.
 
 Not in CI yet: the run needs the staging values as GitHub secrets and creates accounts on every pull request
 (team decision, change register 17 Nov 2026).
+
+`projects.spec.ts` (FR-ID-05, FR-ID-07; needs migration 0034): a new owner's first project is «المفتوح الآن» in «مشاريعي»; a second is added from there through the same wizard and becomes the open one; a new sign-in with two projects starts from the list, opening a project makes it the open one and the choice survives other pages and a reload; archiving asks first (declining changes nothing), the archived project has no «فتح» button and can be restored; with five active the add button is gone, the wizard sends back to the list, the sixth is refused by the database itself (code 54000) and a restore is refused with its own message until one is archived; signing out forgets the choice; a stranger sees none of these projects, cannot read them and cannot archive them. Run on staging on 21 Nov 2026: all passed.

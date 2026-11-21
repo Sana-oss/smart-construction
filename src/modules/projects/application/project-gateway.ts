@@ -1,5 +1,6 @@
 import type { PhaseTemplateRow, PlannedPhase } from '../domain/phase-plan';
 import type { PhaseSchedule } from '../domain/phase-schedule';
+import type { ProjectStatus } from '../domain/project-choice';
 import type { ProjectType } from '../domain/project-setup';
 
 // Port: what the projects use cases need from storage. The Supabase adapter implements it; tests use a fake.
@@ -55,12 +56,33 @@ export type PhaseUpdateFailure =
 
 export type CreateProjectOutcome =
   | { status: 'created'; projectId: string }
-  | { status: 'failed'; reason: 'already_has_project' | 'not_signed_in' | 'unavailable' };
+  | { status: 'failed'; reason: 'too_many_projects' | 'not_signed_in' | 'unavailable' };
+
+/** One row of «مشاريعي» (S08.1). */
+export interface ProjectSummary {
+  id: string;
+  name: string;
+  city: string | null;
+  status: ProjectStatus;
+  /** The phase in progress now, or null. */
+  currentPhaseName: string | null;
+  createdAt: string;
+}
+
+export type SetStatusOutcome =
+  | { status: 'updated' }
+  | { status: 'failed'; reason: 'too_many_projects' | 'not_allowed' | 'unavailable' };
 
 export interface ProjectGateway {
   phaseTemplate(): Promise<TemplatePhase[]>;
-  /** The signed-in owner's project (one per owner for now, decision 10), or null. */
-  myProject(): Promise<MyProject | null>;
+  /** Ids of the ACTIVE projects the signed-in user can read, oldest first. */
+  activeProjectIds(): Promise<string[]>;
+  /** One project with its phases (RLS decides whether the caller may read it), or null. */
+  projectById(id: string): Promise<MyProject | null>;
+  /** Every project the user can read, active ones first (S08.1). */
+  listProjects(): Promise<ProjectSummary[]>;
+  /** Archive or restore a project (its owner only; the database keeps the limit of five active, 0034). */
+  setProjectStatus(id: string, status: ProjectStatus): Promise<SetStatusOutcome>;
   createFirstProject(project: NewProject): Promise<CreateProjectOutcome>;
   /**
    * Changes only the status and the four dates of one phase, with an audit row, in one transaction (0010).

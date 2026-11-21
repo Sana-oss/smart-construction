@@ -36,7 +36,7 @@ export function ReviewStep({ template }: { template: TemplatePhase[] }) {
     startTransition(async () => {
       setMessage(null);
       const result = await createFirstProjectAction(draft);
-      if (result.ok || result.alreadyHasProject) {
+      if (result.ok) {
         clear();
         router.replace(PROJECT_HOME_PATH);
         router.refresh();

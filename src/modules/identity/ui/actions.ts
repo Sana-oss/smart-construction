@@ -7,6 +7,7 @@
 
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
+import { clearActiveProjectCookie } from '@/platform/active-project';
 import { createServerSupabase } from '@/platform/supabase/server';
 import type { CredentialsField } from '../domain/credentials';
 import { signIn, signOut, signUp, verifyPhone, type AuthResult } from '../application/auth-use-cases';
@@ -94,6 +95,8 @@ export async function signInAction(_prev: AuthFormState, form: FormData): Promis
 
 export async function signOutAction(): Promise<void> {
   await signOut(await gateway());
+  // The next sign-in starts from «مشاريعي» for an owner with several projects (owner's decision D11).
+  await clearActiveProjectCookie();
   revalidatePath('/', 'layout');
   redirect(SIGN_IN_PATH);
 }

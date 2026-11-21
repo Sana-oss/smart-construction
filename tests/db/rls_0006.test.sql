@@ -52,11 +52,17 @@ begin
   raise notice 'OK: project, phases and audit row created together';
 end $$;
 
--- 3. One project per owner
+-- 3. A second project is allowed since 0034 (several projects per owner; the limit is tested in rls_0034). It is rolled back here so
+--    every later test still sees exactly one project per owner.
 do $$ begin
-  perform create_first_project('ثاني', 'طرابلس', 'new', 100, 1000, 0, 0, 10, '[{"position":1,"name":"x","status":"in_progress"}]'::jsonb, false);
-  raise exception 'LEAK: second project allowed';
-exception when unique_violation then raise notice 'OK: second project refused'; end $$;
+  begin
+    perform create_first_project('ثاني', 'طرابلس', 'new', 100, 1000, 0, 0, 10, '[{"position":1,"name":"x","status":"in_progress"}]'::jsonb, false);
+    raise exception 'ROLLBACK_ON_PURPOSE';
+  exception when others then
+    if sqlerrm <> 'ROLLBACK_ON_PURPOSE' then raise; end if;
+  end;
+  raise notice 'OK: a second project is allowed (rolled back)';
+end $$;
 
 -- 4. Without confirmation nothing is logged; a failing phase row rolls back the whole project
 set app.uid = '00000000-0000-0000-0000-0000000000a2';

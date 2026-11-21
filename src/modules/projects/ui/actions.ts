@@ -4,6 +4,7 @@
 // (RLS); the browser's answers are re-validated here by the same domain rules, never trusted as they are.
 
 import { revalidatePath } from 'next/cache';
+import { writeActiveProjectCookie } from '@/platform/active-project';
 import { createServerSupabase } from '@/platform/supabase/server';
 import { createFirstProject, type WizardDraft } from '../application/create-first-project';
 import { supabaseProjectGateway } from '../infra/supabase-project-gateway';
@@ -12,7 +13,7 @@ import { createFailedAr, wizardTextAr, type SetupFieldErrors } from './messages.
 
 export type CreateProjectState =
   | { ok: true }
-  | { ok: false; message: string; fieldErrors?: SetupFieldErrors; needsConfirmation?: boolean; alreadyHasProject?: boolean };
+  | { ok: false; message: string; fieldErrors?: SetupFieldErrors; needsConfirmation?: boolean };
 
 const TEXT_FIELDS = [
   'name',
@@ -45,6 +46,8 @@ export async function createFirstProjectAction(raw: unknown): Promise<CreateProj
   const result = await createFirstProject(gateway, sanitize(raw));
 
   if (result.ok) {
+    // The new project is the one the owner works on now.
+    await writeActiveProjectCookie(result.projectId);
     revalidatePath('/', 'layout');
     return { ok: true };
   }
@@ -54,10 +57,6 @@ export async function createFirstProjectAction(raw: unknown): Promise<CreateProj
     case 'needs_confirmation':
       return { ok: false, message: wizardTextAr.review.overBudgetNeeded, needsConfirmation: true };
     case 'failed':
-      return {
-        ok: false,
-        message: createFailedAr[result.reason],
-        alreadyHasProject: result.reason === 'already_has_project',
-      };
+      return { ok: false, message: createFailedAr[result.reason] };
   }
 }

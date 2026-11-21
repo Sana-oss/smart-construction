@@ -1,7 +1,8 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { PhaseStatus } from '../domain/phase-plan';
+import { currentPhaseOf, type PhaseStatus } from '../domain/phase-plan';
+import type { ProjectStatus } from '../domain/project-choice';
 import type { ProjectType } from '../domain/project-setup';
-import type { MyProject, ProjectGateway, ProjectPhase, TemplatePhase } from '../application/project-gateway';
+import type { MyProject, ProjectGateway, ProjectPhase, ProjectSummary, SetStatusOutcome, TemplatePhase } from '../application/project-gateway';
 
 // Supabase adapter for the projects module. Always used with the signed-in user's client: RLS decides what is visible.
 // Money columns come back from PostgREST as numbers or strings depending on size; they are turned into strings here
@@ -51,19 +52,20 @@ export function supabaseProjectGateway(supabase: SupabaseClient): ProjectGateway
       }));
     },
 
-    async myProject(): Promise<MyProject | null> {
-      const { data: auth } = await supabase.auth.getClaims();
-      const owner = auth?.claims?.sub;
-      if (!owner) return null;
+    async activeProjectIds(): Promise<string[]> {
+      const { data, error } = await supabase.from('projects').select('id').eq('status', 'active').order('created_at');
+      if (error) throw new Error(`projects unavailable: ${error.message}`);
+      return (data ?? []).map((r) => String(r.id));
+    },
+
+    async projectById(id: string): Promise<MyProject | null> {
       const { data, error } = await supabase
         .from('projects')
         .select(
           'id, name, city, project_type, building_area_m2, total_budget_lyd, spent_before_lyd, contingency_pct, available_now_lyd, available_as_of, phases(id, position, name, status, planned_start, planned_end, actual_start, actual_end)',
         )
-        .eq('owner_id', owner)
+        .eq('id', id)
         .eq('status', 'active')
-        .order('created_at')
-        .limit(1)
         .maybeSingle();
       if (error) throw new Error(`project unavailable: ${error.message}`);
       if (!data) return null;
@@ -80,6 +82,54 @@ export function supabaseProjectGateway(supabase: SupabaseClient): ProjectGateway
         availableAsOf: strOrNull(data.available_as_of),
         phases: ((data.phases ?? []) as PhaseRow[]).map(toProjectPhase).sort((a, b) => a.position - b.position),
       };
+    },
+
+    async listProjects(): Promise<ProjectSummary[]> {
+      const { data, error } = await supabase
+        .from('projects')
+        .select('id, name, city, status, created_at, phases(position, status)')
+        .order('created_at');
+      if (error) throw new Error(`projects unavailable: ${error.message}`);
+      const rows = (data ?? []).map((r) => {
+        const phases = ((r.phases ?? []) as { position: number; status: PhaseStatus }[]).map((p) => ({ position: Number(p.position), status: p.status }));
+        return { r, current: currentPhaseOf(phases)?.position ?? null };
+      });
+      // The phase NAME is not in this query (its position is enough to ask): fetch the names of the current phases in one go.
+      const names = new Map<string, string>();
+      const wanted = rows.filter((x) => x.current !== null);
+      if (wanted.length > 0) {
+        const { data: ph, error: e2 } = await supabase
+          .from('phases')
+          .select('project_id, position, name')
+          .in('project_id', wanted.map((x) => String(x.r.id)))
+          .eq('status', 'in_progress');
+        if (e2) throw new Error(`phases unavailable: ${e2.message}`);
+        for (const p of ph ?? []) {
+          const key = String(p.project_id);
+          const mine = wanted.find((x) => String(x.r.id) === key);
+          if (mine && Number(p.position) === mine.current) names.set(key, String(p.name));
+        }
+      }
+      const out: ProjectSummary[] = rows.map(({ r }) => ({
+        id: String(r.id),
+        name: String(r.name),
+        city: strOrNull(r.city),
+        status: r.status === 'archived' ? 'archived' : 'active',
+        currentPhaseName: names.get(String(r.id)) ?? null,
+        createdAt: String(r.created_at),
+      }));
+      return [...out.filter((p) => p.status === 'active'), ...out.filter((p) => p.status === 'archived')];
+    },
+
+    async setProjectStatus(id: string, status: ProjectStatus): Promise<SetStatusOutcome> {
+      // Runs under RLS: only the owner changes a project; a stranger's update matches no row. The database refuses a sixth active one.
+      const { data, error } = await supabase.from('projects').update({ status }).eq('id', id).select('id');
+      if (error) {
+        if (error.code === '54000') return { status: 'failed', reason: 'too_many_projects' };
+        if (error.code === '42501') return { status: 'failed', reason: 'not_allowed' };
+        return { status: 'failed', reason: 'unavailable' };
+      }
+      return (data ?? []).length === 1 ? { status: 'updated' } : { status: 'failed', reason: 'not_allowed' };
     },
 
     async updatePhaseSchedule(phaseId, s, startGaps = null, closeOpenIssues = null) {
@@ -117,7 +167,7 @@ export function supabaseProjectGateway(supabase: SupabaseClient): ProjectGateway
         p_over_budget_confirmed: p.overBudgetConfirmed,
       });
       if (error) {
-        if (error.code === '23505') return { status: 'failed', reason: 'already_has_project' };
+        if (error.code === '54000') return { status: 'failed', reason: 'too_many_projects' };
         if (error.code === '42501') return { status: 'failed', reason: 'not_signed_in' };
         return { status: 'failed', reason: 'unavailable' };
       }

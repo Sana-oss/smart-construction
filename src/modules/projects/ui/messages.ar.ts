@@ -95,7 +95,7 @@ export const setupErrorsAr: Record<SetupErrorCode, string> = {
 };
 
 export const createFailedAr = {
-  already_has_project: 'لديك مشروع من قبل. سننقلك إليه.',
+  too_many_projects: 'وصلت الحد الأقصى: خمسة مشاريع نشطة. أرشف مشروعًا من «مشاريعي» ثم أضف الجديد.',
   not_signed_in: 'انتهت الجلسة. سجّل الدخول من جديد.',
   unavailable: 'تعذّر إنشاء المشروع. حاول مرة أخرى.',
 } as const;
@@ -260,3 +260,35 @@ export const taskFailedAr: Record<TaskFailure, string> = {
   rejected: 'رُفضت القيم. راجع العنوان والتاريخ.',
   unavailable: 'تعذّر الحفظ. حاول مرة أخرى.',
 };
+
+// ---------------------------------------------------------------------------------------------------------------
+// «مشاريعي» (design S08.1; owner's decision D11, 21 Nov 2026)
+export const projectsTextAr = {
+  pageTitle: 'مشاريعي',
+  title: 'مشاريعي',
+  subtitle: 'اختر المشروع الذي تريد متابعته',
+  back: 'رجوع',
+  active: 'المشاريع النشطة',
+  archived: 'المشاريع المؤرشفة',
+  archivedNote: 'لا تظهر في التقرير الأسبوعي ولا تُفتح. استعدها لتعمل عليها من جديد.',
+  tagActive: 'نشط',
+  tagCurrent: 'المفتوح الآن',
+  tagArchived: 'مؤرشف',
+  noCurrentPhase: 'لا مرحلة جارية',
+  open: 'فتح',
+  openLabel: (name: string) => `فتح مشروع ${name}`,
+  archive: 'أرشفة',
+  archiveLabel: (name: string) => `أرشفة مشروع ${name}`,
+  archiveConfirm: (name: string) => `أرشفة «${name}»؟ لن يُحذف شيء، وتستطيع استعادته لاحقًا.`,
+  restore: 'استعادة',
+  restoreLabel: (name: string) => `استعادة مشروع ${name}`,
+  add: 'إضافة مشروع جديد',
+  limitReached: 'وصلت الحد الأقصى: خمسة مشاريع نشطة. أرشف مشروعًا لتضيف جديدًا.',
+  empty: 'لا مشاريع بعد',
+  done: { archived: 'تمت الأرشفة.', restored: 'تمت الاستعادة.' },
+  failed: {
+    too_many_projects: 'لا يمكن الاستعادة: لديك خمسة مشاريع نشطة. أرشف مشروعًا أولًا.',
+    not_allowed: 'لا تملك صلاحية تغيير هذا المشروع.',
+    unavailable: 'تعذّر تنفيذ ذلك الآن. حاول مرة أخرى.',
+  },
+} as const;

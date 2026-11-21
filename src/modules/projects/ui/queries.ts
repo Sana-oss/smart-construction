@@ -1,13 +1,34 @@
 // Reads for Server Components (pages). Server-only: they use the signed-in user's session cookie, so RLS applies.
 
+import { cache } from 'react';
+import { redirect } from 'next/navigation';
+import { readActiveProjectCookie } from '@/platform/active-project';
 import { createServerSupabase } from '@/platform/supabase/server';
+import { listMyProjects, resolveMyProject, type MyProjectsView } from '../application/my-projects';
 import type { MyProject, TemplatePhase } from '../application/project-gateway';
 import { supabaseProjectGateway } from '../infra/supabase-project-gateway';
 import type { PhaseTask } from '../application/tasks';
 import { supabaseTaskGateway } from '../infra/supabase-task-gateway';
+import { PROJECTS_PATH } from './routes';
 
-export async function getMyProject(): Promise<MyProject | null> {
-  return supabaseProjectGateway(await createServerSupabase()).myProject();
+/**
+ * The project the signed-in user works on, or null when they have none (the pages then send them to the wizard). With several
+ * projects and no valid saved choice the owner is sent to «مشاريعي» (decision D11). Once per request (cache): every page asks.
+ */
+export const getMyProject = cache(async (): Promise<MyProject | null> => {
+  const resolved = await resolveMyProject(supabaseProjectGateway(await createServerSupabase()), await readActiveProjectCookie());
+  if (resolved.kind === 'pick') redirect(PROJECTS_PATH);
+  return resolved.kind === 'project' ? resolved.project : null;
+});
+
+/** Every project of the user, active ones first, and whether one more may be added (S08.1). */
+export async function getMyProjects(): Promise<MyProjectsView> {
+  return listMyProjects(supabaseProjectGateway(await createServerSupabase()));
+}
+
+/** The id of the project the cookie names, only so «مشاريعي» can mark it. */
+export async function getSavedProjectId(): Promise<string | null> {
+  return readActiveProjectCookie();
 }
 
 export async function getPhaseTemplate(): Promise<TemplatePhase[]> {

@@ -3,6 +3,8 @@ export const SETUP_DETAILS_PATH = '/setup/project';
 export const SETUP_PHASES_PATH = '/setup/phases';
 export const SETUP_BUDGET_PATH = '/setup/budget';
 export const SETUP_REVIEW_PATH = '/setup/review';
+/** «مشاريعي» (design S08.1): the owner's projects, to open one, archive or restore it, or add a new one. */
+export const PROJECTS_PATH = '/projects';
 /** Where an owner with a project lands (the dashboard later, FR-DSH-01). */
 export const PROJECT_HOME_PATH = '/';
 /** Phases screen (design S09.1) and one phase's status and dates. */

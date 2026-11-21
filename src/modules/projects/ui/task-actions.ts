@@ -5,6 +5,8 @@
 
 import { revalidatePath } from 'next/cache';
 import { isUuid } from '@/shared-kernel';
+import { readActiveProjectCookie } from '@/platform/active-project';
+import { resolveMyProject } from '../application/my-projects';
 import { createServerSupabase } from '@/platform/supabase/server';
 import type { NewTaskField } from '../domain/tasks';
 import { addTask, changeTaskStatus, removeTask, type TaskResult } from '../application/tasks';
@@ -36,7 +38,8 @@ export async function addTaskAction(phaseId: string, prev: TaskFormState, form: 
   if (!isUuid(phaseId)) return { formError: taskFailedAr.unknown_reference, values, added: prev.added };
 
   const supabase = await createServerSupabase();
-  const project = await supabaseProjectGateway(supabase).myProject();
+  const resolved = await resolveMyProject(supabaseProjectGateway(supabase), await readActiveProjectCookie());
+  const project = resolved.kind === 'project' ? resolved.project : null;
   if (!project) return { formError: taskFailedAr.not_allowed, values, added: prev.added };
 
   const result = await addTask(supabaseTaskGateway(supabase), project.id, phaseId, values);

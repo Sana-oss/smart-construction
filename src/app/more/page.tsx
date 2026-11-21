@@ -5,7 +5,7 @@ import { DECISION_PATH } from '@/modules/decisions';
 import { BUDGET_PATH, CASHFLOW_PATH, RATES_PATH } from '@/modules/finance';
 import { PRICES_PATH } from '@/modules/materials';
 import { getSignedInUserId, SHARE_PATH, SIGN_IN_PATH, SignOutButton } from '@/modules/identity';
-import { getMyProject, SETUP_DETAILS_PATH } from '@/modules/projects';
+import { getMyProject, PROJECTS_PATH, SETUP_DETAILS_PATH } from '@/modules/projects';
 import { BottomNav } from '../_shell/BottomNav';
 import { morePageTextAr as t } from '../messages.ar';
 import styles from './more.module.css';
@@ -34,6 +34,7 @@ export default async function MorePage() {
         </header>
         <div className={styles.content}>
           <div className={styles.list}>
+            {row(PROJECTS_PATH, t.projects, t.projectsNote)}
             {row(BUDGET_PATH, t.budget, t.budgetNote)}
             {row(DECISION_PATH, t.decision, t.decisionNote)}
             {row(CASHFLOW_PATH, t.cashflow, t.cashflowNote)}
