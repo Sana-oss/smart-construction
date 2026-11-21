@@ -19,7 +19,6 @@ import { findExpense, listExpenses, type ExpenseList, type ExpenseListItem } fro
 import { supabaseExpenseReader } from '../infra/supabase-expense-reader';
 import { getExpenseReport, type ExpenseReportView } from '../application/expense-report';
 import { supabaseReportStore } from '../infra/supabase-report-store';
-import type { ExpensePeriod } from '../domain/expense-filter';
 
 /**
  * The expenses list of a project (design S13.1), filtered when `filter` is given (S13.2).
@@ -78,10 +77,10 @@ export async function getContractDetail(projectId: string, contractId: string): 
 /** The expenses report (FR-FIN-05). `project` (id, phases in plan order) comes from the projects module (the page). */
 export async function getExpenseReportView(
   project: { id: string; phases: readonly { id: string }[] },
-  period: ExpensePeriod,
+  filter: Pick<ExpenseFilter, 'period' | 'from' | 'to' | 'periodError'>,
   today: string,
 ): Promise<ExpenseReportView> {
-  return getExpenseReport(supabaseReportStore(await createServerSupabase()), project, period, today);
+  return getExpenseReport(supabaseReportStore(await createServerSupabase()), project, filter, today);
 }
 
 /** The extra works linked to one contract: shown on its page, never part of its numbers (3.16 deepening). */

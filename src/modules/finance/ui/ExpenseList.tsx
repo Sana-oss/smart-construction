@@ -8,9 +8,10 @@ import Link from 'next/link';
 import { formatAmount, type Money } from '@/shared-kernel';
 import type { ExpenseList as ExpenseListData } from '../application/list-expenses';
 import { filterQuery, isFiltered, type ExpenseFilter } from '../domain/expense-filter';
+import { periodLabelAr } from './period-label';
 import { ForeignNote } from './ForeignNote';
 import { BackIcon } from './icons';
-import { expenseCountAr, expensePeriodAr, expenseTextAr, expenseTypeAr, reportTextAr } from './messages.ar';
+import { expenseCountAr, expenseTextAr, expenseTypeAr, reportTextAr } from './messages.ar';
 import { EXPENSE_NEW_PATH, EXPENSES_FILTER_PATH, EXPENSES_PATH, EXPENSES_REPORT_PATH, expensePath } from './routes';
 import styles from './expense.module.css';
 
@@ -21,7 +22,7 @@ const tf = expenseTextAr.filter;
 function describeFilter(f: ExpenseFilter, phaseName: (id: string | null) => string | undefined): string {
   return [
     f.search ? tf.searchFor(f.search) : null,
-    f.period !== 'all' ? expensePeriodAr[f.period] : null,
+    f.period !== 'all' ? periodLabelAr(f) : null,
     phaseName(f.phaseId) ?? null,
     f.expenseType ? expenseTypeAr[f.expenseType] : null,
   ]
@@ -109,6 +110,11 @@ export function ExpenseList({ projectName, list, phases, homeHref, notice = null
           </>
         ) : (
           <>
+            {list.filter.periodError && (
+              <p role="alert" className={styles.fieldError}>
+                {reportTextAr.periodErrorList[list.filter.periodError]}
+              </p>
+            )}
             {filtered && (
               <div className={styles.filterBar}>
                 <span>{describeFilter(list.filter, phaseName)}</span>

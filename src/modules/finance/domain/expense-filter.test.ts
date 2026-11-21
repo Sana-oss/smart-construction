@@ -4,6 +4,7 @@ import {
   EXPENSE_SEARCH_MAX,
   filterQuery,
   isFiltered,
+  nextDay,
   NO_FILTER,
   parseExpenseFilter,
   periodRange,
@@ -16,6 +17,9 @@ describe('parseExpenseFilter (design S13.2)', () => {
     expect(parseExpenseFilter({ q: '  حديد ', period: 'this_month', phase: PHASE.toUpperCase(), type: 'materials' })).toEqual({
       search: 'حديد',
       period: 'this_month',
+      from: null,
+      to: null,
+      periodError: null,
       phaseId: PHASE,
       expenseType: 'materials',
     });
@@ -28,6 +32,64 @@ describe('parseExpenseFilter (design S13.2)', () => {
 
   it('takes the first value when a field repeats', () => {
     expect(parseExpenseFilter({ type: ['labor', 'materials'] }).expenseType).toBe('labor');
+  });
+});
+
+describe('the period between two dates (FR-FIN-05, decision of 21 Nov 2026)', () => {
+  it('reads two good dates, both included', () => {
+    expect(parseExpenseFilter({ period: 'custom', from: '2026-11-01', to: '2026-11-15' })).toMatchObject({
+      period: 'custom',
+      from: '2026-11-01',
+      to: '2026-11-15',
+      periodError: null,
+    });
+    expect(parseExpenseFilter({ period: 'custom', from: '2026-11-10', to: '2026-11-10' })).toMatchObject({ period: 'custom', periodError: null });
+  });
+
+  it('does NOT fall back to «كل الفترات» without saying so: the filter keeps the reason', () => {
+    for (const bad of [{}, { from: '2026-11-01' }, { to: '2026-11-15' }, { from: 'x', to: '2026-11-15' }, { from: '2026-02-30', to: '2026-03-05' }]) {
+      expect(parseExpenseFilter({ period: 'custom', ...bad })).toMatchObject({ period: 'all', from: null, to: null, periodError: 'dates_required' });
+    }
+    expect(parseExpenseFilter({ period: 'custom', from: '2026-11-15', to: '2026-11-01' })).toMatchObject({
+      period: 'all',
+      from: null,
+      to: null,
+      periodError: 'dates_reversed',
+    });
+  });
+
+  it('ignores the two dates for every other period', () => {
+    expect(parseExpenseFilter({ period: 'this_month', from: '2026-11-01', to: '2026-11-15' })).toMatchObject({ period: 'this_month', from: null, to: null, periodError: null });
+  });
+
+  it('is written to the address and read back to the same filter', () => {
+    const f = { ...NO_FILTER, period: 'custom' as const, from: '2026-10-01', to: '2026-10-31' };
+    expect(isFiltered(f)).toBe(true);
+    const q = filterQuery(f);
+    expect(q).toBe('period=custom&from=2026-10-01&to=2026-10-31');
+    expect(parseExpenseFilter(Object.fromEntries(new URLSearchParams(q)))).toEqual(f);
+  });
+
+  it('is a half-open range that ends the day after the last day', () => {
+    expect(periodRange('custom', '2026-11-21', { from: '2026-11-01', to: '2026-11-15' })).toEqual({ from: '2026-11-01', to: '2026-11-16' });
+    expect(periodRange('custom', '2026-11-21', { from: '2026-12-01', to: '2026-12-31' })).toEqual({ from: '2026-12-01', to: '2027-01-01' });
+    expect(periodRange('custom', '2026-11-21', { from: '2026-11-10', to: '2026-11-10' })).toEqual({ from: '2026-11-10', to: '2026-11-11' });
+  });
+
+  it('has no range without two good dates, in order', () => {
+    expect(periodRange('custom', '2026-11-21')).toBeNull();
+    expect(periodRange('custom', '2026-11-21', { from: '2026-11-15', to: '2026-11-01' })).toBeNull();
+    expect(periodRange('custom', '2026-11-21', { from: null, to: '2026-11-01' })).toBeNull();
+  });
+});
+
+describe('nextDay', () => {
+  it('crosses the end of a month, a year, and February (leap and not)', () => {
+    expect(nextDay('2026-11-30')).toBe('2026-12-01');
+    expect(nextDay('2026-12-31')).toBe('2027-01-01');
+    expect(nextDay('2026-02-28')).toBe('2026-03-01');
+    expect(nextDay('2028-02-28')).toBe('2028-02-29');
+    expect(nextDay('2028-02-29')).toBe('2028-03-01');
   });
 });
 

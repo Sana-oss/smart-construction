@@ -57,6 +57,10 @@ read-only share link); hard-blocking phase closure or work start; WhatsApp, supp
 - **3.16 deepening (21 Nov):** every contract field is editable; only an UNPAID payment is editable (name, amount, retained, phase)
   and a paid one needs its payment undone first; extra works link to a contract (optional choice when recorded, plus a row control)
   and are shown on the contract page without touching its value or what is left (they already come out of the contingency).
+- **FR-FIN-05 deepening (21 Nov):** «فترة محددة» = two dates the owner picks, both included, in the report AND in the expenses list
+  filter (one shared filter, so the totals match); wrong dates are said on screen and the period falls back to «كل الفترات» WITH the
+  reason (never silently), and the CSV refuses them (400). Export = print (browser print, also saves a PDF) and a CSV file together;
+  planned vs actual stays for «كل الفترات» only, on screen, in print and in the file.
 
 ## Technical patterns established
 - DB per feature: BEFORE guard trigger (same project, never moves, no future dates, server-stamped timestamps) + AFTER

@@ -7,7 +7,7 @@ import Link from 'next/link';
 import { EXPENSE_PERIODS, type ExpenseFilter } from '../domain/expense-filter';
 import { EXPENSE_TYPES } from '../domain/expense';
 import { BackIcon } from './icons';
-import { expensePeriodAr, expenseTextAr, expenseTypeAr } from './messages.ar';
+import { expensePeriodAr, expenseTextAr, expenseTypeAr, reportTextAr } from './messages.ar';
 import { EXPENSES_PATH } from './routes';
 import styles from './expense.module.css';
 
@@ -49,13 +49,33 @@ export function ExpenseFilterForm({ filter, phases, backHref }: Props) {
             <label htmlFor="period" className={styles.label}>
               {t.period}
             </label>
-            <select id="period" name="period" className={styles.input} defaultValue={filter.period}>
+            <select id="period" name="period" className={styles.input} defaultValue={filter.periodError ? 'custom' : filter.period}>
               {EXPENSE_PERIODS.map((p) => (
                 <option key={p} value={p}>
                   {expensePeriodAr[p]}
                 </option>
               ))}
             </select>
+          </div>
+
+          <div className={styles.field}>
+            <label htmlFor="from" className={styles.label}>
+              {reportTextAr.customFrom}
+            </label>
+            <input id="from" name="from" type="date" className={styles.input} defaultValue={filter.from ?? ''} />
+          </div>
+
+          <div className={styles.field}>
+            <label htmlFor="to" className={styles.label}>
+              {reportTextAr.customTo}
+            </label>
+            <input id="to" name="to" type="date" className={styles.input} defaultValue={filter.to ?? ''} />
+            <p className={styles.hint}>{reportTextAr.customHint}</p>
+            {filter.periodError && (
+              <p role="alert" className={styles.fieldError}>
+                {reportTextAr.periodErrorList[filter.periodError]}
+              </p>
+            )}
           </div>
 
           <div className={styles.field}>
