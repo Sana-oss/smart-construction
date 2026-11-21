@@ -26,6 +26,7 @@ export { issuePath, issuesPath, newIssuePath } from './ui/routes';
 
 // The concrete log (3.13; S27.1, S27.2)
 export { ConcreteLog } from './ui/ConcreteLog';
+export { pourTotals } from './domain/concrete';
 export { PourForm } from './ui/PourForm';
 export { PourDetail } from './ui/PourDetail';
 export { getConcreteLogView, getPourView } from './ui/concrete-queries';

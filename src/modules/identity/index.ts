@@ -36,3 +36,12 @@ export { firstName } from './domain/display-name';
 // Server Actions for the auth pages (FR-ID-01). Use with React's useActionState.
 export { signUpAction, signInAction, verifyPhoneAction, signOutAction, type AuthFormState } from './ui/actions';
 export { HOME_PATH, SIGN_IN_PATH, SIGN_UP_PATH, AFTER_SIGN_UP_PATH } from './ui/routes';
+
+// The read-only share link for the engineer (3.11, FR-ID-04, UC-28; owner's decisions of 21 Nov 2026)
+export { ShareLinks } from './ui/ShareLinks';
+export { SharedReport, SharedInvalid } from './ui/SharedReport';
+export { makeShareLink, getShareLinks, cancelShareLink, getSharedReport } from './ui/share-save';
+export { SHARE_PATH, sharedReportPath } from './ui/routes';
+export { shareTextAr, shareErrorsAr, shareFailedAr, sharedTextAr } from './ui/share-messages.ar';
+export type { ShareFormState } from './ui/share-form-state';
+export type { ShareLinkRow } from './application/share-links';

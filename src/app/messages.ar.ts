@@ -43,6 +43,8 @@ export const morePageTextAr = {
   cashflowNote: 'متابعة السيولة خلال 30 يومًا',
   photos: 'صور الموقع',
   photosNote: 'سجل مرئي حسب المرحلة والتاريخ',
+  share: 'المشاركة مع المهندس',
+  shareNote: 'رابط للقراءة فقط بلا حساب',
   documents: 'وثائق المشروع',
   documentsNote: 'المخططات والعقود والفواتير والتصاريح',
   account: 'الحساب',
