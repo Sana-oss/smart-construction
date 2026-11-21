@@ -30,7 +30,8 @@ master section 8. Before changing scope or a decision, check `docs/project_chang
 **Do NOT build** (explicitly excluded; ask first if you think one is needed):
 - AI analysis of site photos, automatic quantity extraction from drawings, or price forecasting. The replacements are:
   structured photo documentation (3.8), a quantity table entered once (3.9), and the owner's own price log (3.10).
-- Engineer/contractor accounts. Use a read-only share link (hashed token, expiry, revocable) instead.
+- ~~Engineer/contractor accounts~~ — **reversed by the owner on 21 Nov 2026 (decision D11, change register):** several projects per owner and
+  project members (owner / engineer / contractor, invited by phone number, money visibility set per member) ARE in scope. The read-only share link stays.
 - Hard-blocking phase closure or work start. Warn, require explicit owner confirmation, and log it (decision D2).
 - WhatsApp integration, supplier integrations, or live exchange-rate feeds.
 
