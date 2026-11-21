@@ -108,3 +108,25 @@ input[type='date']::-webkit-date-and-time-value {
 body:has([data-bottom-nav]) {
   --bottom-nav-space: calc(65px + max(8px, env(safe-area-inset-bottom)));
 }
+
+/* Printing (the expenses report: print or save as PDF). The bottom bar is left out and the page prints dark on white, so a
+   printed copy is readable and does not spend ink on the dark background. Same tokens, redefined for print only. */
+@media print {
+  :root {
+    color-scheme: light;
+    --color-bg: #ffffff;
+    --color-surface: #ffffff;
+    --color-card: #ffffff;
+    --color-primary: #ffffff;
+    --color-secondary: #444444;
+    --color-accent: #000000;
+    --color-text: #000000;
+    --color-text-muted: #333333;
+    --color-border: #888888;
+    --color-nav: #ffffff;
+  }
+
+  [data-bottom-nav] {
+    display: none !important;
+  }
+}

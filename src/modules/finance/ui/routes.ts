@@ -32,3 +32,5 @@ export const paymentPath = (contractId: string, paymentId: string) => `/contract
 /** Editing a contract and an unpaid installment (3.16 deepening). */
 export const contractEditPath = (id: string) => `/contracts/${id}/edit`;
 export const paymentEditPath = (contractId: string, paymentId: string) => `/contracts/${contractId}/payments/${paymentId}/edit`;
+/** The report as a CSV file (FR-FIN-05; same query as the report). */
+export const EXPENSES_REPORT_EXPORT_PATH = '/expenses/report/export';

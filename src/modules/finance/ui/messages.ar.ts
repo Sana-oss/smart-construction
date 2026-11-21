@@ -149,6 +149,38 @@ export const reportTextAr = {
   open: 'تقرير المصروفات',
   openNote: 'حسب المرحلة والنوع، ومقارنة المخطط بالفعلي',
   backToList: 'العودة للمصروفات',
+  // A period between two dates, both included (owner's decision of 21 Nov 2026).
+  customFrom: 'من تاريخ',
+  customTo: 'إلى تاريخ',
+  customHint: 'تُستعمل التواريخ مع «فترة محددة»، وتدخل البداية والنهاية في التقرير.',
+  periodError: {
+    dates_required: 'اختر تاريخ البداية وتاريخ النهاية معًا. هذا التقرير لكل الفترات.',
+    dates_reversed: 'تاريخ النهاية قبل تاريخ البداية. هذا التقرير لكل الفترات.',
+  },
+  periodErrorList: {
+    dates_required: 'اختر تاريخ البداية وتاريخ النهاية معًا. القائمة لكل الفترات.',
+    dates_reversed: 'تاريخ النهاية قبل تاريخ البداية. القائمة لكل الفترات.',
+  },
+  // Print and CSV.
+  print: 'طباعة',
+  csv: 'تنزيل CSV',
+  printedOn: (date: string) => `طُبع في ${date}`,
+  periodLine: (label: string) => `الفترة: ${label}`,
+} as const;
+
+/** The headings of the report's CSV file (a spreadsheet opens it in Arabic). Money columns are plain decimals, three places. */
+export const reportCsvLabelsAr = {
+  title: 'تقرير المصروفات',
+  period: 'الفترة',
+  phase: 'المرحلة',
+  count: 'عدد المصروفات',
+  total: 'المجموع',
+  types: { materials: 'مواد', labor: 'عمالة', services: 'خدمات', unspecified: 'غير محدد' },
+  allocated: 'المخصص',
+  usedPct: 'المستخدم %',
+  over: 'تجاوز المخصص بأكثر من 10%',
+  yes: 'نعم',
+  totalRow: 'الإجمالي',
 } as const;
 
 /** «الفترة» choices (design S13.2; list decided 19 Nov 2026). */
@@ -158,6 +190,7 @@ export const expensePeriodAr: Record<ExpensePeriod, string> = {
   last_month: 'الشهر الماضي',
   last_3_months: 'آخر 3 أشهر',
   this_year: 'هذه السنة',
+  custom: 'فترة محددة',
 };
 
 /** The three expense types of the design (S13.1). Keys are stored; these labels are shown. */

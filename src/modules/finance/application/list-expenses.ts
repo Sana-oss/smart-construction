@@ -95,7 +95,7 @@ export async function listExpenses(
   const range = monthOf(today);
   const filtered = isFiltered(filter);
   const criteria: ExpenseCriteria = filtered
-    ? { range: periodRange(filter.period, today), phaseId: filter.phaseId, expenseType: filter.expenseType, search: filter.search }
+    ? { range: periodRange(filter.period, today, filter), phaseId: filter.phaseId, expenseType: filter.expenseType, search: filter.search }
     : ALL;
   const [recent, monthAmounts, matchingAmounts] = await Promise.all([
     reader.recentExpenses(projectId, EXPENSE_LIST_LIMIT, criteria),

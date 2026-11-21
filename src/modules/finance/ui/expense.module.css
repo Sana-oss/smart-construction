@@ -466,3 +466,33 @@ ul.list {
   color: inherit;
   font: inherit;
 }
+
+/* Printing a screen (the expenses report): the controls and the bottom bar are left out, and the page prints dark on light.
+   Logical properties only; the colours come from the same tokens (overridden for print in globals.css). */
+.printOnly {
+  display: none;
+}
+
+@media print {
+  .noPrint {
+    display: none !important;
+  }
+
+  .printOnly {
+    display: block;
+    font-size: 14px;
+  }
+
+  .screen {
+    min-block-size: 0;
+  }
+
+  .scroll {
+    overflow: visible;
+  }
+
+  .listRow,
+  .summaryCard {
+    break-inside: avoid;
+  }
+}

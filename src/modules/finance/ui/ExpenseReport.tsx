@@ -6,11 +6,13 @@
 import Link from 'next/link';
 import { formatAmount, money, type Money } from '@/shared-kernel';
 import type { ExpenseReportView } from '../application/expense-report';
-import { EXPENSE_PERIODS } from '../domain/expense-filter';
+import { EXPENSE_PERIODS, filterQuery, NO_FILTER } from '../domain/expense-filter';
 import { REPORT_TYPES, type ReportRow, type ReportType, type TypeTotals } from '../domain/expense-report';
 import { BackIcon } from './icons';
+import { periodLabelAr, longDateAr } from './period-label';
+import { PrintButton } from './PrintButton';
 import { expenseCountAr, expensePeriodAr, expenseTextAr, expenseTypeAr, reportTextAr } from './messages.ar';
-import { EXPENSES_REPORT_PATH } from './routes';
+import { EXPENSES_REPORT_EXPORT_PATH, EXPENSES_REPORT_PATH } from './routes';
 import styles from './expense.module.css';
 
 const t = reportTextAr;
@@ -35,6 +37,8 @@ interface Props {
   phases: { id: string; name: string }[];
   /** Money spent before the app: not in the report (no phase, no date), said in a note. */
   spentBeforeLyd: string;
+  /** The date in Libya, for the line a printed copy carries ("printed on ..."). */
+  today: string;
   backHref: string;
 }
 
@@ -60,13 +64,15 @@ function PhaseRow({ row, name }: { row: ReportRow; name: string }) {
   );
 }
 
-export function ExpenseReport({ view, phases, spentBeforeLyd, backHref }: Props) {
+export function ExpenseReport({ view, phases, spentBeforeLyd, today, backHref }: Props) {
   const { report, period } = view;
+  const periodLabel = periodLabelAr(view);
+  const exportQuery = filterQuery({ ...NO_FILTER, period, from: view.from, to: view.to });
   const nameOf = (id: string | null) => (id === null ? t.noPhase : (phases.find((p) => p.id === id)?.name ?? t.noPhase));
   return (
     <main className={styles.screen}>
       <header className={styles.header}>
-        <Link href={backHref} className={styles.iconButton} aria-label={expenseTextAr.back}>
+        <Link href={backHref} className={`${styles.iconButton} ${styles.noPrint}`} aria-label={expenseTextAr.back}>
           <BackIcon />
         </Link>
         <div className={styles.headerText}>
@@ -76,24 +82,42 @@ export function ExpenseReport({ view, phases, spentBeforeLyd, backHref }: Props)
       </header>
 
       <div className={styles.scroll}>
-        <form action={EXPENSES_REPORT_PATH} method="get" className={styles.field}>
+        <p className={styles.printOnly}>
+          {t.periodLine(periodLabel)} · {t.printedOn(longDateAr(today))}
+        </p>
+
+        <form action={EXPENSES_REPORT_PATH} method="get" className={`${styles.field} ${styles.noPrint}`}>
           <label htmlFor="period" className={styles.label}>
             {t.period}
           </label>
-          <select id="period" name="period" className={styles.input} defaultValue={period}>
+          <select id="period" name="period" className={styles.input} defaultValue={view.periodError ? 'custom' : period}>
             {EXPENSE_PERIODS.map((p) => (
               <option key={p} value={p}>
                 {expensePeriodAr[p]}
               </option>
             ))}
           </select>
+          <label htmlFor="from" className={styles.label}>
+            {t.customFrom}
+          </label>
+          <input id="from" name="from" type="date" className={styles.input} defaultValue={view.from ?? ''} max={today} />
+          <label htmlFor="to" className={styles.label}>
+            {t.customTo}
+          </label>
+          <input id="to" name="to" type="date" className={styles.input} defaultValue={view.to ?? ''} max={today} />
+          <p className={styles.hint}>{t.customHint}</p>
+          {view.periodError && (
+            <p role="alert" className={styles.fieldError}>
+              {t.periodError[view.periodError]}
+            </p>
+          )}
           <button type="submit" className={styles.secondary}>
             {t.show}
           </button>
         </form>
 
-        <div className={styles.summaryCard} aria-label={t.total(expensePeriodAr[period])}>
-          <small>{t.total(expensePeriodAr[period])}</small>
+        <div className={styles.summaryCard} aria-label={t.total(periodLabel)}>
+          <small>{t.total(periodLabel)}</small>
           <strong>
             <Lyd value={report.total} />
           </strong>
@@ -123,7 +147,11 @@ export function ExpenseReport({ view, phases, spentBeforeLyd, backHref }: Props)
         {report.withPlan && !money(spentBeforeLyd).isZero() && <p className={styles.hint}>{t.before(formatAmount(spentBeforeLyd))}</p>}
       </div>
 
-      <div className={styles.actions}>
+      <div className={`${styles.actions} ${styles.noPrint}`}>
+        <PrintButton label={t.print} />
+        <a href={`${EXPENSES_REPORT_EXPORT_PATH}${exportQuery ? `?${exportQuery}` : ''}`} className={styles.secondary} download>
+          {t.csv}
+        </a>
         <Link href={backHref} className={styles.secondary}>
           {t.backToList}
         </Link>

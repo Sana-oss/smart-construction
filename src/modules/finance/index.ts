@@ -30,6 +30,8 @@ export { EXPENSE_NEW_PATH, EXPENSES_FILTER_PATH, EXPENSES_PATH, expensePath } fr
 
 // Filter the expenses list (design S13.2)
 export { filterQuery, parseExpenseFilter, type ExpenseFilter, type ExpenseFilterParams } from './domain/expense-filter';
+export { expenseReportCsv } from './ui/report-csv';
+export { EXPENSES_REPORT_EXPORT_PATH } from './ui/routes';
 export { ExpenseFilterForm } from './ui/ExpenseFilterForm';
 
 // The expenses report (FR-FIN-05): by phase and type for a period; planned against actual for «كل الفترات»

@@ -1,12 +1,12 @@
 import { validateAllocations, type Allocations } from '../domain/allocation';
 import type { ExpenseType } from '../domain/expense';
-import { periodRange, type ExpensePeriod } from '../domain/expense-filter';
+import { periodRange, type ExpenseFilter, type ExpensePeriod, type PeriodError } from '../domain/expense-filter';
 import type { MonthRange } from '../domain/expense-list';
 import { expenseReport, type ExpenseReport } from '../domain/expense-report';
 
 // Use case: the expenses report (FR-FIN-05; owner's decisions of 21 Nov 2026). Runs on the server as the signed-in user,
 // under RLS. Planned against actual only for «كل الفترات»: an allocation covers the whole project, and the app does not
-// split it over months on its own.
+// split it over months on its own (nor over two dates the owner picks).
 
 /** Port. The Supabase adapter is infra/supabase-report-store.ts; tests use a fake. */
 export interface ExpenseReportStore {
@@ -24,6 +24,11 @@ export interface ExpenseReportStore {
 
 export interface ExpenseReportView {
   period: ExpensePeriod;
+  /** The first and last day of a «custom» period, both included; null for every other period. */
+  from: string | null;
+  to: string | null;
+  /** «custom» was asked for with wrong dates: the report is for «كل الفترات» and the screen says why (never silently). */
+  periodError: PeriodError | null;
   /** The dates the period covers (from <= paid_on < to), or null for «كل الفترات». */
   range: MonthRange | null;
   report: ExpenseReport;
@@ -36,10 +41,11 @@ export interface ExpenseReportView {
 export async function getExpenseReport(
   store: ExpenseReportStore,
   project: { id: string; phases: readonly { id: string }[] },
-  period: ExpensePeriod,
+  filter: Pick<ExpenseFilter, 'period' | 'from' | 'to' | 'periodError'>,
   today: string,
 ): Promise<ExpenseReportView> {
-  const range = periodRange(period, today);
+  const { period } = filter;
+  const range = periodRange(period, today, filter);
   const withPlan = period === 'all';
   const [expenses, stored] = await Promise.all([
     store.expensesIn(project.id, range),
@@ -51,5 +57,12 @@ export async function getExpenseReport(
     const parsed = validateAllocations(Object.fromEntries(stored), project.phases.map((p) => p.id));
     if (parsed.ok) for (const [id, amount] of parsed.value) allocations.set(id, amount);
   }
-  return { period, range, report: expenseReport({ phases: project.phases, expenses, allocations }) };
+  return {
+    period,
+    from: filter.from,
+    to: filter.to,
+    periodError: filter.periodError,
+    range,
+    report: expenseReport({ phases: project.phases, expenses, allocations }),
+  };
 }
