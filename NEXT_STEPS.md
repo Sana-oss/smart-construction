@@ -2,10 +2,12 @@
 
 ## 1. Immediate next action
 
-**Merge the pull request of the share link** (3.11, FR-ID-04; branch `feat/share-link`; migration 0033 is already on staging), then ask the
-owner what comes next. No migration is pending (next number 0034). Candidates: preparing the delivery (e2e against the published site,
-the presentation scenario, a committee explanation per feature), editing an extra work itself, a designer review of the report,
-contracts and share screens, or the engineer-dependent items once the engineer answers.
+**Slice 2 of decision D11: project members and roles** (screens S03.1 «أعضاء المشروع», S03.2 «دعوة عضو»; FR-ID-03). The owner invites a registered
+account by phone number with a role: owner (full), engineer (reads all, writes checks/defects/concrete/phase notes), contractor (updates assigned
+tasks and defects); money is hidden unless the owner switches it on for that member (slice 3: the flag + finance RLS). Approval stays a warning, never
+a block (D2). This is the biggest security change of the project: change `private.is_member/can_write` and the table policies by role, with an RLS test
+per table and a mutation run. Ask the open decisions first (workflow in CLAUDE.md), and ask before applying each migration to staging.
+Slice 1 (several projects, branch `feat/projects-members`) waits for its pull request.
 
 With about six weeks to the 1 January 2027 delivery, prefer small, bounded items and keep the last weeks for review, testing and
 the committee documentation.

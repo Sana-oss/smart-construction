@@ -1,4 +1,4 @@
--- Tests for migration 0007 (outbox writer, one project per owner, raw budget view, Tripoli dates). Runs last.
+-- Tests for migration 0007 (outbox writer, raw budget view, Tripoli dates; its one-project-per-owner index was dropped by 0034). Runs last.
 -- Uses the two owners created by rls_0006.test.sql: Owner One (...a1) and Owner Two (...a2), one project each.
 reset role;
 
@@ -130,13 +130,19 @@ begin
   raise notice 'OK: events are deleted with their project';
 end $$;
 
--- 7. One project per owner, even with a direct insert that skips create_first_project
+-- 7. Since 0034 the unique index is gone: a second project by a direct insert is allowed (rolled back here to keep one per owner;
+--    the limit of five is tested in rls_0034).
 set role authenticated;
 set app.uid = '00000000-0000-0000-0000-0000000000a1';
 do $$ begin
-  insert into projects(owner_id, name) values ('00000000-0000-0000-0000-0000000000a1', 'Second, inserted directly');
-  raise exception 'LEAK: second project for the same owner';
-exception when unique_violation then raise notice 'OK: direct second project refused by the unique index'; end $$;
+  begin
+    insert into projects(owner_id, name) values ('00000000-0000-0000-0000-0000000000a1', 'Second, inserted directly');
+    raise exception 'ROLLBACK_ON_PURPOSE';
+  exception when others then
+    if sqlerrm <> 'ROLLBACK_ON_PURPOSE' then raise; end if;
+  end;
+  raise notice 'OK: a second project by a direct insert is allowed (rolled back)';
+end $$;
 
 -- 8. budget_summary: raw numbers only; the database adds the expenses up; owners see only their own row
 do $$

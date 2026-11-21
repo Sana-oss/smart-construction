@@ -65,6 +65,10 @@ read-only share link); hard-blocking phase closure or work start; WhatsApp, supp
   pre-pour checklists and results, defects, concrete log), 7, 14 or 30 days (default 7), a private name, instant revocation, several
   links, shown once (only the hash is stored), owner-only. NEVER money, contracts, prices, the owner's name, phone or identity, and no
   photos or documents in this version (private storage needs a new policy for a visitor without an account; not tried).
+- **D11 (21 Nov): the owner reversed two exclusions.** Several projects per owner (done, slice 1) and project members with accounts (owner /
+  engineer / contractor, invite by the phone number of a registered account, money visibility set per member; NOT built yet, slices 2-3).
+  Several projects: at most 5 ACTIVE (database guard, 0034), the open one is a cookie checked against what RLS lets the user read, archive
+  and restore instead of delete (FR-ID-05), a new sign-in starts from «مشاريعي» when there are several.
 
 ## Technical patterns established
 - DB per feature: BEFORE guard trigger (same project, never moves, no future dates, server-stamped timestamps) + AFTER
@@ -79,6 +83,8 @@ read-only share link); hard-blocking phase closure or work start; WhatsApp, supp
 - **Anonymous read (share link):** the visitor is `anon`, recognized by a header token that SQL hashes; it reads only `share_*_v` views (chosen
   columns, `security_barrier`, gated by `private.share_link()`), never a table, never the service role. A function a view calls is
   EXECUTE-checked on the CALLER, so `anon` is granted exactly the functions the views call (they sit in `private`, not an API schema).
+- **The project in use:** `getMyProject()` (one place, cached per request) resolves it from the `rk_project` cookie against the readable active
+  projects; the cookie is a preference, never proof of access. Tests that need "one project per owner" roll back any extra they add.
 - Client forms that upload or pre-check do it in `onSubmit` (not the form action) so a refusal keeps the owner's answers.
 
 ## Rejected / failed approaches

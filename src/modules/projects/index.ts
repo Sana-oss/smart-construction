@@ -2,6 +2,7 @@
 // Owns tables: projects, phases, phase_closing_checks, tasks, phase_templates (architecture §4.3; 0006).
 
 // Domain (pure)
+export { MAX_ACTIVE_PROJECTS, canAddProject } from './domain/project-choice';
 export { validateProjectDetails, validateBudget, DEFAULT_CONTINGENCY_PCT, type ProjectType } from './domain/project-setup';
 export { planInitialPhases, currentPhaseOf, type PhaseStatus, type PlannedPhase } from './domain/phase-plan';
 export { isPhaseClose, isPhaseStart, phaseDelay, phasesOverview, type PhaseDelay, type PhaseSchedule } from './domain/phase-schedule';
@@ -13,7 +14,7 @@ export { LIBYA_DISTRICTS } from './domain/libya-districts';
 export type { MyProject, ProjectPhase, TemplatePhase } from './application/project-gateway';
 
 // Server-side reads for pages
-export { getMyProject, getPhaseTemplate, getProjectTasks } from './ui/queries';
+export { getMyProject, getMyProjects, getSavedProjectId, getPhaseTemplate, getProjectTasks } from './ui/queries';
 
 // First-project wizard (FR-PRJ-01): one component per step + the Server Action of the last step
 export { DetailsStep } from './ui/DetailsStep';
@@ -21,6 +22,12 @@ export { PhasesStep } from './ui/PhasesStep';
 export { BudgetStep } from './ui/BudgetStep';
 export { ReviewStep } from './ui/ReviewStep';
 export { createFirstProjectAction } from './ui/actions';
+
+// «مشاريعي» (S08.1, decision D11): open, archive and restore projects
+export { ProjectsList } from './ui/ProjectsList';
+export { openProjectAction, archiveProjectAction, restoreProjectAction } from './ui/project-actions';
+export { projectsTextAr } from './ui/messages.ar';
+export type { MyProjectsView } from './application/my-projects';
 
 // Phases screen (FR-PRJ-03, design S09.1) and one phase's status and dates
 export { PhasesList } from './ui/PhasesList';
@@ -33,6 +40,7 @@ export {
   SETUP_BUDGET_PATH,
   SETUP_REVIEW_PATH,
   PROJECT_HOME_PATH,
+  PROJECTS_PATH,
   PHASES_PATH,
   phasePath,
   phaseSchedulePath,

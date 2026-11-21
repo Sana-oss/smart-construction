@@ -7,7 +7,10 @@ const TODAY = '2026-11-18';
 function fakeGateway(result: Awaited<ReturnType<ProjectGateway['updatePhaseSchedule']>> = { status: 'updated' }) {
   const gateway: ProjectGateway = {
     phaseTemplate: vi.fn(async () => []),
-    myProject: vi.fn(async () => null),
+    activeProjectIds: vi.fn(async () => []),
+    projectById: vi.fn(async () => null),
+    listProjects: vi.fn(async () => []),
+    setProjectStatus: vi.fn(async () => ({ status: 'updated' as const })),
     createFirstProject: vi.fn(async () => ({ status: 'created' as const, projectId: 'p1' })),
     updatePhaseSchedule: vi.fn(async () => result),
   };

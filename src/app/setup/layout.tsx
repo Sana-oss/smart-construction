@@ -1,12 +1,12 @@
 import type { ReactNode } from 'react';
 import { redirect } from 'next/navigation';
 import { getSignedInUserId, SIGN_IN_PATH } from '@/modules/identity';
-import { getMyProject, PROJECT_HOME_PATH } from '@/modules/projects';
+import { getMyProjects, PROJECTS_PATH } from '@/modules/projects';
 
-// First-project wizard (FR-PRJ-01). Only for a signed-in owner who has no project yet (one project per owner for
-// now, decision 10): anyone else is sent to sign-in or to their project.
+// Project wizard (FR-PRJ-01). For a signed-in owner who may add a project: the first one, or another (several per owner, decision
+// D11 of 21 Nov 2026, up to five active). At the limit the owner goes to «مشاريعي» to archive one first.
 export default async function SetupLayout({ children }: { children: ReactNode }) {
   if (!(await getSignedInUserId())) redirect(SIGN_IN_PATH);
-  if (await getMyProject()) redirect(PROJECT_HOME_PATH);
+  if (!(await getMyProjects()).canAdd) redirect(PROJECTS_PATH);
   return children;
 }

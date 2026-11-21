@@ -45,6 +45,8 @@ export const morePageTextAr = {
   photosNote: 'سجل مرئي حسب المرحلة والتاريخ',
   share: 'المشاركة مع المهندس',
   shareNote: 'رابط للقراءة فقط بلا حساب',
+  projects: 'مشاريعي',
+  projectsNote: 'تبديل المشروع وإضافة مشروع جديد وأرشفة مشروع',
   documents: 'وثائق المشروع',
   documentsNote: 'المخططات والعقود والفواتير والتصاريح',
   account: 'الحساب',

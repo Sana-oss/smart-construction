@@ -10,7 +10,10 @@ const template = [
 function fakeGateway(overrides: Partial<ProjectGateway> = {}): ProjectGateway {
   return {
     phaseTemplate: vi.fn(async () => template),
-    myProject: vi.fn(async () => null),
+    activeProjectIds: vi.fn(async () => []),
+    projectById: vi.fn(async () => null),
+    listProjects: vi.fn(async () => []),
+    setProjectStatus: vi.fn(async () => ({ status: 'updated' as const })),
     createFirstProject: vi.fn(async () => ({ status: 'created' as const, projectId: 'p1' })),
     updatePhaseSchedule: vi.fn(async () => ({ status: 'updated' as const })),
     ...overrides,
@@ -89,7 +92,7 @@ describe('createFirstProject', () => {
   });
 
   it('passes on storage failures', async () => {
-    const gw = fakeGateway({ createFirstProject: async () => ({ status: 'failed', reason: 'already_has_project' }) });
-    expect(await createFirstProject(gw, draft)).toEqual({ ok: false, kind: 'failed', reason: 'already_has_project' });
+    const gw = fakeGateway({ createFirstProject: async () => ({ status: 'failed', reason: 'too_many_projects' }) });
+    expect(await createFirstProject(gw, draft)).toEqual({ ok: false, kind: 'failed', reason: 'too_many_projects' });
   });
 });

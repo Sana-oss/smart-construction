@@ -44,7 +44,7 @@ Vercel sign-in; GitHub `Sana-oss/smart-construction` with CI (`.github/workflows
 tests on Postgres 16). n8n and the AI assistant are planned, read-only, not built.
 
 **Structure (top level).** `src/app` (routes), `src/modules`, `src/shared-kernel`, `src/platform`, `supabase/migrations`
-(0001–0033), `tests/db` (RLS/migration SQL tests), `tests/e2e` (Playwright), `docs/` (source-of-truth documents),
+(0001–0034), `tests/db` (RLS/migration SQL tests), `tests/e2e` (Playwright), `docs/` (source-of-truth documents),
 `Design/` (teammate's Figma exports + outline), `scripts/test-db.sh`.
 
 ---
@@ -74,13 +74,14 @@ mutation run, UI, e2e on staging, and docs:
 | Report deepening: a period between two dates (report and list filter), print, CSV (PR #49) | FR-FIN-05 | — | `finance/domain/expense-filter.ts`, `expense-report-csv.ts`, `/expenses/report/export`, `PrintButton.tsx` |
 | 3.16 deepening: edit a contract and an unpaid payment; link extra works to a contract (PR #48) | FR-FIN-08/09, FR-FIN-10 | — | `finance/application/contracts.ts`, `/contracts/[id]/edit`, `/contracts/[id]/payments/[paymentId]/edit`, `ExtrasList` |
 | 3.11 read-only share link for the engineer (branch `feat/share-link`) | FR-ID-04 | 0033 | `identity/domain/share-link.ts`, `identity/application/share-links.ts`, `/share`, `/share/[token]`, `platform/supabase/share.ts` |
+| 3.2 several projects per owner, «مشاريعي», archive (branch `feat/projects-members`; decision D11) | FR-ID-05, FR-ID-07 | 0034 | `projects/domain/project-choice.ts`, `application/my-projects.ts`, `/projects`, `platform/active-project.ts` |
 
 Bugs fixed along the way (all merged): a form refusal in the page wiped the owner's answers (React resets a form after
 its action — check/upload moved to `onSubmit`, in `CheckItemForm` and `IssueForm`); the pre-pour form offered the
 readiness template (now filtered by kind); several old DB tests adapted to new rules (`rls_0002`, `rls_0007`, `rls_0010`,
 `rls_0025`, `rls_0027`) with comments — each still tests what it tested.
 
-Last verified results (21 Nov, open pull request): `npm run check` 681 unit tests pass; `npm run build` passes; 65 DB test files pass
+Last verified results (21 Nov, open pull request): `npm run check` 695 unit tests pass; `npm run build` passes; 67 DB test files pass
 (Postgres 16; mutation runs for every new migration); full e2e on staging 73 passed, 1 skipped (HEIC, needs a real iPhone file);
 all 36 Mermaid diagrams in `analysis_and_design.md` parse.
 
@@ -129,7 +130,7 @@ priorities §8, decisions D1–D10 §16.3, execution rules §17); `docs/system_a
 cite them in commits); `docs/project_change_register.md` (every decision and slice, dated); `docs/status_report_week1.md`;
 `tests/e2e/README.md` (one paragraph per spec); `Design/Screens/rakeza-v2-63-screens.outline.txt` (screen texts S01–S34).
 
-**Database:** `supabase/migrations/0001…0033` (append-only; never edit an applied one). All applied to staging
+**Database:** `supabase/migrations/0001…0034` (append-only; never edit an applied one). All applied to staging
 `rakeeza-staging`. Every table has RLS (`is_member`/`can_write` in schema `private`); global reference tables without
 `project_id` are the stated exception: `phase_templates`, `calc_coefficients`, `checklist_templates`, `kb_entries`,
 `trade_templates`. Helpers: `private.today_tripoli()`, `private.log_audit()`, `private.emit_event()` (outbox),
@@ -137,7 +138,8 @@ cite them in commits); `docs/project_change_register.md` (every decision and sli
 `create_first_project`, `create_expense`, `update_phase_schedule` (8 params since 0029: `p_start_gaps`,
 `p_close_open_issues`), `record_purchase`, `create_checklist`, `create_readiness_checklist`, `create_stop_plan`, `confirm_payment_paid`, `release_payment_retained` (0032).
 Rule: no callable SECURITY DEFINER function in `public`.
-**Share link (0033):** the visitor is `anon`, recognized by the header `x-share-token` (hashed in SQL, compared with `shared_reports.token_hash`);
+**Several projects (0034):** at most 5 ACTIVE per owner (guard trigger); the open project is the cookie `rk_project` checked against RLS; archive/restore
+logged. **Share link (0033):** the visitor is `anon`, recognized by the header `x-share-token` (hashed in SQL, compared with `shared_reports.token_hash`);
 he reads only seven `share_*_v` views (`security_barrier`, chosen columns, gated by `private.share_link()`), never a table, never the
 service role. `anon` has EXECUTE on exactly four `private` wrappers because a view's function calls are checked on the caller.
 
@@ -171,12 +173,12 @@ projects' `outbox_events` and `audit_log` rows (projects cascade). Test files ar
 
 ---
 
-## 8. Immediate next step → `NEXT_STEPS.md` §1 (merge the share-link pull request, then ask the owner).
+## 8. Immediate next step → `NEXT_STEPS.md` §1 (slice 2 of D11: project members and roles).
 
 ## 9. Git status (verified 21 Nov)
 
-- `main` @ `4b2b92d` contains PR #46–#49 (contracts and payments, expenses report, their deepenings). The share link (3.11) is on
-  branch `feat/share-link`, waiting for its pull request.
+- `main` @ `8bba079` contains PR #46–#50 (contracts and payments, expenses report, their deepenings, the share link). Branch
+  `feat/projects-members` holds decision D11 (owner reversed: several projects and project members) and slice 1 (several projects).
 - Untracked: `.claude/` and `AGENTS.md` — **deliberately never committed** (owner's rule). `.env.local` is git-ignored.
 - Nothing unfinished.
 
