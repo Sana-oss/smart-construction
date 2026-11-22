@@ -11,7 +11,7 @@ export const roleTitleAr: Record<StoredRole, string> = {
 };
 
 export const roleNoteAr: Record<MemberRole, string> = {
-  engineer: 'يقرأ كل شيء عدا المال، ويكتب الفحص والعيوب والخرسانة والصور والوثائق والمهام',
+  engineer: 'يقرأ كل شيء عدا المال، ويكتب الفحص والعيوب والخرسانة والصور والوثائق والمهام وجرد المواد',
   contractor: 'يقرأ كل شيء عدا المال، ويحدّث المهام والعيوب ويرفع الصور',
 };
 

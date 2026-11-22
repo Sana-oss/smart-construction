@@ -4,11 +4,13 @@ import { createServerSupabase } from '@/platform/supabase/server';
 import { getRebarCalculator, type RebarCalculatorView } from '../application/calculators';
 import { getItemDetail, getQuantityTable, type ItemDetail, type QuantityTable } from '../application/quantities';
 import { getPriceHistory, getPriceLog, type PriceLog, type PriceWithStatus } from '../application/prices';
+import { getStockItem, getStockOverview, type StockItem, type StockOverview } from '../application/stock';
 import { priceWarnings, type PriceWarnings } from '../domain/price';
 import type { RebarInput } from '../domain/calculators';
 import { supabaseCoefficientReader } from '../infra/supabase-coefficient-reader';
 import { supabasePriceStore } from '../infra/supabase-price-store';
 import { supabaseQuantityStore } from '../infra/supabase-quantity-store';
+import { supabaseStockStore } from '../infra/supabase-stock-store';
 
 /** The price log (design S24.1). `today` is the date in Libya. */
 export async function getProjectPriceLog(projectId: string, today: string): Promise<PriceLog> {
@@ -38,4 +40,16 @@ export async function getQuantityTableView(projectId: string): Promise<QuantityT
 /** One line (design S20.2). null = not in this project. */
 export async function getItemDetailView(projectId: string, itemId: string): Promise<ItemDetail | null> {
   return getItemDetail(supabaseQuantityStore(await createServerSupabase()), projectId, itemId);
+}
+
+/** Stock count (design S25.1). `withMoney`: may this user see money? Only then are purchases read and consumption shown. */
+export async function getStockOverviewView(projectId: string, withMoney: boolean): Promise<StockOverview> {
+  const supabase = await createServerSupabase();
+  return getStockOverview(supabaseQuantityStore(supabase), supabaseStockStore(supabase), projectId, withMoney);
+}
+
+/** One line's counts. null = not in this project. */
+export async function getStockItemView(projectId: string, itemId: string, withMoney: boolean): Promise<StockItem | null> {
+  const supabase = await createServerSupabase();
+  return getStockItem(supabaseQuantityStore(supabase), supabaseStockStore(supabase), projectId, itemId, withMoney);
 }

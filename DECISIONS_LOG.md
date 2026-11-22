@@ -78,6 +78,12 @@ read-only share link); hard-blocking phase closure or work start; WhatsApp, supp
   only `weekly_report_v` and writes only through `reporting.log_weekly_report` (one documented exception to R7). Content: the week's expenses
   (count, total), phases closing and late, open defects, materials over, quotes expiring, a reminder when nothing was recorded; no budget %.
   Settings: an owner-only screen; email only.
+- **3.23 handover and stock count (22 Nov), built after all (it was "designed and documented" since 18 Nov):** two slices — (1) the stock
+  count S25 (done, 0038), (2) the handover checklist + the D2 warning when closing a phase without handover/count + a weekly-report line.
+  No link to payments, no material receiving. A count can be made any time and every count is kept (newest wins), phase optional; the
+  OWNER and the ENGINEER count (area `stock`), the contractor reads; a count never changes (delete and count again: owner any, engineer his own).
+  Consumed = purchased − remaining against the allowed quantity, shown only to money readers. Behind flag `handover` (`isFeatureEnabled`).
+  `stock.over_allowance` is not emitted (the engineer cannot read purchases); the weekly report computes it in slice 2.
 
 ## Technical patterns established
 - DB per feature: BEFORE guard trigger (same project, never moves, no future dates, server-stamped timestamps) + AFTER

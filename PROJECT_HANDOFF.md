@@ -44,7 +44,7 @@ Vercel sign-in; GitHub `Sana-oss/smart-construction` with CI (`.github/workflows
 tests on Postgres 16). n8n and the AI assistant are planned, read-only, not built.
 
 **Structure (top level).** `src/app` (routes), `src/modules`, `src/shared-kernel`, `src/platform`, `supabase/migrations`
-(0001–0037), `tests/db` (RLS/migration SQL tests), `tests/e2e` (Playwright), `docs/` (source-of-truth documents),
+(0001–0038), `tests/db` (RLS/migration SQL tests), `tests/e2e` (Playwright), `docs/` (source-of-truth documents),
 `Design/` (teammate's Figma exports + outline), `scripts/test-db.sh`.
 
 ---
@@ -77,6 +77,7 @@ mutation run, UI, e2e on staging, and docs:
 | 3.2 several projects per owner, «مشاريعي», archive (branch `feat/projects-members`; decision D11) | FR-ID-05, FR-ID-07 | 0034 | `projects/domain/project-choice.ts`, `application/my-projects.ts`, `/projects`, `platform/active-project.ts` |
 | 3.11 project members: roles (engineer/contractor), money hidden per member, screens S03.1/S03.2 (PR #52) | FR-ID-03, FR-ID-08 | 0035 | `identity/domain/member-role.ts`, `application/project-members.ts`, `/members`, `private.can_write_area`, `private.can_read_money` |
 | 3.11 the member's experience in the app + leaving a project (D11 slice 3, PR #53) | FR-ID-08, FR-ID-09 | 0036 | `projects/domain/project-access.ts`, `dashboard/ui/MemberSummary.tsx`, `src/app/_shell/RequireAccess.tsx`, `src/app/**/layout.tsx`, `data-write` + `globals.css` |
+| 3.23 slice 1: stock count «جرد المتبقي» S25 (branch `feat/handover`; flag `handover`) | FR-MAT-07 | 0038 | `materials/domain/stock-count.ts`, `application/stock.ts`, `/materials/stock`, `record_stock_count`, `platform/feature-flags.ts` |
 | 3.21 weekly report by email through n8n (branch `feat/weekly-report`) | FR-NTF-01..05 | 0037 | `weekly_report_v`, `reporting.log_weekly_report`, `notifications/`, `/weekly-report`, `n8n/weekly-report.workflow.json`, `n8n/README.md` |
 
 Bugs fixed along the way (all merged): a form refusal in the page wiped the owner's answers (React resets a form after
@@ -133,13 +134,13 @@ priorities §8, decisions D1–D10 §16.3, execution rules §17); `docs/system_a
 cite them in commits); `docs/project_change_register.md` (every decision and slice, dated); `docs/status_report_week1.md`;
 `tests/e2e/README.md` (one paragraph per spec); `Design/Screens/rakeza-v2-63-screens.outline.txt` (screen texts S01–S34).
 
-**Database:** `supabase/migrations/0001…0037` (append-only; never edit an applied one). All applied to staging
+**Database:** `supabase/migrations/0001…0038` (append-only; never edit an applied one). All applied to staging
 `rakeeza-staging`. Every table has RLS (`is_member`/`can_write` in schema `private`); global reference tables without
 `project_id` are the stated exception: `phase_templates`, `calc_coefficients`, `checklist_templates`, `kb_entries`,
 `trade_templates`. Helpers: `private.today_tripoli()`, `private.log_audit()`, `private.emit_event()` (outbox),
 `private.cashflow_audit()` (generic AFTER UPDATE/DELETE audit trigger). Public RPCs (all SECURITY INVOKER, anon revoked):
 `create_first_project`, `create_expense`, `update_phase_schedule` (8 params since 0029: `p_start_gaps`,
-`p_close_open_issues`), `record_purchase`, `create_checklist`, `create_readiness_checklist`, `create_stop_plan`, `confirm_payment_paid`, `release_payment_retained` (0032).
+`p_close_open_issues`), `record_purchase`, `record_stock_count` (0038), `create_checklist`, `create_readiness_checklist`, `create_stop_plan`, `confirm_payment_paid`, `release_payment_retained` (0032).
 Rule: no callable SECURITY DEFINER function in `public`.
 **Weekly report (0037):** n8n (`reporting_reader`, via a login role the team creates) reads only `weekly_report_v` (due projects today, numbers computed
 in SQL) and writes only `reporting.log_weekly_report`; settings in `notification_settings` (owner only). **Access in the app (0036, D11 slice 3):** `MyProject.access`; `RequireAccess` in `layout.tsx` guards each folder; `data-write` elements are hidden for a read-only page; a member leaves a project by deleting only their own row (`member_leaves`, audited `member_left`). **Members (0035):** `private.can_write_area` = who writes where; `private.can_read_money` gates money tables, the project row, the audit log, readiness/stop-plan

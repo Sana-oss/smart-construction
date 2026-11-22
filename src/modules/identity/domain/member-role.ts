@@ -9,14 +9,15 @@ export const MEMBER_ROLES = ['engineer', 'contractor'] as const;
 export type MemberRole = (typeof MEMBER_ROLES)[number];
 
 /** Areas a member can write. Everything else (money, phases, quantities, the project itself) is the owner's. */
-export const WRITE_AREAS = ['checklists', 'issues', 'concrete', 'photos', 'documents', 'tasks'] as const;
+export const WRITE_AREAS = ['checklists', 'issues', 'concrete', 'photos', 'documents', 'tasks', 'stock'] as const;
 export type WriteArea = (typeof WRITE_AREAS)[number];
 
 /** At most this many members in one project (the database enforces the same number). */
 export const MAX_MEMBERS = 10;
 
 const WRITES: Record<MemberRole, readonly WriteArea[]> = {
-  engineer: ['checklists', 'issues', 'concrete', 'photos', 'documents', 'tasks'],
+  // 'stock': the stock count «جرد المتبقي» (3.23; owner's decision of 22 Nov 2026; migration 0038).
+  engineer: ['checklists', 'issues', 'concrete', 'photos', 'documents', 'tasks', 'stock'],
   contractor: ['tasks', 'issues', 'photos'],
 };
 

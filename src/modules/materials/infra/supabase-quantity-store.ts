@@ -48,7 +48,7 @@ interface PurchaseRow {
 }
 
 /** Supabase caps a response at 1,000 rows: a partial list would show wrong totals, so refuse it. */
-function complete<T>(rows: T[] | null, count: number | null, what: string): T[] {
+export function complete<T>(rows: T[] | null, count: number | null, what: string): T[] {
   const list = rows ?? [];
   if (count !== null && list.length < count) throw new Error(`${what} incomplete: got ${list.length} of ${count}`);
   return list;
