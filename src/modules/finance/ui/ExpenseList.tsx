@@ -206,7 +206,7 @@ export function ExpenseList({ projectName, list, phases, homeHref, notice = null
       </div>
 
       <div className={styles.actions}>
-        <Link href={EXPENSE_NEW_PATH} className={styles.primary}>
+        <Link href={EXPENSE_NEW_PATH} className={styles.primary} data-write="">
           {empty ? t.addFirst : t.add}
         </Link>
       </div>

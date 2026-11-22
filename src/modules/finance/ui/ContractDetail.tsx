@@ -93,11 +93,12 @@ export function ContractDetail({ detail, phases, dueByPayment, extras, copy, bac
                   <span className={styles.rowValue}>
                     <bdi dir="ltr">{formatAmount(p.amountLyd)}</bdi> {contractsTextAr.lyd}
                     {stage === 'scheduled' && (
-                      <Link href={paymentEditPath(contract.id, p.id)} className={styles.linkButton} aria-label={t.actionLabel(t.editPayment, p.title)}>
+                      <Link data-write="" href={paymentEditPath(contract.id, p.id)} className={styles.linkButton} aria-label={t.actionLabel(t.editPayment, p.title)}>
                         {t.editPayment}
                       </Link>
                     )}
                     {stage === 'scheduled' && (
+                      <span data-write="">
                       <ContractButton
                         contractId={contract.id}
                         paymentId={p.id}
@@ -105,6 +106,7 @@ export function ContractDetail({ detail, phases, dueByPayment, extras, copy, bac
                         ariaLabel={t.actionLabel(t.delete, p.title)}
                         confirm={t.deletePaymentConfirm(p.title)}
                       />
+                      </span>
                     )}
                   </span>
                 </li>
@@ -172,14 +174,16 @@ export function ContractDetail({ detail, phases, dueByPayment, extras, copy, bac
         </ul>
         <p className={styles.hint}>{t.extrasHint}</p>
 
-        <Link href={contractEditPath(contract.id)} className={styles.linkButton} aria-label={t.actionLabel(t.editContract, contract.title)}>
+        <Link data-write="" href={contractEditPath(contract.id)} className={styles.linkButton} aria-label={t.actionLabel(t.editContract, contract.title)}>
           {t.editContract}
         </Link>
+        <span data-write="">
         <ContractButton contractId={contract.id} label={t.deleteContract} ariaLabel={t.actionLabel(t.deleteContract, contract.title)} confirm={t.deleteContractConfirm(contract.title)} />
+        </span>
       </div>
 
       <div className={styles.actions}>
-        <Link href={paymentNewPath(contract.id)} className={styles.primary}>
+        <Link data-write="" href={paymentNewPath(contract.id)} className={styles.primary}>
           {t.addPayment}
         </Link>
       </div>

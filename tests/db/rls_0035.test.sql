@@ -203,12 +203,10 @@ begin
   update project_members set role = 'engineer', can_see_money = true where user_id = '00000000-0000-0000-0000-0000000000b1';
   get diagnostics n = row_count;
   if n <> 0 then raise exception 'LEAK: a member changed their own row'; end if;
-  delete from project_members where user_id = '00000000-0000-0000-0000-0000000000b1';
-  get diagnostics n = row_count;
-  if n <> 0 then raise exception 'LEAK: a member removed themselves'; end if;
+  -- (a member may remove THEIR OWN row since 0036, "leaving": tested in rls_0036; here only the update and the invitation are refused)
   insert into project_members (project_id, user_id, role, invited_by) values ((select id from projects where owner_id = '00000000-0000-0000-0000-0000000000a1'), '00000000-0000-0000-0000-0000000000b4', 'engineer', auth.uid());
   raise exception 'LEAK: a member invited someone by a direct insert';
-exception when insufficient_privilege then raise notice 'OK: a member changes, removes or invites no one'; end $$;
+exception when insufficient_privilege then raise notice 'OK: a member changes or invites no one'; end $$;
 reset role;
 
 -- 4. What each one reads: the engineer and the contractor everything except money; the money engineer also money; the stranger nothing

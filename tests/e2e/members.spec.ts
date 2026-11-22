@@ -4,7 +4,7 @@ import { createFirstProjectThroughUi, expectNoSidewaysScroll, newTestAccount, si
 // Project members and roles (3.11 «أعضاء المشروع», S03.1/S03.2, FR-ID-03; owner's decision D11 of 21 Nov 2026). Runs against the
 // staging project at phone size and needs migration 0035 there. The owner invites an engineer by phone number and sets what they see
 // (money off by default); the engineer's rights are tried with the PUBLIC key as that account (what any browser could do), and the
-// engineer's own list «مشاريعي» is looked at on the screen. The member's own screens come with slice 3 of D11, so only this is checked.
+// engineer's own list «مشاريعي» is looked at on the screen. What the member sees in the app is tried in member-experience.spec.ts.
 
 const owner = newTestAccount();
 const engineer = newTestAccount();
@@ -135,14 +135,14 @@ test.describe.serial('project members', () => {
     expect(invitation.error?.code).toBe('P0002');
   });
 
-  test('the engineer sees the project in «مشاريعي» as invited, with no «فتح» until the member screens exist', async ({ page }) => {
+  test('the engineer sees the project in «مشاريعي» as invited: he can open it and leave it, not archive it', async ({ page }) => {
     await signIn(page, engineer);
     await page.goto('/projects');
     await expectNoSidewaysScroll(page);
     const row = page.getByRole('listitem').filter({ hasText: projectName });
     await expect(row).toContainText('مدعو · مهندس');
-    await expect(row).toContainText('شاشات العضو قادمة');
-    await expect(page.getByRole('button', { name: `فتح مشروع ${projectName}` })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: `فتح مشروع ${projectName}` })).toBeVisible();
+    await expect(page.getByRole('button', { name: `مغادرة مشروع ${projectName}` })).toBeVisible();
     await expect(page.getByRole('button', { name: `أرشفة مشروع ${projectName}` })).toHaveCount(0);
   });
 
@@ -165,11 +165,7 @@ test.describe.serial('project members', () => {
     expect((await db.from('projects').select('id').eq('id', projectId)).data).toHaveLength(1);
     expect((await db.from('contracts').insert({ project_id: projectId, title: 'عقد ثان', contractor: 'مقاول ثان', value_lyd: 1 })).error?.code).toBe('42501');
 
-    // and the engineer's list now offers «فتح» (he can open a project whose money he sees)
-    await signIn(page, engineer);
-    await page.goto('/projects');
-    await expect(page.getByRole('button', { name: `فتح مشروع ${projectName}` })).toBeVisible();
-
+    // (what he sees in the app is tried in member-experience.spec.ts)
     // the owner takes it back and changes the role: the audit log keeps who changed what
     await signIn(page, owner);
     await page.goto('/members');

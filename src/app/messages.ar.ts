@@ -53,3 +53,13 @@ export const morePageTextAr = {
   documentsNote: 'المخططات والعقود والفواتير والتصاريح',
   account: 'الحساب',
 };
+
+// «لا صلاحية» (decision D11, slice 3): shown to a member who opens a screen that is not theirs (money, the owner's, or another area).
+export const noAccessTextAr = {
+  title: 'هذه الشاشة ليست لك',
+  money: 'هذه الشاشة فيها المال، ولم يسمح لك مالك المشروع برؤيته.',
+  write: 'هذه الشاشة للتعديل، وهو لمالك المشروع وحده.',
+  owner: 'هذه الشاشة لمالك المشروع وحده.',
+  area: 'ليس من صلاحيات دورك أن تكتب هنا. تستطيع أن تقرأ فقط.',
+  home: 'العودة إلى الرئيسية',
+} as const;

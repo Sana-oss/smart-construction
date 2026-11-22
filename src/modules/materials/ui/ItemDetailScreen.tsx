@@ -128,7 +128,7 @@ export function ItemDetailScreen({ detail, phaseName, notice = null, finishExpen
       </div>
 
       <div className={styles.actions}>
-        <Link href={purchasePath(item.id)} className={styles.primary}>
+        <Link href={purchasePath(item.id)} className={styles.primary} data-write="">
           {t.record}
         </Link>
       </div>

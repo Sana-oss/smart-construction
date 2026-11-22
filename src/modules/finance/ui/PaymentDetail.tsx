@@ -104,7 +104,9 @@ export function PaymentDetail(props: Props) {
           {retainedRow && <Row title={t.retained.title} state={retainedRow[0]} note={retainedRow[1]} />}
         </ul>
 
-        {stage === 'scheduled' && <PayForm action={props.payAction} today={today} gaps={due.state === 'waiting' ? due.gaps : null} cash={formatAmount(cashNow(payment))} />}
+        {/* Writing: hidden for someone who may only read money (decision D11, slice 3). */}
+        <div data-write="">
+          {stage === 'scheduled' && <PayForm action={props.payAction} today={today} gaps={due.state === 'waiting' ? due.gaps : null} cash={formatAmount(cashNow(payment))} />}
 
         {stage === 'paid_retained_held' && (
           <ReleaseForm action={props.releaseAction} today={today} retained={formatAmount(payment.retainedLyd)} allPhasesDone={allPhasesDone} />
@@ -126,6 +128,8 @@ export function PaymentDetail(props: Props) {
             confirm={t.undo.releaseConfirm(payment.title)}
           />
         )}
+
+        </div>
 
         <p className={styles.hint}>{t.disclaimer}</p>
       </div>

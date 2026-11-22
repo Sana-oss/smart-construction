@@ -1,0 +1,40 @@
+/* «لا صلاحية»: same values as the other screens. Logical properties only (RTL). */
+.screen {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-block-size: calc(100dvh - var(--bottom-nav-space, 0px));
+  max-inline-size: 640px;
+  margin-inline: auto;
+  padding: var(--space-5);
+  padding-block-start: max(var(--space-5), env(safe-area-inset-top));
+  background: var(--color-surface);
+}
+
+.title {
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 700;
+}
+
+.note {
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  color: var(--color-text-muted);
+}
+
+.primary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 48px;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid rgb(144 170 252 / 0.4);
+  border-radius: var(--radius-button);
+  background: var(--color-primary);
+  color: var(--color-text);
+  font-size: 16px;
+  font-weight: 700;
+  text-decoration: none;
+}

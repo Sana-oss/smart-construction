@@ -52,7 +52,7 @@ export { MemberInviteForm } from './ui/MemberInviteForm';
 export { MemberEditForm } from './ui/MemberEditForm';
 export { MemberRemoveButton } from './ui/MemberRemoveButton';
 export { MemberScreen } from './ui/MemberScreen';
-export { getProjectMembers, inviteProjectMember, changeProjectMember, removeProjectMember } from './ui/member-save';
+export { getProjectMembers, inviteProjectMember, changeProjectMember, removeProjectMember, leaveProjectAsMember } from './ui/member-save';
 export { MEMBERS_PATH, MEMBER_NEW_PATH, memberPath } from './ui/routes';
 export { memberTextAr, inviteErrorsAr, inviteFailedAr, roleTitleAr, roleNoteAr } from './ui/member-messages.ar';
 export { MEMBER_ROLES, MAX_MEMBERS, canWriteArea, type MemberRole, type WriteArea } from './domain/member-role';

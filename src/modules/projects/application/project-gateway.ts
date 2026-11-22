@@ -1,6 +1,7 @@
 import type { PhaseTemplateRow, PlannedPhase } from '../domain/phase-plan';
 import type { PhaseSchedule } from '../domain/phase-schedule';
 import type { ProjectStatus } from '../domain/project-choice';
+import type { ProjectAccess, ProjectRole } from '../domain/project-access';
 import type { ProjectType } from '../domain/project-setup';
 
 // Port: what the projects use cases need from storage. The Supabase adapter implements it; tests use a fake.
@@ -26,6 +27,9 @@ export interface NewProject {
 }
 
 export interface MyProject {
+  /** What the caller is in this project. For a member WITHOUT money the money fields below are placeholders ('0.000', null): the screens that
+   *  show them are closed to such a member (app/_shell/RequireAccess), and the database would not give them anyway (0035). */
+  access: ProjectAccess;
   id: string;
   name: string;
   city: string | null;
@@ -68,9 +72,7 @@ export interface ProjectSummary {
   currentPhaseName: string | null;
   createdAt: string;
   /** The caller's part in it: 'owner', or the role of a member (an owner sees every project they own; a member those they were invited to). */
-  myRole: 'owner' | 'engineer' | 'contractor' | 'editor' | 'viewer';
-  /** Can the caller open it as a whole now? (Their own, or a member the owner lets see money; the member's own screens come with slice 3.) */
-  canOpen: boolean;
+  myRole: ProjectRole;
 }
 
 export type SetStatusOutcome =

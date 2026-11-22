@@ -68,7 +68,7 @@ export function ContractList({ view, projectName, backHref, notice = null }: Pro
       </div>
 
       <div className={styles.actions}>
-        <Link href={CONTRACT_NEW_PATH} className={styles.primary}>
+        <Link href={CONTRACT_NEW_PATH} className={styles.primary} data-write="">
           {t.add}
         </Link>
       </div>

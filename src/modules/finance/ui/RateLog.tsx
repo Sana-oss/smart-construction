@@ -95,7 +95,7 @@ export function RateLog({ log, backHref, notice = null }: Props) {
       </div>
 
       <div className={styles.actions}>
-        <Link href={RATE_NEW_PATH} className={styles.primary}>
+        <Link href={RATE_NEW_PATH} className={styles.primary} data-write="">
           {t.add}
         </Link>
       </div>

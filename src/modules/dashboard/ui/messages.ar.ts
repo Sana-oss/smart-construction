@@ -39,6 +39,14 @@ export const summaryTextAr = {
   moreNote: 'الوثائق والصور والحساب',
   open: 'فتح',
 
+  // The member's dashboard (engineer or contractor without money; decision D11, slice 3): technical only, no amount anywhere.
+  member: {
+    subtitle: (project: string, role: string) => `${project} · دورك: ${role}`,
+    nextNone: 'لا شيء عاجل الآن',
+    nextNoneAction: '—',
+    quantitiesNote: 'جدول الكميات والحاسبات',
+  },
+
   overBudget: 'المصروف تجاوز الميزانية الإجمالية.',
   addExpense: 'إضافة مصروف سريع',
   // FR-PRJ-02. Warning text; to be reviewed by the project's engineer (engineering content).

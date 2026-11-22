@@ -16,7 +16,9 @@ export const metadata = { title: `${t.pageTitle} · ركيزة` };
 // Team and reports are not built yet, so only what exists is listed. Materials has its own tab (since 20 Nov 2026).
 export default async function MorePage() {
   if (!(await getSignedInUserId())) redirect(SIGN_IN_PATH);
-  if (!(await getMyProject())) redirect(SETUP_DETAILS_PATH);
+  const project = await getMyProject();
+  if (!project) redirect(SETUP_DETAILS_PATH);
+  const { access } = project;
 
   const row = (href: string, title: string, note: string) => (
     <Link href={href} className={`${styles.row} ${styles.link}`}>
@@ -35,15 +37,16 @@ export default async function MorePage() {
         <div className={styles.content}>
           <div className={styles.list}>
             {row(PROJECTS_PATH, t.projects, t.projectsNote)}
-            {row(MEMBERS_PATH, t.members, t.membersNote)}
-            {row(BUDGET_PATH, t.budget, t.budgetNote)}
-            {row(DECISION_PATH, t.decision, t.decisionNote)}
-            {row(CASHFLOW_PATH, t.cashflow, t.cashflowNote)}
-            {row(PRICES_PATH, t.prices, t.pricesNote)}
-            {row(RATES_PATH, t.rates, t.ratesNote)}
+            {/* The owner's screens, and the money screens for those who may see money (decision D11, slice 3). */}
+            {access.isOwner && row(MEMBERS_PATH, t.members, t.membersNote)}
+            {access.canSeeMoney && row(BUDGET_PATH, t.budget, t.budgetNote)}
+            {access.canSeeMoney && row(DECISION_PATH, t.decision, t.decisionNote)}
+            {access.canSeeMoney && row(CASHFLOW_PATH, t.cashflow, t.cashflowNote)}
+            {access.canSeeMoney && row(PRICES_PATH, t.prices, t.pricesNote)}
+            {access.canSeeMoney && row(RATES_PATH, t.rates, t.ratesNote)}
             {row(DOCUMENTS_PATH, t.documents, t.documentsNote)}
             {row(PHOTOS_PATH, t.photos, t.photosNote)}
-            {row(SHARE_PATH, t.share, t.shareNote)}
+            {access.isOwner && row(SHARE_PATH, t.share, t.shareNote)}
           </div>
           <div className={styles.account}>
             <p className={styles.groupTitle}>{t.account}</p>

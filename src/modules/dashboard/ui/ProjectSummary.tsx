@@ -6,7 +6,6 @@
 // materials feature exists; «المزيد» lists documents, photos and the account (team and reports are not built).
 
 import Link from 'next/link';
-import type { ReactNode } from 'react';
 import { formatAmount, money } from '@/shared-kernel';
 import { BUDGET_PATH, budgetSummary, EXPENSE_NEW_PATH, EXPENSES_PATH, totalSpent } from '@/modules/finance';
 import { getQuantityTableView, MATERIALS_PATH } from '@/modules/materials';
@@ -34,6 +33,7 @@ import {
 import { nextStep, type NextStep } from '../domain/next-step';
 import { summaryTextAr as t } from './messages.ar';
 import { getRecordedExpensesLyd } from './queries';
+import { Row } from './Row';
 import styles from './summary.module.css';
 
 const dateAr = (iso: string) =>
@@ -43,25 +43,6 @@ const dateAr = (iso: string) =>
 
 /** <bdi dir="ltr"> keeps the number (and a minus sign such as "-10,000") in the right order inside Arabic text. */
 const Amount = ({ value }: { value: Parameters<typeof formatAmount>[0] }) => <bdi dir="ltr">{formatAmount(value)}</bdi>;
-
-function Row({ href, title, note, value }: { href?: string; title: string; note?: ReactNode; value: ReactNode }) {
-  const body = (
-    <>
-      <span className={styles.rowText}>
-        <strong>{title}</strong>
-        {note && <small>{note}</small>}
-      </span>
-      <span className={styles.rowValue}>{value}</span>
-    </>
-  );
-  return href ? (
-    <Link href={href} className={`${styles.row} ${styles.rowLink}`}>
-      {body}
-    </Link>
-  ) : (
-    <div className={styles.row}>{body}</div>
-  );
-}
 
 function nextStepRow(step: NextStep): { note: string; action: string; href: string } {
   switch (step.kind) {
@@ -204,9 +185,11 @@ export async function ProjectSummary({ project, tasks, today, firstName, moreHre
         )}
 
         {/* Design S07.1: the quick-expense button. */}
-        <Link href={EXPENSE_NEW_PATH} className={styles.primary}>
-          {t.addExpense}
-        </Link>
+        {project.access.canWriteMoney && (
+          <Link href={EXPENSE_NEW_PATH} className={styles.primary}>
+            {t.addExpense}
+          </Link>
+        )}
       </div>
     </main>
   );

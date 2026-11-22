@@ -53,11 +53,16 @@ export default async function PhasePage({ params }: { params: Promise<{ id: stri
       href: phaseChecklistsPath(phase.id),
     },
     // Design S10.1 «نقاط التوقف الآمنة» (3.14): the phase's stop plan.
-    {
-      label: stopPlanTextAr.phaseLink.title,
-      note: stopPlans[phase.id] ? stopPlanTextAr.phaseLink.plan(stopPlans[phase.id].checked, stopPlans[phase.id].total) : stopPlanTextAr.phaseLink.none,
-      href: stopPlanPath(phase.id),
-    },
+    // (the stop plan holds funding and costs: money, so only for those who may see money; decision D11, slice 3)
+    ...(project.access.canSeeMoney
+      ? [
+          {
+            label: stopPlanTextAr.phaseLink.title,
+            note: stopPlans[phase.id] ? stopPlanTextAr.phaseLink.plan(stopPlans[phase.id].checked, stopPlans[phase.id].total) : stopPlanTextAr.phaseLink.none,
+            href: stopPlanPath(phase.id),
+          },
+        ]
+      : []),
     // Design S28.1 (3.17): the phase's defects.
     // Design S10.1 «سجل الخرسانة» (3.13): the phase's pours.
     { label: concreteTextAr.phaseLink.title, note: concreteTextAr.log.count(concrete.count), href: concretePath(phase.id) },
@@ -66,7 +71,7 @@ export default async function PhasePage({ params }: { params: Promise<{ id: stri
   ];
   return (
     <>
-      <PhaseDetail phase={phase} tasks={tasks} today={todayInTripoli()} backHref={PHASES_PATH} links={links} />
+      <PhaseDetail phase={phase} tasks={tasks} today={todayInTripoli()} backHref={PHASES_PATH} links={links} canManage={project.access.isOwner} />
       <BottomNav active="phases" />
     </>
   );

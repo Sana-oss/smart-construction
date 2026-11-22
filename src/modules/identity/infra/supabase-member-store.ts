@@ -77,6 +77,13 @@ export function supabaseMemberStore(supabase: SupabaseClient): MemberStore {
       return (data ?? []).length === 1 ? done : { status: 'failed', reason: 'not_allowed' };
     },
 
+    async leave(projectId, userId) {
+      // Under RLS (0036): only the caller's own row can be deleted; anything else matches no row.
+      const { data, error } = await supabase.from('project_members').delete().eq('project_id', projectId).eq('user_id', userId).select('user_id');
+      if (error) return { status: 'failed', reason: memberFailure(error) };
+      return (data ?? []).length === 1 ? done : { status: 'failed', reason: 'not_allowed' };
+    },
+
     async remove(projectId, userId) {
       const { data, error } = await supabase.from('project_members').delete().eq('project_id', projectId).eq('user_id', userId).select('user_id');
       if (error) return { status: 'failed', reason: memberFailure(error) };

@@ -2,11 +2,11 @@
 
 ## 1. Immediate next action
 
-**Slice 3 of decision D11: the member's own experience** (slice 2, the database and the owner's screens, waits for its pull request). Today an
-invited engineer can only see the project in «مشاريعي» (no «فتح» unless the owner lets him see money). Build: `getMyProject()` for a member without money
-from `project_header_v` (MyProject has budget fields: make them optional or split the type), the dashboard and navigation for each role (hide money screens:
-expenses, budget, contracts, cashflow, prices, decision, readiness/stop plan), the pages' guards (a member who types a money URL gets a clear page, not an
-empty one), a «leave project» action for the member, and e2e as the member in the browser. Ask the open decisions first (workflow in CLAUDE.md).
+**Merge the pull request of D11 slice 3** (the member's experience in the app and leaving a project; migration 0036 is already on staging), then
+ask the owner what comes next. Decision D11 is complete. Candidates, by the master reference priorities: 3.21 weekly report via n8n and the outbox
+worker; the design screens not built yet (S04 settings, S05/S06 share-report and report screens, S25 stock count, S32/S33 assistant and sync: see the
+63-screen comparison in the change register); editing an extra work itself; preparing the delivery (e2e against the published site, the presentation
+scenario, a committee explanation per feature); a designer review of the report, contracts, share, members and projects screens.
 
 With about six weeks to the 1 January 2027 delivery, prefer small, bounded items and keep the last weeks for review, testing and
 the committee documentation.

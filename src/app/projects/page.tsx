@@ -10,6 +10,7 @@ import {
   restoreProjectAction,
 } from '@/modules/projects';
 import { BottomNav } from '../_shell/BottomNav';
+import { leaveProjectAction } from './actions';
 
 export const metadata = { title: `${projectsTextAr.pageTitle} · ركيزة` };
 
@@ -27,7 +28,8 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
         openActionFor={(id) => openProjectAction.bind(null, id)}
         archiveActionFor={(id) => archiveProjectAction.bind(null, id)}
         restoreActionFor={(id) => restoreProjectAction.bind(null, id)}
-        notice={done === 'archived' || done === 'restored' ? done : null}
+        leaveActionFor={(id) => leaveProjectAction.bind(null, id)}
+        notice={done === 'archived' || done === 'restored' || done === 'left' ? done : null}
         failure={failed && failed in projectsTextAr.failed ? (failed as keyof typeof projectsTextAr.failed) : null}
       />
       <BottomNav active="more" />

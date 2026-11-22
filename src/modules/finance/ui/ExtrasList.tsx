@@ -107,7 +107,7 @@ export function ExtrasList({ view, phases, contracts, backHref, notice = null }:
       </div>
 
       <div className={styles.actions}>
-        <Link href={EXTRA_NEW_PATH} className={styles.primary}>
+        <Link href={EXTRA_NEW_PATH} className={styles.primary} data-write="">
           {t.add}
         </Link>
       </div>
