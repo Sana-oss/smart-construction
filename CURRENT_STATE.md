@@ -12,8 +12,8 @@ which stays switched on (Sundays). Still to check: the first scheduled run comes
 
 **Database:** migrations `0001`–`0038`, all applied to staging `rakeeza-staging`. Next number: **0039**.
 
-**Last verified (22 Nov):** 742 unit tests; 73 DB test files (Postgres 16); build OK; full e2e on staging 97 passed / 1 skipped (HEIC) of 98,
-in one clean run. All 40 Mermaid diagrams in `docs/analysis_and_design.md` parse. Staging test accounts cleaned after the run.
+**Last verified (22 Nov, 3.23 slice 1):** 761 unit tests; 75 DB test files (Postgres 16); build OK; full e2e on staging 101 passed / 1 skipped (HEIC) of 102,
+in one clean run. All 41 Mermaid diagrams in `docs/analysis_and_design.md` parse. Staging test accounts cleaned after the run.
 
 **Built, by feature:** core (wizard, phases/tasks, expenses + receipts, documents, photos, dashboard), 3.7, 3.18, 3.16, 3.11 (share link), several projects per owner («مشاريعي», archive), project members + roles + money hidden, the member's experience in the app and leaving a project (D11 complete, last slice on branch `feat/member-experience`)
 (financial part + contracts and payments: S17.1–S17.3), 3.3 (calculators + quantity table/purchases), 3.12 (+ photos), 3.15,
