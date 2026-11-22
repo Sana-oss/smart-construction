@@ -125,7 +125,7 @@ export function CashflowList({ view, backHref, notice = null }: Props) {
       </div>
 
       <div className={styles.actions}>
-        <Link href={CASHFLOW_NEW_PATH} className={styles.primary}>
+        <Link href={CASHFLOW_NEW_PATH} className={styles.primary} data-write="">
           {t.add}
         </Link>
       </div>

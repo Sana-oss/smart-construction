@@ -13,7 +13,6 @@ const summary = (id: string, status: 'active' | 'archived', myRole: ProjectSumma
   currentPhaseName: null,
   createdAt: '',
   myRole,
-  canOpen: true,
 });
 
 function gw(over: Partial<ProjectGateway>): ProjectGateway {

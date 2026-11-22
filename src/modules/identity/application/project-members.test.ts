@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { changeMember, inviteMember, listMembers, removeMember, type MemberStore } from './project-members';
+import { changeMember, inviteMember, leaveProject, listMembers, removeMember, type MemberStore } from './project-members';
 
 const U = '11111111-1111-4111-8111-111111111111';
 
@@ -9,6 +9,7 @@ function fakeStore(over: Partial<MemberStore> = {}): MemberStore {
     add: vi.fn(async () => ({ status: 'done' as const })),
     change: vi.fn(async () => ({ status: 'done' as const })),
     remove: vi.fn(async () => ({ status: 'done' as const })),
+    leave: vi.fn(async () => ({ status: 'done' as const })),
     ...over,
   };
 }
@@ -59,6 +60,22 @@ describe('changeMember and removeMember', () => {
     expect(await removeMember(store, { projectId: 'p1', userId: 'nope' })).toEqual({ ok: false, kind: 'invalid' });
     expect(remove).not.toHaveBeenCalled();
     expect(await removeMember(store, { projectId: 'p1', userId: U })).toEqual({ ok: false, kind: 'failed', reason: 'not_allowed' });
+  });
+});
+
+describe('leaveProject', () => {
+  const P = '22222222-2222-4222-8222-222222222222';
+  it('asks the store for the caller\'s own row only, with a project id and a user id that are uuids', async () => {
+    const store = fakeStore();
+    expect(await leaveProject(store, { projectId: P, userId: U })).toEqual({ ok: true });
+    expect(store.leave).toHaveBeenCalledWith(P, U);
+    expect(await leaveProject(store, { projectId: 'x', userId: U })).toEqual({ ok: false, kind: 'invalid' });
+    expect(await leaveProject(store, { projectId: P, userId: 'x' })).toEqual({ ok: false, kind: 'invalid' });
+    expect(store.leave).toHaveBeenCalledOnce();
+  });
+  it('passes the database answer on', async () => {
+    const store = fakeStore({ leave: async () => ({ status: 'failed', reason: 'not_allowed' }) });
+    expect(await leaveProject(store, { projectId: P, userId: U })).toEqual({ ok: false, kind: 'failed', reason: 'not_allowed' });
   });
 });
 

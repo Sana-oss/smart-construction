@@ -36,6 +36,8 @@ export interface MemberStore {
   add(projectId: string, loginEmail: string, role: MemberRole, canSeeMoney: boolean): Promise<MemberOutcome>;
   change(projectId: string, userId: string, role: MemberRole, canSeeMoney: boolean): Promise<MemberOutcome>;
   remove(projectId: string, userId: string): Promise<MemberOutcome>;
+  /** The signed-in member removes THEIR OWN membership (0036: the policy lets a member delete only their own row). */
+  leave(projectId: string, userId: string): Promise<MemberOutcome>;
 }
 
 export async function listMembers(store: MemberStore, projectId: string): Promise<MemberRow[]> {
@@ -74,3 +76,11 @@ export async function removeMember(store: MemberStore, command: { projectId: str
   const outcome = await store.remove(command.projectId, command.userId);
   return outcome.status === 'done' ? { ok: true } : { ok: false, kind: 'failed', reason: outcome.reason };
 }
+
+/** A member leaves the project by themselves. The caller is the signed-in member; the database lets them delete only their own row and logs it. */
+export async function leaveProject(store: MemberStore, command: { projectId: string; userId: string }): Promise<ChangeResult> {
+  if (!isUuid(command.userId) || !isUuid(command.projectId)) return { ok: false, kind: 'invalid' };
+  const outcome = await store.leave(command.projectId, command.userId);
+  return outcome.status === 'done' ? { ok: true } : { ok: false, kind: 'failed', reason: outcome.reason };
+}
+

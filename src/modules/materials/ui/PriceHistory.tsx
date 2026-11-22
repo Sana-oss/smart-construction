@@ -91,7 +91,7 @@ export function PriceHistory({ material, unit, prices, backHref, notice = null }
       </div>
 
       <div className={styles.actions}>
-        <Link href={priceNewForPath(material, unit)} className={styles.primary}>
+        <Link href={priceNewForPath(material, unit)} className={styles.primary} data-write="">
           {t.addUpdate}
         </Link>
       </div>

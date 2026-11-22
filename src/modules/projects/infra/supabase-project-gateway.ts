@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { currentPhaseOf, type PhaseStatus } from '../domain/phase-plan';
 import type { ProjectStatus } from '../domain/project-choice';
+import { projectAccess } from '../domain/project-access';
 import type { ProjectType } from '../domain/project-setup';
 import type { MyProject, ProjectGateway, ProjectPhase, ProjectSummary, SetStatusOutcome, TemplatePhase } from '../application/project-gateway';
 
@@ -53,19 +54,47 @@ export function supabaseProjectGateway(supabase: SupabaseClient): ProjectGateway
     },
 
     async activeProjectIds(): Promise<string[]> {
-      // Through the header view (every member can read it). Only projects the user can OPEN as a whole: their own and those where the
-      // owner lets them see money (a member without money has no project page yet: decision D11, slice 3).
-      const { data, error } = await supabase
-        .from('project_header_v')
-        .select('id')
-        .eq('status', 'active')
-        .eq('can_see_money', true)
-        .order('created_at');
+      // Through the header view (every member can read it): the projects they own and those they were invited to.
+      const { data, error } = await supabase.from('project_header_v').select('id').eq('status', 'active').order('created_at');
       if (error) throw new Error(`projects unavailable: ${error.message}`);
       return (data ?? []).map((r) => String(r.id));
     },
 
     async projectById(id: string): Promise<MyProject | null> {
+      // The header first: every member reads it, and it says what the caller is (role, money).
+      const { data: header, error: headerError } = await supabase
+        .from('project_header_v')
+        .select('id, name, city, project_type, my_role, can_see_money')
+        .eq('id', id)
+        .eq('status', 'active')
+        .maybeSingle();
+      if (headerError) throw new Error(`project unavailable: ${headerError.message}`);
+      if (!header) return null;
+      const access = projectAccess(header.my_role, header.can_see_money === true);
+
+      if (!access.canSeeMoney) {
+        // A member without money cannot read the project row (its budget columns): the header and the phases are all there is.
+        const { data: ph, error: phError } = await supabase
+          .from('phases')
+          .select('id, position, name, status, planned_start, planned_end, actual_start, actual_end')
+          .eq('project_id', id);
+        if (phError) throw new Error(`phases unavailable: ${phError.message}`);
+        return {
+          access,
+          id: String(header.id),
+          name: String(header.name),
+          city: strOrNull(header.city),
+          projectType: header.project_type as ProjectType,
+          buildingAreaM2: null,
+          totalBudgetLyd: '0.000',
+          spentBeforeLyd: '0.000',
+          contingencyPct: '0.00',
+          availableNowLyd: null,
+          availableAsOf: null,
+          phases: ((ph ?? []) as PhaseRow[]).map(toProjectPhase).sort((a, b) => a.position - b.position),
+        };
+      }
+
       const { data, error } = await supabase
         .from('projects')
         .select(
@@ -77,6 +106,7 @@ export function supabaseProjectGateway(supabase: SupabaseClient): ProjectGateway
       if (error) throw new Error(`project unavailable: ${error.message}`);
       if (!data) return null;
       return {
+        access,
         id: String(data.id),
         name: String(data.name),
         city: strOrNull(data.city),
@@ -119,8 +149,7 @@ export function supabaseProjectGateway(supabase: SupabaseClient): ProjectGateway
         status: r.status === 'archived' ? 'archived' : 'active',
         currentPhaseName: currentPhaseOf(phases.get(String(r.id)) ?? [])?.name ?? null,
         createdAt: String(r.created_at),
-        myRole: r.my_role === 'owner' || r.my_role === 'engineer' || r.my_role === 'contractor' || r.my_role === 'editor' ? r.my_role : 'viewer',
-        canOpen: r.can_see_money === true,
+        myRole: projectAccess(r.my_role, r.can_see_money === true).role,
       }));
       return [...out.filter((p) => p.status === 'active'), ...out.filter((p) => p.status === 'archived')];
     },

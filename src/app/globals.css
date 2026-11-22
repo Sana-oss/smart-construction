@@ -130,3 +130,9 @@ body:has([data-bottom-nav]) {
     display: none !important;
   }
 }
+
+/* Decision D11 (slice 3): an «add» or «edit» button of the money, phase or quantity screens is marked data-write; for someone who may not write
+   those (a member allowed to SEE money) RequireAccess marks the page read-only and the button is not shown. The database refuses the write anyway. */
+[data-readonly='true'] [data-write] {
+  display: none !important;
+}

@@ -89,7 +89,7 @@ export function MaterialsHome({ table, notice = null }: Props) {
       </div>
 
       <div className={styles.actions}>
-        <Link href={ITEM_NEW_PATH} className={styles.primary}>
+        <Link href={ITEM_NEW_PATH} className={styles.primary} data-write="">
           {q.add}
         </Link>
       </div>

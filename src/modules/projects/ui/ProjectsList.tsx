@@ -20,13 +20,15 @@ interface Props {
   openActionFor: (id: string) => () => Promise<void>;
   archiveActionFor: (id: string) => () => Promise<void>;
   restoreActionFor: (id: string) => () => Promise<void>;
-  notice?: 'archived' | 'restored' | null;
+  /** Bound by the page to one project: the member leaves it (S08.1, decision D11). */
+  leaveActionFor: (id: string) => () => Promise<void>;
+  notice?: 'archived' | 'restored' | 'left' | null;
   failure?: keyof typeof t.failed | null;
 }
 
 const place = (p: ProjectSummary) => [p.city, p.currentPhaseName ?? t.noCurrentPhase].filter(Boolean).join(' · ');
 
-export function ProjectsList({ view, currentId, backHref, openActionFor, archiveActionFor, restoreActionFor, notice = null, failure = null }: Props) {
+export function ProjectsList({ view, currentId, backHref, openActionFor, archiveActionFor, restoreActionFor, leaveActionFor, notice = null, failure = null }: Props) {
   return (
     <main className={styles.screen}>
       <header className={styles.header}>
@@ -67,22 +69,27 @@ export function ProjectsList({ view, currentId, backHref, openActionFor, archive
                       <span className={styles.badge}>{p.myRole !== 'owner' ? t.tagInvited(p.myRole) : p.id === currentId ? t.tagCurrent : t.tagActive}</span>
                     </strong>
                     <small>{place(p)}</small>
-                    {!p.canOpen && <small>{t.memberSoon}</small>}
                   </span>
                   <span className={styles.rowValue}>
-                    {p.canOpen && (
-                      <form action={openActionFor(p.id)}>
-                        <button type="submit" className={styles.linkButton} aria-label={t.openLabel(p.name)}>
-                          {t.open}
-                        </button>
-                      </form>
-                    )}
+                    <form action={openActionFor(p.id)}>
+                      <button type="submit" className={styles.linkButton} aria-label={t.openLabel(p.name)}>
+                        {t.open}
+                      </button>
+                    </form>
                     {p.myRole === 'owner' && (
                       <ProjectConfirmButton
                         action={archiveActionFor(p.id)}
                         label={t.archive}
                         ariaLabel={t.archiveLabel(p.name)}
                         confirm={t.archiveConfirm(p.name)}
+                      />
+                    )}
+                    {p.myRole !== 'owner' && (
+                      <ProjectConfirmButton
+                        action={leaveActionFor(p.id)}
+                        label={t.leave}
+                        ariaLabel={t.leaveLabel(p.name)}
+                        confirm={t.leaveConfirm(p.name)}
                       />
                     )}
                   </span>

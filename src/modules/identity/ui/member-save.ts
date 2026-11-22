@@ -2,7 +2,7 @@
 // members). Called by the Server Actions and pages in src/app/members.
 
 import { createServerSupabase } from '@/platform/supabase/server';
-import { changeMember, inviteMember, listMembers, removeMember } from '../application/project-members';
+import { changeMember, inviteMember, leaveProject, listMembers, removeMember } from '../application/project-members';
 import type { InviteInput } from '../domain/member-role';
 import { supabaseMemberStore } from '../infra/supabase-member-store';
 
@@ -21,3 +21,9 @@ export async function changeProjectMember(command: { projectId: string; userId: 
 export async function removeProjectMember(command: { projectId: string; userId: string }) {
   return removeMember(supabaseMemberStore(await createServerSupabase()), command);
 }
+
+/** The signed-in member leaves the project (S08.1 «مغادرة»). */
+export async function leaveProjectAsMember(command: { projectId: string; userId: string }) {
+  return leaveProject(supabaseMemberStore(await createServerSupabase()), command);
+}
+

@@ -8,7 +8,7 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { EXPENSES_PATH } from '@/modules/finance';
 import { MATERIALS_PATH } from '@/modules/materials';
-import { PHASES_PATH, PROJECT_HOME_PATH } from '@/modules/projects';
+import { getMyAccess, PHASES_PATH, PROJECT_HOME_PATH } from '@/modules/projects';
 import { bottomNavTextAr as t } from '../messages.ar';
 import styles from './bottom-nav.module.css';
 
@@ -65,7 +65,10 @@ const TABS: { tab: NavTab; href: string; label: string }[] = [
   { tab: 'materials', href: MATERIALS_PATH, label: t.materials },
 ];
 
-export function BottomNav({ active }: { active: NavTab }) {
+/** A member without the owner's permission to see money has no «المصروفات» tab (decision D11, slice 3). */
+export async function BottomNav({ active }: { active: NavTab }) {
+  const access = await getMyAccess();
+  const tabs = TABS.filter((x) => x.tab !== 'expenses' || access === null || access.canSeeMoney);
   const link = ({ tab, href, label }: { tab: NavTab; href: string; label: string }) => (
     <Link key={tab} href={href} className={styles.item} aria-current={active === tab ? 'page' : undefined}>
       <Icon name={tab} />
@@ -74,7 +77,7 @@ export function BottomNav({ active }: { active: NavTab }) {
   );
   return (
     <nav className={styles.nav} aria-label={t.label} data-bottom-nav="">
-      {TABS.map(link)}
+      {tabs.map(link)}
       {link({ tab: 'more', href: MORE_PATH, label: t.more })}
     </nav>
   );

@@ -3,6 +3,7 @@
 
 // Domain (pure)
 export { MAX_ACTIVE_PROJECTS, canAddProject } from './domain/project-choice';
+export { projectAccess, type ProjectAccess, type ProjectRole } from './domain/project-access';
 export { validateProjectDetails, validateBudget, DEFAULT_CONTINGENCY_PCT, type ProjectType } from './domain/project-setup';
 export { planInitialPhases, currentPhaseOf, type PhaseStatus, type PlannedPhase } from './domain/phase-plan';
 export { isPhaseClose, isPhaseStart, phaseDelay, phasesOverview, type PhaseDelay, type PhaseSchedule } from './domain/phase-schedule';
@@ -14,7 +15,7 @@ export { LIBYA_DISTRICTS } from './domain/libya-districts';
 export type { MyProject, ProjectPhase, TemplatePhase } from './application/project-gateway';
 
 // Server-side reads for pages
-export { getMyProject, getMyProjects, getSavedProjectId, getPhaseTemplate, getProjectTasks } from './ui/queries';
+export { getMyProject, getMyAccess, getMyProjects, getSavedProjectId, getPhaseTemplate, getProjectTasks } from './ui/queries';
 
 // First-project wizard (FR-PRJ-01): one component per step + the Server Action of the last step
 export { DetailsStep } from './ui/DetailsStep';

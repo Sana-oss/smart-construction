@@ -70,6 +70,8 @@ read-only share link); hard-blocking phase closure or work start; WhatsApp, supp
   Slice 2 (22 Nov, built): roles engineer / contractor (the old editor / viewer stay valid, never offered), money visibility per member
   (default off, read-only), at most 10 members, write rights by area (engineer: checklists except readiness/stop plan, defects, concrete,
   photos, documents, tasks; contractor: tasks, defects, photos), phase status and dates stay the owner's. The member's own screens = slice 3.
+  Slice 3 (22 Nov, built): the member's dashboard is technical only; a member allowed to see money reads the money screens with no add/edit
+  buttons; a member can leave a project (policy + `member_left` audit, 0036); materials tab stays (quantities and calculators only).
   Several projects: at most 5 ACTIVE (database guard, 0034), the open one is a cookie checked against what RLS lets the user read, archive
   and restore instead of delete (FR-ID-05), a new sign-in starts from «مشاريعي» when there are several.
 
@@ -91,6 +93,8 @@ read-only share link); hard-blocking phase closure or work start; WhatsApp, supp
 - **Roles and money (0035):** `private.can_write_area(pid, area)` is the ONE table of who writes where; `private.can_read_money(pid)` gates every
   money table, the project row, the audit log, readiness/stop-plan checklists and receipt files. A member without money reads a project only through
   `project_header_v`. Audit triggers must ask "does the project exist?" through `private.project_exists` (a member cannot read the project row).
+- **Access in the app (D11 slice 3):** `MyProject.access` says what the user is; a `layout.tsx` with `RequireAccess` guards each folder (money / write /
+  owner / area); elements marked `data-write` are hidden by one CSS rule for a read-only page. The database stays the judge: these only say so clearly.
 - Client forms that upload or pre-check do it in `onSubmit` (not the form action) so a refusal keeps the owner's answers.
 
 ## Rejected / failed approaches
