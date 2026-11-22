@@ -26,3 +26,8 @@ export const ITEM_NEW_PATH = '/materials/items/new';
 export const itemPath = (id: string) => `/materials/items/${id}`;
 /** Record a purchase for one line (design S21.1 «تسجيل شراء»). */
 export const purchasePath = (itemId: string) => `/materials/items/${itemId}/purchase`;
+
+/** Stock count of every line (design S25.1 «جرد المتبقي»; 3.23 slice 1). Behind the feature flag 'handover'. */
+export const STOCK_PATH = '/materials/stock';
+/** One line's counts and the form to count it. */
+export const stockItemPath = (itemId: string) => `${STOCK_PATH}/${itemId}`;

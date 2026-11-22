@@ -2,12 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { canWriteArea, isMemberRole, MAX_MEMBERS, MEMBER_ROLES, validateInvite, WRITE_AREAS } from './member-role';
 
 describe('canWriteArea', () => {
-  it('engineer: checklists, issues, concrete, photos, documents and tasks', () => {
+  it('engineer: checklists, issues, concrete, photos, documents, tasks and the stock count', () => {
     for (const a of WRITE_AREAS) expect(canWriteArea('engineer', a)).toBe(true);
   });
   it('contractor: tasks, issues and photos only', () => {
     expect(WRITE_AREAS.filter((a) => canWriteArea('contractor', a))).toEqual(['issues', 'photos', 'tasks']);
-    for (const a of ['checklists', 'concrete', 'documents'] as const) expect(canWriteArea('contractor', a)).toBe(false);
+    for (const a of ['checklists', 'concrete', 'documents', 'stock'] as const) expect(canWriteArea('contractor', a)).toBe(false);
   });
 });
 

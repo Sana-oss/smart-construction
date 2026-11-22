@@ -1,13 +1,13 @@
 // Materials home (design S20.1 «المواد والكميات»; 3.3). The quantity table («بنود المواد») with what was bought and
 // what is left of each line (FR-MAT-02), the over-allowance warning (FR-MAT-03), and the tools: the calculators and
-// the price log. The design's «جرد المتبقي» waits for 3.23 (stock count). Server Component: every number comes from
+// the price log, and «جرد المتبقي» (3.23, while the feature flag 'handover' is on). Server Component: every number comes from
 // the materials domain (itemProgress); this file only displays it (rule R5).
 
 import Link from 'next/link';
 import { formatAmount } from '@/shared-kernel';
 import type { QuantityTable } from '../application/quantities';
-import { calcTextAr, qtyTextAr } from './messages.ar';
-import { CALCULATORS_PATH, ITEM_NEW_PATH, itemPath, PRICES_PATH, REBAR_PATH } from './routes';
+import { calcTextAr, qtyTextAr, stockTextAr } from './messages.ar';
+import { CALCULATORS_PATH, ITEM_NEW_PATH, itemPath, PRICES_PATH, REBAR_PATH, STOCK_PATH } from './routes';
 import styles from './materials.module.css';
 
 const t = calcTextAr.home;
@@ -16,9 +16,11 @@ const q = qtyTextAr.table;
 interface Props {
   table: QuantityTable;
   notice?: 'deleted' | null;
+  /** The feature flag 'handover' (3.23): shows the link to the stock count. */
+  stockEnabled?: boolean;
 }
 
-export function MaterialsHome({ table, notice = null }: Props) {
+export function MaterialsHome({ table, notice = null, stockEnabled = false }: Props) {
   const link = (href: string, title: string, note: string) => (
     <Link href={href} className={styles.quickLink}>
       <span className={styles.rowText}>
@@ -82,6 +84,7 @@ export function MaterialsHome({ table, notice = null }: Props) {
         </section>
 
         <nav className={styles.quickLinks} aria-label={t.linksLabel}>
+          {stockEnabled && link(STOCK_PATH, stockTextAr.homeLink, stockTextAr.homeLinkNote)}
           {link(REBAR_PATH, t.rebar, t.rebarNote)}
           {link(CALCULATORS_PATH, t.others, t.othersNote)}
           {link(PRICES_PATH, t.prices, t.pricesNote)}
