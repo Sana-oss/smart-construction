@@ -74,6 +74,10 @@ read-only share link); hard-blocking phase closure or work start; WhatsApp, supp
   buttons; a member can leave a project (policy + `member_left` audit, 0036); materials tab stays (quantities and calculators only).
   Several projects: at most 5 ACTIVE (database guard, 0034), the open one is a cookie checked against what RLS lets the user read, archive
   and restore instead of delete (FR-ID-05), a new sign-in starts from «مشاريعي» when there are several.
+- **3.21 weekly report (22 Nov):** n8n is ready on the team's side; the repo holds the workflow (`n8n/`, no secrets) and the setup guide. n8n reads
+  only `weekly_report_v` and writes only through `reporting.log_weekly_report` (one documented exception to R7). Content: the week's expenses
+  (count, total), phases closing and late, open defects, materials over, quotes expiring, a reminder when nothing was recorded; no budget %.
+  Settings: an owner-only screen; email only.
 
 ## Technical patterns established
 - DB per feature: BEFORE guard trigger (same project, never moves, no future dates, server-stamped timestamps) + AFTER
@@ -95,6 +99,8 @@ read-only share link); hard-blocking phase closure or work start; WhatsApp, supp
   `project_header_v`. Audit triggers must ask "does the project exist?" through `private.project_exists` (a member cannot read the project row).
 - **Access in the app (D11 slice 3):** `MyProject.access` says what the user is; a `layout.tsx` with `RequireAccess` guards each folder (money / write /
   owner / area); elements marked `data-write` are hidden by one CSS rule for a read-only page. The database stays the judge: these only say so clearly.
+- **A view read by a non-app role** (n8n's `reporting_reader`) must not use security-invoker views inside it (they run with the reader's rights)
+  and the reader needs EXECUTE on every function the view calls; give it a schema of its own (`reporting`), never USAGE on `private`.
 - Client forms that upload or pre-check do it in `onSubmit` (not the form action) so a refusal keeps the owner's answers.
 
 ## Rejected / failed approaches

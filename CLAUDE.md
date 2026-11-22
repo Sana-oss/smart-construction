@@ -12,7 +12,7 @@ target delivery **1 January 2027**. The team must be able to explain every line 
 - `docs/requirements_specification.md` — numbered requirements (FR-/NFR-) with acceptance criteria. Implement by requirement ID
   and cite the ID in commit messages. If a requirement conflicts with another doc, stop and ask.
 - `docs/project_change_register.md` — decisions, file status, known inconsistencies. Record every scope change there.
-- `supabase/migrations/` — the database (0001–0036, applied in order; the source of truth, not `schema.sql`). Migrations are append-only: never edit an applied migration, add a new one.
+- `supabase/migrations/` — the database (0001–0037, applied in order; the source of truth, not `schema.sql`). Migrations are append-only: never edit an applied migration, add a new one.
 
 If code and docs disagree, stop and ask; do not silently pick one.
 
@@ -50,7 +50,8 @@ feature flag (`offline`, `handover` in `feature_flags`) so it can be switched of
    Anything else is a weak reference (plain uuid) or an event.
 5. **Events (outbox).** Write the data and the `outbox_events` row in the same transaction. Handlers MUST be idempotent.
 6. **Feature flags (R6).** Every module can be switched off without breaking others.
-7. **n8n and the AI assistant are read-only** (R7): n8n reads only `weekly_report_v` via the `reporting_reader` role; the
+7. **n8n and the AI assistant are read-only** (R7): n8n reads only `weekly_report_v` via the `reporting_reader` role (its one write is
+   `reporting.log_weekly_report`, the send result, decision of 22 Nov 2026, migration 0037); the
    assistant reads approved knowledge-base entries and the user's own data under the user's RLS (never the service role).
 8. **No secrets in code or in n8n workflows (R8).** Use environment variables. Only `NEXT_PUBLIC_*` values may reach the
    browser. The service-role key is server-only.

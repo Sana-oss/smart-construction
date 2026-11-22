@@ -1,0 +1,46 @@
+# The weekly report in n8n (3.21, FR-NTF-01..05)
+
+n8n only **carries** the report (rules R5 and R7). Every number is computed by the database in the view `public.weekly_report_v`
+(migration 0037). n8n can do exactly two things with the database:
+
+1. read `public.weekly_report_v`, as the role `reporting_reader`;
+2. call `reporting.log_weekly_report(project_id, 'sent' | 'failed', error)` to record the result of each mail.
+
+It cannot read a table, cannot change anything else, and holds no secret in the workflow file. The view lists **only the projects due now**:
+the report is switched on by the owner (`/weekly-report` in the app), it has an email, today is the owner's day (Africa/Tripoli), and it was
+not sent yet today. A failed mail stays due, so the next run of the same day tries again; a sent one is not repeated.
+
+## What is in this folder
+
+- `weekly-report.workflow.json`: the workflow to import. Five nodes: a schedule (09:00, 13:00 and 17:00 Libya time: the second and third
+  runs are the retries), «Read due reports», «Send the report» (3 tries, 5 s apart), «Log: sent», «Log: failed».
+
+## Setup (once, by the team; nothing secret goes into the repository or into a chat)
+
+1. **A login for n8n in Supabase.** In the Supabase dashboard of the project, SQL editor, run (choose your own long password, and keep it only
+   in n8n's credential):
+
+   ```sql
+   create role rakeeza_n8n login password 'CHOOSE-A-LONG-PASSWORD' in role reporting_reader;
+   ```
+
+   `rakeeza_n8n` inherits only what `reporting_reader` has: the view and the log function.
+2. **The database credential in n8n** (Credentials → New → Postgres), named exactly `Rakeeza reporting (read-only)`:
+   - Host: the **Session pooler** host from Supabase (Project → Connect → Session pooler), for example `aws-0-<region>.pooler.supabase.com`
+   - Database: `postgres` · Port: `5432` · User: `rakeeza_n8n.<project-ref>` (the pooler needs the project ref after a dot)
+   - Password: the one chosen above · SSL: `require`
+3. **The mail credential in n8n** (Credentials → New → SMTP), named exactly `Rakeeza mail (SMTP)`. With Gmail: host `smtp.gmail.com`, port 465,
+   SSL on, user the Gmail address, password a Gmail **app password** (Google account → Security → App passwords).
+4. **Import** `weekly-report.workflow.json` (Workflows → Import from file). Then, in the node «Send the report»:
+   - set **From** to the sending address;
+   - in the text, replace both `APP_URL` with the address of the published app (for example `https://rakeeza.vercel.app`).
+5. **Try it**: in the app, as an owner, open «المزيد» → «التقرير الأسبوعي», switch it on with your own email and **today** as the day, save;
+   in n8n press «Test workflow». The mail arrives, and «آخر الرسائل» in the app shows «أُرسل». Press it again: nothing is sent (already sent
+   today). Then **activate** the workflow.
+
+## When something goes wrong
+
+- A mail that fails is logged «فشل الإرسال» (the owner sees it in the app) and tried again at the next run of the same day.
+- If n8n is down, the app keeps working (NFR-REL-02): nothing in the app waits for n8n.
+- If the password leaks: `alter role rakeeza_n8n password '...'` with a new one, then update the n8n credential. To cut n8n off completely:
+  `drop role rakeeza_n8n;`.

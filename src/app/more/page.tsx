@@ -5,6 +5,7 @@ import { DECISION_PATH } from '@/modules/decisions';
 import { BUDGET_PATH, CASHFLOW_PATH, RATES_PATH } from '@/modules/finance';
 import { PRICES_PATH } from '@/modules/materials';
 import { getSignedInUserId, MEMBERS_PATH, SHARE_PATH, SIGN_IN_PATH, SignOutButton } from '@/modules/identity';
+import { WEEKLY_REPORT_PATH } from '@/modules/notifications';
 import { getMyProject, PROJECTS_PATH, SETUP_DETAILS_PATH } from '@/modules/projects';
 import { BottomNav } from '../_shell/BottomNav';
 import { morePageTextAr as t } from '../messages.ar';
@@ -47,6 +48,7 @@ export default async function MorePage() {
             {row(DOCUMENTS_PATH, t.documents, t.documentsNote)}
             {row(PHOTOS_PATH, t.photos, t.photosNote)}
             {access.isOwner && row(SHARE_PATH, t.share, t.shareNote)}
+            {access.isOwner && row(WEEKLY_REPORT_PATH, t.weeklyReport, t.weeklyReportNote)}
           </div>
           <div className={styles.account}>
             <p className={styles.groupTitle}>{t.account}</p>

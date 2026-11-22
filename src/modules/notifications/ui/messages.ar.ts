@@ -1,0 +1,57 @@
+import type { ReportSettingsError, Weekday } from '../domain/weekly-report';
+
+// Arabic texts of «التقرير الأسبوعي» (3.21; owner's decisions of 22 Nov 2026).
+
+export const weekdayAr: Record<Weekday, string> = {
+  sat: 'السبت',
+  sun: 'الأحد',
+  mon: 'الاثنين',
+  tue: 'الثلاثاء',
+  wed: 'الأربعاء',
+  thu: 'الخميس',
+  fri: 'الجمعة',
+};
+
+export const reportTextAr = {
+  pageTitle: 'التقرير الأسبوعي',
+  title: 'التقرير الأسبوعي',
+  subtitle: 'رسالة بالبريد كل أسبوع عن مشروعك',
+  back: 'رجوع',
+  intro: 'يصلك بريد مرة في الأسبوع في اليوم الذي تختاره، فيه: مصروفات آخر سبعة أيام (عددها ومجموعها)، والمراحل التي تنتظر الإغلاق، والمراحل التي تجاوزت تاريخ نهايتها، والعيوب المفتوحة، والمواد التي تجاوزت المسموح، وعروض الأسعار التي تنتهي خلال أسبوع.',
+  reminder: 'وإن لم تسجّل أي مصروف في الأسبوع، تذكّرك الرسالة برابط الإدخال السريع.',
+  numbers: 'الأرقام تُحسب في قاعدة بيانات ركيزة كما في لوحة المشروع؛ خدمة الإرسال تنقلها فقط ولا ترى غير مشروعك.',
+  form: {
+    enabled: 'إرسال التقرير الأسبوعي',
+    enabledNote: 'تستطيع إيقافه في أي وقت.',
+    email: 'البريد الإلكتروني الذي يصله التقرير',
+    emailHint: 'يُستخدم للتقرير فقط، ولا يراه أعضاء المشروع.',
+    weekday: 'يوم الإرسال',
+    save: 'حفظ',
+    saving: 'جارٍ الحفظ…',
+  },
+  saved: 'حُفظت الإعدادات.',
+  lastSaved: (when: string) => `آخر تعديل: ${when}`,
+  log: {
+    title: 'آخر الرسائل',
+    empty: 'لم تُرسل رسالة بعد.',
+    sent: 'أُرسل',
+    failed: 'فشل الإرسال',
+    retry: 'يُعاد إرسالها في المحاولة التالية من اليوم نفسه.',
+  },
+} as const;
+
+export const reportErrorsAr: Record<ReportSettingsError['field'], Record<string, string>> = {
+  email: {
+    required: 'اكتب البريد الذي يصله التقرير، أو أوقف التقرير.',
+    invalid: 'بريد غير صالح. مثال: name@example.com',
+    too_long: 'البريد طويل جدًا.',
+  },
+  weekday: { invalid: 'اختر يومًا من القائمة.' },
+};
+
+export const reportFailedAr = {
+  not_allowed: 'هذه الإعدادات لمالك المشروع وحده.',
+  rejected: 'رفضت قاعدة البيانات هذه القيم.',
+  unavailable: 'تعذّر الحفظ الآن. حاول مرة أخرى.',
+  no_project: 'لا مشروع مفتوح.',
+} as const;

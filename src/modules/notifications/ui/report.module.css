@@ -1,0 +1,334 @@
+/* «التقرير الأسبوعي» (3.21): same pieces and values as the other screens, copied because modules do not share UI files. Logical properties only (RTL). */
+
+.screen {
+  display: flex;
+  flex-direction: column;
+  min-block-size: calc(100dvh - var(--bottom-nav-space, 0px));
+  max-inline-size: 640px;
+  margin-inline: auto;
+  background: var(--color-surface);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding-block: max(var(--space-3), env(safe-area-inset-top)) var(--space-3);
+  padding-inline: var(--space-5);
+  background: var(--color-bg);
+  border-block-end: 1px solid rgb(255 255 255 / 0.05);
+}
+
+.headerText {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.title {
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.subtitle {
+  margin-block-start: var(--space-1);
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+.iconButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 44px;
+  inline-size: 44px;
+  block-size: 44px;
+  border: 1px solid rgb(255 255 255 / 0.125);
+  border-radius: 12px;
+  background: rgb(82 84 84 / 0.314);
+  color: var(--color-text);
+}
+
+.content {
+  flex: 1;
+  padding: var(--space-5);
+}
+
+.content > * + * {
+  margin-block-start: var(--space-5);
+}
+
+.section {
+  display: block;
+}
+
+.sectionTitle {
+  margin-block-end: var(--space-2);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.hint {
+  font-size: 13px;
+  line-height: 22px;
+  color: var(--color-text-muted);
+}
+
+.info {
+  padding: var(--space-4);
+  border: 1px solid rgb(182 186 186 / 0.333);
+  border-radius: 16px;
+  background: var(--color-bg);
+  font-size: 14px;
+  line-height: 24px;
+}
+
+.badge {
+  display: inline-block;
+  margin-inline-start: var(--space-2);
+  padding-block: 2px;
+  padding-inline: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.summaryCard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-5);
+  border: 1px solid rgb(144 170 252 / 0.333);
+  border-radius: var(--radius-card);
+  background: var(--color-primary);
+}
+
+.summaryCard small {
+  font-size: 13px;
+}
+
+.summaryCard strong {
+  font-size: 28px;
+  line-height: 36px;
+}
+
+.list {
+  border: 1px solid rgb(255 255 255 / 0.094);
+  border-radius: 16px;
+  background: var(--color-card);
+  overflow: hidden;
+}
+
+.row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  line-height: 24px;
+}
+
+.row + .row {
+  border-block-start: 1px solid rgb(255 255 255 / 0.125);
+}
+
+.rowText {
+  flex: 1 1 0%;
+  min-inline-size: 0;
+}
+
+.rowText strong {
+  display: block;
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+
+.rowText small {
+  display: block;
+  margin-block-start: var(--space-1);
+  font-size: 13px;
+  line-height: 22px;
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.rowValue {
+  min-inline-size: 56px;
+  font-size: 14px;
+  font-weight: 700;
+  text-align: end;
+}
+
+.empty {
+  padding: var(--space-5);
+  text-align: center;
+}
+
+.empty strong {
+  display: block;
+  font-size: 16px;
+}
+
+.empty p {
+  margin-block-start: var(--space-2);
+  font-size: 14px;
+  color: var(--color-text-muted);
+}
+
+/* The form */
+.field {
+  margin-block-end: var(--space-5);
+  border: 0;
+  padding: 0;
+}
+
+.label {
+  display: block;
+  margin-block-end: var(--space-2);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.input {
+  inline-size: 100%;
+  min-block-size: 48px;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-input);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-size: 16px;
+}
+
+.input[aria-invalid='true'] {
+  border: 2px solid var(--color-accent);
+}
+
+.fieldError {
+  margin-block-start: var(--space-2);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.errorSummary {
+  padding: var(--space-4);
+  border: 2px solid var(--color-accent);
+  border-radius: var(--radius-input);
+  background: var(--color-bg);
+  font-weight: 700;
+}
+
+.optional {
+  font-weight: 300;
+  color: var(--color-text-muted);
+}
+
+.checkRow {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding-block: var(--space-2);
+  line-height: 24px;
+}
+
+.checkRow input {
+  inline-size: 24px;
+  block-size: 24px;
+  flex: none;
+}
+
+.checkRow small {
+  display: block;
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
+.primary,
+.secondary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 100%;
+  min-block-size: 48px;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid rgb(144 170 252 / 0.4);
+  border-radius: var(--radius-button);
+  background: var(--color-primary);
+  color: var(--color-text);
+  font-size: 16px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.secondary {
+  background: transparent;
+  border-color: rgb(182 186 186 / 0.5);
+  font-weight: 300;
+}
+
+.primary:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.linkButton {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-accent);
+  text-decoration: underline;
+  cursor: pointer;
+  font: inherit;
+}
+
+/* The link just made: shown once, in a box the owner can select and copy. */
+.created {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 2px solid var(--color-accent);
+  border-radius: 16px;
+  background: var(--color-bg);
+}
+
+.url {
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-input);
+  direction: ltr;
+  text-align: start;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+/* The engineer's page */
+.item {
+  padding-block: var(--space-2);
+}
+
+.item + .item {
+  border-block-start: 1px solid rgb(255 255 255 / 0.08);
+}
+
+.bar {
+  block-size: 6px;
+  border-radius: 3px;
+  background: rgb(255 255 255 / 0.15);
+  overflow: hidden;
+}
+
+.bar > span {
+  display: block;
+  block-size: 100%;
+  background: var(--color-accent);
+}
+
+.footer {
+  padding: var(--space-5);
+  text-align: center;
+}

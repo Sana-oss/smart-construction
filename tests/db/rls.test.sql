@@ -20,7 +20,9 @@ grant usage on schema private to app_user;
 grant execute on all functions in schema private to app_user;
 -- owner creates project as the table owner bypassing RLS for seed
 set app.uid='00000000-0000-0000-0000-00000000000a';
-insert into projects(id,owner_id,name,total_budget_lyd,weekly_report_enabled) values ('11111111-1111-1111-1111-111111111111','00000000-0000-0000-0000-00000000000a','House A',100000,true);
+-- (the weekly report's switch moved from projects to notification_settings in 0037)
+insert into projects(id,owner_id,name,total_budget_lyd) values ('11111111-1111-1111-1111-111111111111','00000000-0000-0000-0000-00000000000a','House A',100000);
+insert into notification_settings(project_id,enabled,email) values ('11111111-1111-1111-1111-111111111111',true,'owner-a@example.com');
 insert into project_members(project_id,user_id,role) values ('11111111-1111-1111-1111-111111111111','00000000-0000-0000-0000-00000000000b','viewer');
 insert into quantity_items(id,project_id,material,unit,planned_qty,waste_pct) values ('22222222-2222-2222-2222-222222222222','11111111-1111-1111-1111-111111111111','Rebar 12mm','ton',5,10);
 insert into purchases(project_id,quantity_item_id,qty,unit_price_lyd) values ('11111111-1111-1111-1111-111111111111','22222222-2222-2222-2222-222222222222',5.3,4000),('11111111-1111-1111-1111-111111111111','22222222-2222-2222-2222-222222222222',0.5,4100);
@@ -28,7 +30,8 @@ insert into expenses(project_id,amount_lyd,client_op_id) values ('11111111-1111-
 insert into phases(id,project_id,name,position,status) values ('44444444-4444-4444-4444-444444444444','11111111-1111-1111-1111-111111111111','Foundation',1,'closing');
 select 'owner sees project', count(*) from projects;
 select 'owner quantity over allowance', material, is_over from quantity_progress;
-select 'weekly view', project_id, expenses_this_week, phases_pending_closing, materials_over_allowance from weekly_report_v;
+-- (columns renamed in 0037: expenses_count, phases_closing, materials_over; tested in rls_0037)
+select 'weekly view', project_id, expenses_count, phases_closing, materials_over from weekly_report_v;
 
 -- viewer: can read, cannot write
 set role app_user;

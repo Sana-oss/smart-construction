@@ -1,0 +1,167 @@
+{
+  "name": "Rakeeza weekly report (3.21)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 9,13,17 * * *"
+            }
+          ]
+        }
+      },
+      "id": "a1b2c3d4-0001-4000-8000-000000000001",
+      "name": "Every day 09:00, 13:00, 17:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "select * from public.weekly_report_v order by project_id;",
+        "options": {}
+      },
+      "id": "a1b2c3d4-0002-4000-8000-000000000002",
+      "name": "Read due reports",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        240,
+        0
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "",
+          "name": "Rakeeza reporting (read-only)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fromEmail": "REPLACE_WITH_SENDER@example.com",
+        "toEmail": "={{ $json.email }}",
+        "subject": "=تقرير ركيزة الأسبوعي: {{ $json.project_name }}",
+        "emailFormat": "text",
+        "text": "=مرحبًا،\n\nهذا تقرير مشروع «{{ $json.project_name }}» للأسبوع من {{ $json.week_from }} إلى {{ $json.week_to }}:\n\n- المصروفات المسجّلة: {{ $json.expenses_count }} بمجموع {{ $json.expenses_total_lyd }} د.ل\n- مراحل تنتظر الإغلاق: {{ $json.phases_closing }}\n- مراحل تجاوزت تاريخ نهايتها: {{ $json.phases_late }}\n- عيوب مفتوحة: {{ $json.open_issues }}\n- مواد تجاوزت الكمية المسموحة: {{ $json.materials_over }}\n- عروض أسعار تنتهي خلال أسبوع: {{ $json.quotes_expiring }}\n{{ $json.needs_reminder ? '\\nلم تسجّل أي مصروف هذا الأسبوع. سجّله الآن: APP_URL/expenses/new\\n' : '' }}\nالأرقام من قاعدة بيانات ركيزة كما في لوحة المشروع.\nلإيقاف هذا التقرير أو تغيير يومه: APP_URL/weekly-report\n\nركيزة",
+        "options": {}
+      },
+      "id": "a1b2c3d4-0003-4000-8000-000000000003",
+      "name": "Send the report",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        480,
+        0
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput",
+      "credentials": {
+        "smtp": {
+          "id": "",
+          "name": "Rakeeza mail (SMTP)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "select reporting.log_weekly_report($1::uuid, 'sent', null);",
+        "options": {
+          "queryReplacement": "={{ $('Read due reports').item.json.project_id }}"
+        }
+      },
+      "id": "a1b2c3d4-0004-4000-8000-000000000004",
+      "name": "Log: sent",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        720,
+        -100
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "",
+          "name": "Rakeeza reporting (read-only)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "select reporting.log_weekly_report($1::uuid, 'failed', $2);",
+        "options": {
+          "queryReplacement": "={{ $('Read due reports').item.json.project_id }},={{ ($json.error && $json.error.message) ? $json.error.message.replace(/,/g, ' ').slice(0, 300) : 'send failed' }}"
+        }
+      },
+      "id": "a1b2c3d4-0005-4000-8000-000000000005",
+      "name": "Log: failed",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        720,
+        100
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "",
+          "name": "Rakeeza reporting (read-only)"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Every day 09:00, 13:00, 17:00": {
+      "main": [
+        [
+          {
+            "node": "Read due reports",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read due reports": {
+      "main": [
+        [
+          {
+            "node": "Send the report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send the report": {
+      "main": [
+        [
+          {
+            "node": "Log: sent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log: failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Africa/Tripoli"
+  },
+  "pinData": {}
+}

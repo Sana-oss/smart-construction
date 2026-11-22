@@ -1,3 +1,10 @@
 // Public API of the notifications module. Other code imports ONLY from "@/modules/notifications".
-// See docs/system_architecture.md section 4 for the tables and features this module owns.
-export {};
+// Owns tables: notification_settings, notification_log (0001, 0037). The weekly report is computed by the database (weekly_report_v) and
+// carried by n8n (n8n/weekly-report.workflow.json); this module keeps the owner's settings and shows the last sends.
+
+export { WEEKDAYS, DEFAULT_WEEKDAY, validateReportSettings, type Weekday } from './domain/weekly-report';
+export { WeeklyReportScreen } from './ui/WeeklyReportScreen';
+export { getWeeklyReportSettings, saveWeeklyReportSettings } from './ui/report-save';
+export { reportTextAr, reportErrorsAr, reportFailedAr, weekdayAr } from './ui/messages.ar';
+export { WEEKLY_REPORT_PATH } from './ui/routes';
+export type { ReportFormState } from './ui/report-form-state';

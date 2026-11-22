@@ -49,6 +49,8 @@ export const morePageTextAr = {
   projectsNote: 'تبديل المشروع وإضافة مشروع جديد وأرشفة مشروع',
   members: 'أعضاء المشروع',
   membersNote: 'دعوة المهندس والمقاول وضبط ما يرونه',
+  weeklyReport: 'التقرير الأسبوعي',
+  weeklyReportNote: 'رسالة بالبريد كل أسبوع عن مشروعك',
   documents: 'وثائق المشروع',
   documentsNote: 'المخططات والعقود والفواتير والتصاريح',
   account: 'الحساب',
