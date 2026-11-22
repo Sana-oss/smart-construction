@@ -17,21 +17,23 @@ not sent yet today. A failed mail stays due, so the next run of the same day tri
 
 ## Setup (once, by the team; nothing secret goes into the repository or into a chat)
 
-1. **A login for n8n in Supabase.** In the Supabase dashboard of the project, SQL editor, run (choose your own long password, and keep it only
-   in n8n's credential):
+1. **A login for n8n in Supabase.** The role `rakeeza_n8n` (a member of `reporting_reader`, nothing else) already exists on staging, with
+   no password anyone knows. In the Supabase dashboard of the project, SQL editor, give it one (choose a long password and keep it only in
+   n8n's credential; never in the repository or a chat):
 
    ```sql
-   create role rakeeza_n8n login password 'CHOOSE-A-LONG-PASSWORD' in role reporting_reader;
+   alter role rakeeza_n8n password 'CHOOSE-A-LONG-PASSWORD';
    ```
 
-   `rakeeza_n8n` inherits only what `reporting_reader` has: the view and the log function.
+   On another Supabase project, create it first: `create role rakeeza_n8n login; grant reporting_reader to rakeeza_n8n;`
 2. **The database credential in n8n** (Credentials → New → Postgres), named exactly `Rakeeza reporting (read-only)`:
    - Host: the **Session pooler** host from Supabase (Project → Connect → Session pooler), for example `aws-0-<region>.pooler.supabase.com`
    - Database: `postgres` · Port: `5432` · User: `rakeeza_n8n.<project-ref>` (the pooler needs the project ref after a dot)
    - Password: the one chosen above · SSL: `require`
 3. **The mail credential in n8n** (Credentials → New → SMTP), named exactly `Rakeeza mail (SMTP)`. With Gmail: host `smtp.gmail.com`, port 465,
    SSL on, user the Gmail address, password a Gmail **app password** (Google account → Security → App passwords).
-4. **Import** `weekly-report.workflow.json` (Workflows → Import from file). Then, in the node «Send the report»:
+4. **The workflow** is already in the team's n8n Cloud as «Rakeeza weekly report (3.21)» (created from this file on 22 Nov 2026; on another
+   n8n, import `weekly-report.workflow.json`). Attach the two credentials to its nodes, then, in the node «Send the report»:
    - set **From** to the sending address;
    - in the text, replace both `APP_URL` with the address of the published app (for example `https://rakeeza.vercel.app`).
 5. **Try it**: in the app, as an owner, open «المزيد» → «التقرير الأسبوعي», switch it on with your own email and **today** as the day, save;
