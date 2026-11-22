@@ -13,7 +13,7 @@ not sent yet today. A failed mail stays due, so the next run of the same day tri
 ## What is in this folder
 
 - `weekly-report.workflow.json`: the workflow to import. Five nodes: a schedule (09:00, 13:00 and 17:00 Libya time: the second and third
-  runs are the retries), «Read due reports», «Send the report» (3 tries, 5 s apart), «Log: sent», «Log: failed».
+  runs are the retries), «Read due reports», «Send the report (Gmail)» (3 tries, 5 s apart), «Log: sent», «Log: failed».
 
 ## Setup (once, by the team; nothing secret goes into the repository or into a chat)
 
@@ -29,13 +29,15 @@ not sent yet today. A failed mail stays due, so the next run of the same day tri
 2. **The database credential in n8n** (Credentials → New → Postgres), named exactly `Rakeeza reporting (read-only)`:
    - Host: the **Session pooler** host from Supabase (Project → Connect → Session pooler), for example `aws-0-<region>.pooler.supabase.com`
    - Database: `postgres` · Port: `5432` · User: `rakeeza_n8n.<project-ref>` (the pooler needs the project ref after a dot)
-   - Password: the one chosen above · SSL: `require`
-3. **The mail credential in n8n** (Credentials → New → SMTP), named exactly `Rakeeza mail (SMTP)`. With Gmail: host `smtp.gmail.com`, port 465,
-   SSL on, user the Gmail address, password a Gmail **app password** (Google account → Security → App passwords).
+   - Password: the one chosen above · SSL: `require`, with Supabase's CA certificate (Project Settings → Database → SSL Configuration →
+     Download certificate) pasted into «CA Certificate»
+3. **The mail credential in n8n**: Gmail through Google sign-in (n8n Cloud could not reach Gmail's SMTP on 465 or 587: connection timeout,
+   22 Nov 2026). In the node «Send the report (Gmail)», Credential → Create new → Gmail OAuth2 API → «Sign in with Google» with the sending
+   account. No password is typed anywhere.
 4. **The workflow** is already in the team's n8n Cloud as «Rakeeza weekly report (3.21)» (created from this file on 22 Nov 2026; on another
    n8n, import `weekly-report.workflow.json`). Attach the two credentials to its nodes, then, in the node «Send the report»:
-   - set **From** to the sending address;
-   - in the text, replace both `APP_URL` with the address of the published app (for example `https://rakeeza.vercel.app`).
+   - the mail goes from the Google account signed in above, named «ركيزة»;
+   - the links in the text point to the published app `https://rakeeza-eight.vercel.app` (change them if the app moves).
 5. **Try it**: in the app, as an owner, open «المزيد» → «التقرير الأسبوعي», switch it on with your own email and **today** as the day, save;
    in n8n press «Test workflow». The mail arrives, and «آخر الرسائل» in the app shows «أُرسل». Press it again: nothing is sent (already sent
    today). Then **activate** the workflow.

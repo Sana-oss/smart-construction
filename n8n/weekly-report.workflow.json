@@ -44,17 +44,22 @@
     },
     {
       "parameters": {
-        "fromEmail": "REPLACE_WITH_SENDER@example.com",
-        "toEmail": "={{ $json.email }}",
+        "resource": "message",
+        "operation": "send",
+        "authentication": "oAuth2",
+        "sendTo": "={{ $json.email }}",
         "subject": "=تقرير ركيزة الأسبوعي: {{ $json.project_name }}",
-        "emailFormat": "text",
-        "text": "=مرحبًا،\n\nهذا تقرير مشروع «{{ $json.project_name }}» للأسبوع من {{ $json.week_from }} إلى {{ $json.week_to }}:\n\n- المصروفات المسجّلة: {{ $json.expenses_count }} بمجموع {{ $json.expenses_total_lyd }} د.ل\n- مراحل تنتظر الإغلاق: {{ $json.phases_closing }}\n- مراحل تجاوزت تاريخ نهايتها: {{ $json.phases_late }}\n- عيوب مفتوحة: {{ $json.open_issues }}\n- مواد تجاوزت الكمية المسموحة: {{ $json.materials_over }}\n- عروض أسعار تنتهي خلال أسبوع: {{ $json.quotes_expiring }}\n{{ $json.needs_reminder ? '\\nلم تسجّل أي مصروف هذا الأسبوع. سجّله الآن: APP_URL/expenses/new\\n' : '' }}\nالأرقام من قاعدة بيانات ركيزة كما في لوحة المشروع.\nلإيقاف هذا التقرير أو تغيير يومه: APP_URL/weekly-report\n\nركيزة",
-        "options": {}
+        "emailType": "text",
+        "message": "=مرحبًا،\n\nهذا تقرير مشروع «{{ $json.project_name }}» للأسبوع من {{ $json.week_from }} إلى {{ $json.week_to }}:\n\n- المصروفات المسجّلة: {{ $json.expenses_count }} بمجموع {{ $json.expenses_total_lyd }} د.ل\n- مراحل تنتظر الإغلاق: {{ $json.phases_closing }}\n- مراحل تجاوزت تاريخ نهايتها: {{ $json.phases_late }}\n- عيوب مفتوحة: {{ $json.open_issues }}\n- مواد تجاوزت الكمية المسموحة: {{ $json.materials_over }}\n- عروض أسعار تنتهي خلال أسبوع: {{ $json.quotes_expiring }}\n{{ $json.needs_reminder ? '\\nلم تسجّل أي مصروف هذا الأسبوع. سجّله الآن: https://rakeeza-eight.vercel.app/expenses/new\\n' : '' }}\nالأرقام من قاعدة بيانات ركيزة كما في لوحة المشروع.\nلإيقاف هذا التقرير أو تغيير يومه: https://rakeeza-eight.vercel.app/weekly-report\n\nركيزة",
+        "options": {
+          "appendAttribution": false,
+          "senderName": "ركيزة"
+        }
       },
       "id": "a1b2c3d4-0003-4000-8000-000000000003",
-      "name": "Send the report",
-      "type": "n8n-nodes-base.emailSend",
-      "typeVersion": 2.1,
+      "name": "Send the report (Gmail)",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
       "position": [
         480,
         0
@@ -64,9 +69,9 @@
       "waitBetweenTries": 5000,
       "onError": "continueErrorOutput",
       "credentials": {
-        "smtp": {
+        "gmailOAuth2": {
           "id": "",
-          "name": "Rakeeza mail (SMTP)"
+          "name": "Gmail account"
         }
       }
     },
@@ -133,14 +138,14 @@
       "main": [
         [
           {
-            "node": "Send the report",
+            "node": "Send the report (Gmail)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Send the report": {
+    "Send the report (Gmail)": {
       "main": [
         [
           {
