@@ -118,8 +118,11 @@ declare v uuid;
 begin
   begin
     select id into v from projects where owner_id = '00000000-0000-0000-0000-0000000000a1';
+    -- (since 0037 the switch is in notification_settings and the view also needs an email and today's day)
+    insert into notification_settings (project_id, enabled, email, weekday) values (v, true, 'owner@example.com', private.weekday_code(private.today_tripoli()))
+      on conflict (project_id) do update set enabled = true, email = 'owner@example.com', weekday = private.weekday_code(private.today_tripoli());
     set role authenticated; set app.uid = '00000000-0000-0000-0000-0000000000a1';
-    update projects set weekly_report_enabled = true, status = 'archived' where id = v;
+    update projects set status = 'archived' where id = v;
     reset role;
     if exists (select 1 from weekly_report_v where project_id = v) then raise exception 'FAIL: an archived project is in the weekly report'; end if;
     set role authenticated; set app.uid = '00000000-0000-0000-0000-0000000000a1';

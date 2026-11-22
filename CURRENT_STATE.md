@@ -1,24 +1,26 @@
 # CURRENT_STATE.md — 21 Nov 2026
 
-**Where we are:** priority 0 and 1 complete; priority 2 nearly complete. Everything up to PR #52 is merged (contracts and payments, the expenses
-report, the share link, several projects, project members and roles). Decision D11 (the owner reversed two exclusions: several projects per owner
-and project members with accounts) is now fully built: slice 3 (the member's own experience in the app, leaving a project) is on branch
-`feat/member-experience` and waits for its pull request.
+**Where we are:** priority 0 and 1 complete; priority 2 nearly complete. Everything up to PR #53 is merged (D11 complete: several projects,
+members and roles, the member's experience). The weekly report by email through n8n (3.21) is built on branch `feat/weekly-report`: the
+database view and log function, the owner's settings screen, the n8n workflow and its setup guide (`n8n/`). It waits for its pull request. The workflow
+is live in the team's n8n Cloud («Rakeeza weekly report (3.21)», active since 22 Nov): a real mail reached the owner from the staging project «test»,
+which stays switched on (Sundays). Still to check: the first scheduled run comes at 09:00 Libya time.
 
-**Git:** `main` @ `97c2323` (PR #52). Branch `feat/member-experience` (pushed as `claude/beautiful-sagan-v9nftx`) holds slice 3. Untracked by rule:
+**Git:** `main` @ `6fcd958` (PR #53). Branch `feat/weekly-report` (pushed as `claude/beautiful-sagan-v9nftx`). The university repository
+`Arefak-Uni/P12` is a mirror of `main`, updated once a week from the owner's computer (this session cannot reach it). Untracked by rule:
 `.claude/`, `AGENTS.md` (never commit). `.env.local` (public staging URL and key) is git-ignored.
 
-**Database:** migrations `0001`–`0036`, all applied to staging `rakeeza-staging`. Next number: **0037**.
+**Database:** migrations `0001`–`0037`, all applied to staging `rakeeza-staging`. Next number: **0038**.
 
-**Last verified (22 Nov):** 722 unit tests; 71 DB test files (Postgres 16) incl. mutation runs (0036: 12 mutants, 11 caught, 1 equivalent documented); build OK;
-full e2e on staging 92 passed / 1 skipped (HEIC) of 93, in one clean run (the first full run found the public share page broken by a layout guard: fixed and re-run). All 39 Mermaid diagrams in `docs/analysis_and_design.md` parse. Staging test accounts cleaned after the run.
+**Last verified (22 Nov):** 734 unit tests; 73 DB test files (Postgres 16) incl. mutation runs (0037: 47 mutants, 45 caught, 2 equivalent documented);
+build OK; full e2e on staging 94 passed / 1 skipped (HEIC) of 95, in one clean run. All 40 Mermaid diagrams in `docs/analysis_and_design.md` parse. Staging test accounts cleaned after the run.
 
 **Built, by feature:** core (wizard, phases/tasks, expenses + receipts, documents, photos, dashboard), 3.7, 3.18, 3.16, 3.11 (share link), several projects per owner («مشاريعي», archive), project members + roles + money hidden, the member's experience in the app and leaving a project (D11 complete, last slice on branch `feat/member-experience`)
 (financial part + contracts and payments: S17.1–S17.3), 3.3 (calculators + quantity table/purchases), 3.12 (+ photos), 3.15,
 3.14, 3.17, 3.13, FR-FIN-05 expenses report (`/expenses/report`, no migration) with a period between two dates, print and CSV
 (`/expenses/report/export`).
 
-**Not built:** 3.22 trade packs (waits for engineer D7/D8); 3.21 weekly report + outbox worker; 3.6 assistant/knowledge base;
+**Not built:** 3.22 trade packs (waits for engineer D7/D8); the outbox worker (3.21's report does not need it); Telegram; 3.6 assistant/knowledge base;
 3.20 offline; 3.23 handover (cut: "designed and documented"); editing an extra work itself (only its
 contract link can change).
 

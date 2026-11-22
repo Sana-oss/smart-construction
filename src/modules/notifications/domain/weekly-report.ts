@@ -1,0 +1,49 @@
+// The weekly report's settings (3.21 «التقرير الأسبوعي», FR-NTF-01/03; owner's decisions of 22 Nov 2026). Pure rules.
+// The report itself is computed by the database (weekly_report_v, migration 0037) and carried by n8n; n8n computes nothing (R5, R7).
+
+/** Days of the week, from Saturday (the Libyan week). Stored as these codes; the database maps them to the day in Africa/Tripoli. */
+export const WEEKDAYS = ['sat', 'sun', 'mon', 'tue', 'wed', 'thu', 'fri'] as const;
+export type Weekday = (typeof WEEKDAYS)[number];
+export const DEFAULT_WEEKDAY: Weekday = 'fri';
+export const EMAIL_MAX = 254;
+
+export type ReportSettingsField = 'email' | 'weekday';
+export type ReportSettingsError =
+  | { field: 'email'; code: 'required' | 'invalid' | 'too_long' }
+  | { field: 'weekday'; code: 'invalid' };
+
+export interface ReportSettingsInput {
+  enabled: boolean;
+  email: string;
+  weekday: string;
+}
+
+export interface ReportSettings {
+  enabled: boolean;
+  /** Lower-case, trimmed; null when none was given (allowed only while the report is off). */
+  email: string | null;
+  weekday: Weekday;
+}
+
+export function isWeekday(value: unknown): value is Weekday {
+  return typeof value === 'string' && (WEEKDAYS as readonly string[]).includes(value);
+}
+
+// One @, something before it, a dot in the part after it, no spaces. Deliberately plain: the real check is the mail reaching the owner.
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/** Checks the owner's answers. An email is required only when the report is switched on. */
+export function validateReportSettings(input: ReportSettingsInput): { ok: true; value: ReportSettings } | { ok: false; errors: ReportSettingsError[] } {
+  const errors: ReportSettingsError[] = [];
+  const email = input.email.trim().toLowerCase();
+  if (email === '') {
+    if (input.enabled) errors.push({ field: 'email', code: 'required' });
+  } else if (email.length > EMAIL_MAX) {
+    errors.push({ field: 'email', code: 'too_long' });
+  } else if (!EMAIL.test(email)) {
+    errors.push({ field: 'email', code: 'invalid' });
+  }
+  if (!isWeekday(input.weekday)) errors.push({ field: 'weekday', code: 'invalid' });
+  if (errors.length > 0) return { ok: false, errors };
+  return { ok: true, value: { enabled: input.enabled === true, email: email === '' ? null : email, weekday: input.weekday as Weekday } };
+}

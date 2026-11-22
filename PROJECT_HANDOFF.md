@@ -44,7 +44,7 @@ Vercel sign-in; GitHub `Sana-oss/smart-construction` with CI (`.github/workflows
 tests on Postgres 16). n8n and the AI assistant are planned, read-only, not built.
 
 **Structure (top level).** `src/app` (routes), `src/modules`, `src/shared-kernel`, `src/platform`, `supabase/migrations`
-(0001–0036), `tests/db` (RLS/migration SQL tests), `tests/e2e` (Playwright), `docs/` (source-of-truth documents),
+(0001–0037), `tests/db` (RLS/migration SQL tests), `tests/e2e` (Playwright), `docs/` (source-of-truth documents),
 `Design/` (teammate's Figma exports + outline), `scripts/test-db.sh`.
 
 ---
@@ -76,14 +76,15 @@ mutation run, UI, e2e on staging, and docs:
 | 3.11 read-only share link for the engineer (branch `feat/share-link`) | FR-ID-04 | 0033 | `identity/domain/share-link.ts`, `identity/application/share-links.ts`, `/share`, `/share/[token]`, `platform/supabase/share.ts` |
 | 3.2 several projects per owner, «مشاريعي», archive (branch `feat/projects-members`; decision D11) | FR-ID-05, FR-ID-07 | 0034 | `projects/domain/project-choice.ts`, `application/my-projects.ts`, `/projects`, `platform/active-project.ts` |
 | 3.11 project members: roles (engineer/contractor), money hidden per member, screens S03.1/S03.2 (PR #52) | FR-ID-03, FR-ID-08 | 0035 | `identity/domain/member-role.ts`, `application/project-members.ts`, `/members`, `private.can_write_area`, `private.can_read_money` |
-| 3.11 the member's experience in the app + leaving a project (D11 slice 3, branch `feat/member-experience`) | FR-ID-08, FR-ID-09 | 0036 | `projects/domain/project-access.ts`, `dashboard/ui/MemberSummary.tsx`, `src/app/_shell/RequireAccess.tsx`, `src/app/**/layout.tsx`, `data-write` + `globals.css` |
+| 3.11 the member's experience in the app + leaving a project (D11 slice 3, PR #53) | FR-ID-08, FR-ID-09 | 0036 | `projects/domain/project-access.ts`, `dashboard/ui/MemberSummary.tsx`, `src/app/_shell/RequireAccess.tsx`, `src/app/**/layout.tsx`, `data-write` + `globals.css` |
+| 3.21 weekly report by email through n8n (branch `feat/weekly-report`) | FR-NTF-01..05 | 0037 | `weekly_report_v`, `reporting.log_weekly_report`, `notifications/`, `/weekly-report`, `n8n/weekly-report.workflow.json`, `n8n/README.md` |
 
 Bugs fixed along the way (all merged): a form refusal in the page wiped the owner's answers (React resets a form after
 its action — check/upload moved to `onSubmit`, in `CheckItemForm` and `IssueForm`); the pre-pour form offered the
 readiness template (now filtered by kind); several old DB tests adapted to new rules (`rls_0002`, `rls_0007`, `rls_0010`,
 `rls_0025`, `rls_0027`) with comments — each still tests what it tested.
 
-Last verified results (21 Nov, open pull request): `npm run check` 722 unit tests pass; `npm run build` passes; 71 DB test files pass
+Last verified results (21 Nov, open pull request): `npm run check` 734 unit tests pass; `npm run build` passes; 73 DB test files pass
 (Postgres 16; mutation runs for every new migration); full e2e on staging 73 passed, 1 skipped (HEIC, needs a real iPhone file);
 all 36 Mermaid diagrams in `analysis_and_design.md` parse.
 
@@ -132,7 +133,7 @@ priorities §8, decisions D1–D10 §16.3, execution rules §17); `docs/system_a
 cite them in commits); `docs/project_change_register.md` (every decision and slice, dated); `docs/status_report_week1.md`;
 `tests/e2e/README.md` (one paragraph per spec); `Design/Screens/rakeza-v2-63-screens.outline.txt` (screen texts S01–S34).
 
-**Database:** `supabase/migrations/0001…0036` (append-only; never edit an applied one). All applied to staging
+**Database:** `supabase/migrations/0001…0037` (append-only; never edit an applied one). All applied to staging
 `rakeeza-staging`. Every table has RLS (`is_member`/`can_write` in schema `private`); global reference tables without
 `project_id` are the stated exception: `phase_templates`, `calc_coefficients`, `checklist_templates`, `kb_entries`,
 `trade_templates`. Helpers: `private.today_tripoli()`, `private.log_audit()`, `private.emit_event()` (outbox),
@@ -140,7 +141,8 @@ cite them in commits); `docs/project_change_register.md` (every decision and sli
 `create_first_project`, `create_expense`, `update_phase_schedule` (8 params since 0029: `p_start_gaps`,
 `p_close_open_issues`), `record_purchase`, `create_checklist`, `create_readiness_checklist`, `create_stop_plan`, `confirm_payment_paid`, `release_payment_retained` (0032).
 Rule: no callable SECURITY DEFINER function in `public`.
-**Access in the app (0036, D11 slice 3):** `MyProject.access`; `RequireAccess` in `layout.tsx` guards each folder; `data-write` elements are hidden for a read-only page; a member leaves a project by deleting only their own row (`member_leaves`, audited `member_left`). **Members (0035):** `private.can_write_area` = who writes where; `private.can_read_money` gates money tables, the project row, the audit log, readiness/stop-plan
+**Weekly report (0037):** n8n (`reporting_reader`, via a login role the team creates) reads only `weekly_report_v` (due projects today, numbers computed
+in SQL) and writes only `reporting.log_weekly_report`; settings in `notification_settings` (owner only). **Access in the app (0036, D11 slice 3):** `MyProject.access`; `RequireAccess` in `layout.tsx` guards each folder; `data-write` elements are hidden for a read-only page; a member leaves a project by deleting only their own row (`member_leaves`, audited `member_left`). **Members (0035):** `private.can_write_area` = who writes where; `private.can_read_money` gates money tables, the project row, the audit log, readiness/stop-plan
 checklists and receipt files; a member without money reads a project through `project_header_v`; the owner lists members through `project_members_v`;
 invitations go through `public.add_project_member` (security INVOKER). **Several projects (0034):** at most 5 ACTIVE per owner (guard trigger); the open project is the cookie `rk_project` checked against RLS; archive/restore
 logged. **Share link (0033):** the visitor is `anon`, recognized by the header `x-share-token` (hashed in SQL, compared with `shared_reports.token_hash`);
@@ -177,12 +179,12 @@ projects' `outbox_events` and `audit_log` rows (projects cascade). Test files ar
 
 ---
 
-## 8. Immediate next step → `NEXT_STEPS.md` §1 (merge D11 slice 3, then ask the owner what next).
+## 8. Immediate next step → `NEXT_STEPS.md` §1 (merge 3.21, import the n8n workflow, then ask the owner).
 
 ## 9. Git status (verified 21 Nov)
 
-- `main` @ `97c2323` contains PR #46–#52 (contracts and payments, expenses report, their deepenings, the share link, several projects, project members
-  and roles). Branch `feat/member-experience` holds slice 3 of decision D11 (the member's own experience, leaving a project).
+- `main` @ `6fcd958` contains PR #46–#53 (contracts and payments, expenses report, the share link, several projects, members and roles, the member's
+  experience). Branch `feat/weekly-report` holds 3.21. `Arefak-Uni/P12` (university) mirrors `main`, updated weekly from the owner's computer.
 - Untracked: `.claude/` and `AGENTS.md` — **deliberately never committed** (owner's rule). `.env.local` is git-ignored.
 - Nothing unfinished.
 
