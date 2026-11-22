@@ -51,6 +51,8 @@ export const morePageTextAr = {
   membersNote: 'دعوة المهندس والمقاول وضبط ما يرونه',
   weeklyReport: 'التقرير الأسبوعي',
   weeklyReportNote: 'رسالة بالبريد كل أسبوع عن مشروعك',
+  settings: 'الإعدادات',
+  settingsNote: 'اللغة والعملة والمظهر والحساب',
   documents: 'وثائق المشروع',
   documentsNote: 'المخططات والعقود والفواتير والتصاريح',
   account: 'الحساب',

@@ -11,3 +11,5 @@ export const sharedReportPath = (token: string) => `/share/${token}`;
 export const MEMBERS_PATH = '/members';
 export const MEMBER_NEW_PATH = '/members/new';
 export const memberPath = (userId: string) => `/members/${userId}`;
+/** «الإعدادات» (design S04.1). */
+export const SETTINGS_PATH = '/settings';

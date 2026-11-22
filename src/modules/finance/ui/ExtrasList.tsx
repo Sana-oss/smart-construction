@@ -8,7 +8,7 @@ import { ExtraButton } from './ExtraButton';
 import { setExtraContractAction } from './extra-actions';
 import { BackIcon } from './icons';
 import { extrasTextAr } from './messages.ar';
-import { EXTRA_NEW_PATH } from './routes';
+import { EXTRA_NEW_PATH, extraEditPath } from './routes';
 import styles from './expense.module.css';
 
 const t = extrasTextAr.list;
@@ -21,7 +21,7 @@ interface Props {
   /** The project's contracts, to link each work to one (3.16 deepening). */
   contracts: { id: string; title: string }[];
   backHref: string;
-  notice?: 'added' | 'changed' | 'deleted' | 'linked' | 'unlinked' | null;
+  notice?: 'added' | 'changed' | 'deleted' | 'linked' | 'unlinked' | 'edited' | null;
 }
 
 export function ExtrasList({ view, phases, contracts, backHref, notice = null }: Props) {
@@ -43,7 +43,7 @@ export function ExtrasList({ view, phases, contracts, backHref, notice = null }:
       <div className={styles.scroll}>
         {notice && (
           <p role="status" className={styles.info}>
-            {notice === 'added' ? t.added : notice === 'changed' ? t.changed : notice === 'linked' ? t.linked : notice === 'unlinked' ? t.unlinked : t.deleted}
+            {notice === 'added' ? t.added : notice === 'edited' ? t.edited : notice === 'changed' ? t.changed : notice === 'linked' ? t.linked : notice === 'unlinked' ? t.unlinked : t.deleted}
           </p>
         )}
 
@@ -69,7 +69,7 @@ export function ExtrasList({ view, phases, contracts, backHref, notice = null }:
                   <strong>{e.title}</strong>
                   <small>{[extrasTextAr.status[e.status], dayMonthAr(e.occurredOn), phaseName(e.phaseId), contractTitle(e.contractId), e.note].filter(Boolean).join(' · ')}</small>
                   {contracts.length > 0 && (
-                    <form action={setExtraContractAction.bind(null, e.id)} className={styles.inlineForm}>
+                    <form action={setExtraContractAction.bind(null, e.id)} className={styles.inlineForm} data-write="">
                       <select name="contractId" defaultValue={e.contractId ?? ''} aria-label={t.linkLabel(e.title)}>
                         <option value="">{t.noContract}</option>
                         {contracts.map((c) => (
@@ -87,7 +87,7 @@ export function ExtrasList({ view, phases, contracts, backHref, notice = null }:
                 <span className={styles.rowValue}>
                   <bdi dir="ltr">{formatAmount(e.costLyd)}</bdi> {extrasTextAr.lyd}
                   {e.status === 'proposed' && (
-                    <>
+                    <span data-write="">
                       <ExtraButton
                         id={e.id}
                         action="approved"
@@ -96,9 +96,14 @@ export function ExtrasList({ view, phases, contracts, backHref, notice = null }:
                         confirm={t.approveConfirm(e.title, formatAmount(e.costLyd))}
                       />
                       <ExtraButton id={e.id} action="rejected" label={t.reject} ariaLabel={t.actionLabel(t.reject, e.title)} confirm={t.rejectConfirm(e.title)} />
-                    </>
+                    </span>
                   )}
-                  <ExtraButton id={e.id} action="delete" label={t.delete} ariaLabel={t.actionLabel(t.delete, e.title)} confirm={t.deleteConfirm(e.title)} />
+                  <span data-write="">
+                    <Link href={extraEditPath(e.id)} className={styles.linkButton} aria-label={t.actionLabel(t.edit, e.title)}>
+                      {t.edit}
+                    </Link>
+                    <ExtraButton id={e.id} action="delete" label={t.delete} ariaLabel={t.actionLabel(t.delete, e.title)} confirm={t.deleteConfirm(e.title)} />
+                  </span>
                 </span>
               </li>
             ))}

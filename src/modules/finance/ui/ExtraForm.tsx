@@ -1,7 +1,8 @@
 'use client';
 
-// Add an extra work or change (FR-FIN-10): description, value, date, phase, status, note. No design screen: built from
-// the design's form fields (change register).
+// Add or edit an extra work or change (FR-FIN-10): description, value, date, phase, status, note. No design screen: built from
+// the design's form fields (change register). Editing (owner's decision of 22 Nov 2026): every field, at any time; an approved work whose
+// value changes, or that stops being approved, asks for a confirmation first (D2).
 
 import Link from 'next/link';
 import { useActionState } from 'react';
@@ -19,16 +20,20 @@ export function ExtraForm({
   contracts,
   today,
   backHref,
+  edit,
 }: {
   phases: { id: string; name: string }[];
   /** The project's contracts, to link the work to one (optional; 3.16). */
   contracts: { id: string; title: string }[];
   today: string;
   backHref: string;
+  /** Editing one work: its action (bound to it by the page) and its current values. */
+  edit?: { action: (prev: ExtraFormState, form: FormData) => Promise<ExtraFormState>; initial: NonNullable<ExtraFormState['values']> };
 }) {
-  const [state, formAction, pending] = useActionState(addExtraAction, {} as ExtraFormState);
+  const [state, formAction, pending] = useActionState(edit ? edit.action : addExtraAction, {} as ExtraFormState);
   const errors = state.fieldErrors ?? {};
-  const values = state.values ?? { occurredOn: today, status: 'proposed' };
+  const values = state.values ?? edit?.initial ?? { occurredOn: today, status: 'proposed' };
+  const f = edit ? extrasTextAr.edit : t;
   const invalid = (name: ExtraField) => ({
     'aria-invalid': errors[name] ? (true as const) : undefined,
     'aria-describedby': errors[name] ? `${name}-error` : undefined,
@@ -48,8 +53,8 @@ export function ExtraForm({
           <BackIcon />
         </Link>
         <div className={styles.headerText}>
-          <h1 className={styles.title}>{t.title}</h1>
-          <p className={styles.subtitle}>{t.subtitle}</p>
+          <h1 className={styles.title}>{f.title}</h1>
+          <p className={styles.subtitle}>{f.subtitle}</p>
         </div>
       </header>
 
@@ -59,6 +64,15 @@ export function ExtraForm({
             <p role="alert" className={styles.errorSummary}>
               {state.formError}
             </p>
+          )}
+          {state.needsConfirmation && (
+            <div role="alert" className={styles.errorSummary}>
+              <p>{extrasTextAr.edit.confirmNeeded}</p>
+              <label className={styles.checkRow}>
+                <input type="checkbox" name="confirmed" />
+                <span>{extrasTextAr.edit.confirm}</span>
+              </label>
+            </div>
           )}
           <p className={styles.hint}>{expenseTextAr.requiredHint}</p>
 
@@ -83,7 +97,7 @@ export function ExtraForm({
               {t.status}
             </label>
             <select id="status" name="status" className={styles.input} defaultValue={values.status ?? 'proposed'} {...invalid('status')}>
-              {EXTRA_STATUSES.filter((s) => s !== 'rejected').map((s) => (
+              {EXTRA_STATUSES.filter((s) => edit || s !== 'rejected').map((s) => (
                 <option key={s} value={s}>
                   {extrasTextAr.status[s]}
                 </option>
@@ -142,7 +156,7 @@ export function ExtraForm({
 
       <div className={styles.actions}>
         <button type="submit" form={FORM_ID} className={styles.primary} disabled={pending}>
-          {pending ? t.submitting : t.submit}
+          {pending ? t.submitting : f.submit}
         </button>
       </div>
     </main>

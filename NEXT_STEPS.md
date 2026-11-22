@@ -2,10 +2,9 @@
 
 ## 1. Immediate next action
 
-**Merge the pull request of the weekly report (3.21)** and deploy, so the mail's settings link (`/weekly-report`) works on the published site.
-The workflow is already live in the team's n8n Cloud and was tried with a real mail; check that the first scheduled run comes at 09:00 Libya time
-(n8n executions). Then ask the owner what comes next: the design screens not built yet (S04 settings, S05/S06, S25), editing an extra work itself,
-the delivery preparation, a designer review. Remember the weekly update of `Arefak-Uni/P12` from the owner's computer.
+**Merge the pull request of «الإعدادات» (S04.1) and editing an extra work (FR-FIN-10).** No migration. Then ask the owner which feature comes
+next (the delivery preparation stays last, owner's decision of 22 Nov 2026): 3.6 the assistant and knowledge base, 3.23 handover and stock count (S25),
+3.20 offline (S33), S05/S06 report screens. Check the first scheduled n8n run (09:00 Libya time) and keep the weekly update of `Arefak-Uni/P12`.
 
 With about six weeks to the 1 January 2027 delivery, prefer small, bounded items and keep the last weeks for review, testing and
 the committee documentation.

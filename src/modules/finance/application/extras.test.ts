@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { toExtraRecord } from '../infra/supabase-extra-store';
-import { addExtra, getExtras, linkExtraToContract, removeExtra, setExtraStatus, type ExtraRecord, type ExtraStore } from './extras';
+import { addExtra, getExtras, linkExtraToContract, removeExtra, setExtraStatus, updateExtra, type ExtraRecord, type ExtraStore } from './extras';
 
 const PROJECT = '11111111-1111-4111-8111-111111111111';
 const ID = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
@@ -25,6 +25,7 @@ function fakeStore(records: ExtraRecord[] = []) {
     setStatus: vi.fn(async () => ({ status: 'done' as const })),
     setContract: vi.fn(async () => ({ status: 'done' as const })),
     remove: vi.fn(async () => ({ status: 'done' as const })),
+    update: vi.fn(async () => ({ status: 'done' as const })),
   };
   return store;
 }
@@ -118,5 +119,40 @@ describe('linkExtraToContract (3.16)', () => {
     const store = fakeStore();
     store.setContract = vi.fn(async () => ({ status: 'failed' as const, reason: 'unknown_reference' as const }));
     expect(await linkExtraToContract(store, { projectId: PROJECT, id: ID, contractId: CONTRACT })).toEqual({ ok: false, reason: 'unknown_reference' });
+  });
+});
+
+describe('updateExtra', () => {
+  const input = { title: 'توسيع الشرفة', cost: '1,500', occurredOn: '2026-11-12', status: 'proposed', note: 'بعد الزيارة' };
+  it('changes every field of a proposed work, the value as a decimal string', async () => {
+    const store = fakeStore([rec({ id: ID })]);
+    expect(await updateExtra(store, { ...input, projectId: PROJECT, id: ID }, TODAY)).toEqual({ ok: true });
+    expect(store.update).toHaveBeenCalledWith(PROJECT, ID, {
+      title: 'توسيع الشرفة', costLyd: '1500.000', status: 'proposed', occurredOn: '2026-11-12', phaseId: null, contractId: null, note: 'بعد الزيارة',
+    });
+  });
+  it('an empty date keeps the work\'s own date (not today)', async () => {
+    const store = fakeStore([rec({ id: ID, occurredOn: '2026-11-01' })]);
+    await updateExtra(store, { ...input, occurredOn: '', projectId: PROJECT, id: ID }, TODAY);
+    expect(store.update).toHaveBeenCalledWith(PROJECT, ID, expect.objectContaining({ occurredOn: '2026-11-01' }));
+  });
+  it('an approved work whose value changes asks first, then saves once confirmed', async () => {
+    const store = fakeStore([rec({ id: ID, status: 'approved', costLyd: '1000.000' })]);
+    const changed = { ...input, status: 'approved', projectId: PROJECT, id: ID };
+    expect(await updateExtra(store, changed, TODAY)).toEqual({ ok: false, kind: 'needs_confirmation' });
+    expect(store.update).not.toHaveBeenCalled();
+    expect(await updateExtra(store, { ...changed, confirmed: true }, TODAY)).toEqual({ ok: true });
+    expect(store.update).toHaveBeenCalledOnce();
+  });
+  it('an approved work edited without touching its value or status needs no confirmation', async () => {
+    const store = fakeStore([rec({ id: ID, status: 'approved', costLyd: '1500.000' })]);
+    expect(await updateExtra(store, { ...input, status: 'approved', projectId: PROJECT, id: ID }, TODAY)).toEqual({ ok: true });
+  });
+  it('wrong answers, an unknown work or bad ids never reach the store', async () => {
+    const store = fakeStore([rec({ id: ID })]);
+    expect(await updateExtra(store, { ...input, cost: '', projectId: PROJECT, id: ID }, TODAY)).toMatchObject({ ok: false, kind: 'invalid' });
+    expect(await updateExtra(store, { ...input, projectId: PROJECT, id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' }, TODAY)).toEqual({ ok: false, kind: 'failed', reason: 'not_found' });
+    expect(await updateExtra(store, { ...input, projectId: 'x', id: ID }, TODAY)).toEqual({ ok: false, kind: 'failed', reason: 'not_found' });
+    expect(store.update).not.toHaveBeenCalled();
   });
 });

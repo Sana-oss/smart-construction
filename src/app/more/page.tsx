@@ -4,7 +4,7 @@ import { DOCUMENTS_PATH, PHOTOS_PATH } from '@/modules/documents';
 import { DECISION_PATH } from '@/modules/decisions';
 import { BUDGET_PATH, CASHFLOW_PATH, RATES_PATH } from '@/modules/finance';
 import { PRICES_PATH } from '@/modules/materials';
-import { getSignedInUserId, MEMBERS_PATH, SHARE_PATH, SIGN_IN_PATH, SignOutButton } from '@/modules/identity';
+import { getSignedInUserId, MEMBERS_PATH, SETTINGS_PATH, SHARE_PATH, SIGN_IN_PATH, SignOutButton } from '@/modules/identity';
 import { WEEKLY_REPORT_PATH } from '@/modules/notifications';
 import { getMyProject, PROJECTS_PATH, SETUP_DETAILS_PATH } from '@/modules/projects';
 import { BottomNav } from '../_shell/BottomNav';
@@ -49,6 +49,7 @@ export default async function MorePage() {
             {row(PHOTOS_PATH, t.photos, t.photosNote)}
             {access.isOwner && row(SHARE_PATH, t.share, t.shareNote)}
             {access.isOwner && row(WEEKLY_REPORT_PATH, t.weeklyReport, t.weeklyReportNote)}
+            {row(SETTINGS_PATH, t.settings, t.settingsNote)}
           </div>
           <div className={styles.account}>
             <p className={styles.groupTitle}>{t.account}</p>
