@@ -47,6 +47,8 @@ export const morePageTextAr = {
   shareNote: 'رابط للقراءة فقط بلا حساب',
   projects: 'مشاريعي',
   projectsNote: 'تبديل المشروع وإضافة مشروع جديد وأرشفة مشروع',
+  members: 'أعضاء المشروع',
+  membersNote: 'دعوة المهندس والمقاول وضبط ما يرونه',
   documents: 'وثائق المشروع',
   documentsNote: 'المخططات والعقود والفواتير والتصاريح',
   account: 'الحساب',

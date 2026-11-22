@@ -53,7 +53,14 @@ export function supabaseProjectGateway(supabase: SupabaseClient): ProjectGateway
     },
 
     async activeProjectIds(): Promise<string[]> {
-      const { data, error } = await supabase.from('projects').select('id').eq('status', 'active').order('created_at');
+      // Through the header view (every member can read it). Only projects the user can OPEN as a whole: their own and those where the
+      // owner lets them see money (a member without money has no project page yet: decision D11, slice 3).
+      const { data, error } = await supabase
+        .from('project_header_v')
+        .select('id')
+        .eq('status', 'active')
+        .eq('can_see_money', true)
+        .order('created_at');
       if (error) throw new Error(`projects unavailable: ${error.message}`);
       return (data ?? []).map((r) => String(r.id));
     },
@@ -86,37 +93,34 @@ export function supabaseProjectGateway(supabase: SupabaseClient): ProjectGateway
 
     async listProjects(): Promise<ProjectSummary[]> {
       const { data, error } = await supabase
-        .from('projects')
-        .select('id, name, city, status, created_at, phases(position, status)')
+        .from('project_header_v')
+        .select('id, name, city, status, created_at, my_role, can_see_money')
         .order('created_at');
       if (error) throw new Error(`projects unavailable: ${error.message}`);
-      const rows = (data ?? []).map((r) => {
-        const phases = ((r.phases ?? []) as { position: number; status: PhaseStatus }[]).map((p) => ({ position: Number(p.position), status: p.status }));
-        return { r, current: currentPhaseOf(phases)?.position ?? null };
-      });
-      // The phase NAME is not in this query (its position is enough to ask): fetch the names of the current phases in one go.
-      const names = new Map<string, string>();
-      const wanted = rows.filter((x) => x.current !== null);
-      if (wanted.length > 0) {
+      const rows = data ?? [];
+      // The phase in progress of each project (the phases are readable by every member).
+      const phases = new Map<string, { position: number; status: PhaseStatus; name: string }[]>();
+      if (rows.length > 0) {
         const { data: ph, error: e2 } = await supabase
           .from('phases')
-          .select('project_id, position, name')
-          .in('project_id', wanted.map((x) => String(x.r.id)))
+          .select('project_id, position, name, status')
+          .in('project_id', rows.map((r) => String(r.id)))
           .eq('status', 'in_progress');
         if (e2) throw new Error(`phases unavailable: ${e2.message}`);
         for (const p of ph ?? []) {
           const key = String(p.project_id);
-          const mine = wanted.find((x) => String(x.r.id) === key);
-          if (mine && Number(p.position) === mine.current) names.set(key, String(p.name));
+          phases.set(key, [...(phases.get(key) ?? []), { position: Number(p.position), status: p.status as PhaseStatus, name: String(p.name) }]);
         }
       }
-      const out: ProjectSummary[] = rows.map(({ r }) => ({
+      const out: ProjectSummary[] = rows.map((r) => ({
         id: String(r.id),
         name: String(r.name),
         city: strOrNull(r.city),
         status: r.status === 'archived' ? 'archived' : 'active',
-        currentPhaseName: names.get(String(r.id)) ?? null,
+        currentPhaseName: currentPhaseOf(phases.get(String(r.id)) ?? [])?.name ?? null,
         createdAt: String(r.created_at),
+        myRole: r.my_role === 'owner' || r.my_role === 'engineer' || r.my_role === 'contractor' || r.my_role === 'editor' ? r.my_role : 'viewer',
+        canOpen: r.can_see_money === true,
       }));
       return [...out.filter((p) => p.status === 'active'), ...out.filter((p) => p.status === 'archived')];
     },

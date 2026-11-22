@@ -28,7 +28,8 @@ export interface MyProjectsView {
 export async function listMyProjects(gateway: ProjectGateway): Promise<MyProjectsView> {
   const all = await gateway.listProjects();
   const active = all.filter((p) => p.status === 'active');
-  return { active, archived: all.filter((p) => p.status === 'archived'), canAdd: canAddProject(active.length) };
+  // The limit of five counts the projects the caller OWNS (a project they were invited to is not theirs to count).
+  return { active, archived: all.filter((p) => p.status === 'archived'), canAdd: canAddProject(active.filter((p) => p.myRole === 'owner').length) };
 }
 
 export async function changeProjectStatus(

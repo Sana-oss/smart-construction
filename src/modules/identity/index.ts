@@ -45,3 +45,16 @@ export { SHARE_PATH, sharedReportPath } from './ui/routes';
 export { shareTextAr, shareErrorsAr, shareFailedAr, sharedTextAr } from './ui/share-messages.ar';
 export type { ShareFormState } from './ui/share-form-state';
 export type { ShareLinkRow } from './application/share-links';
+
+// Project members and roles (3.11 «أعضاء المشروع», S03.1/S03.2, FR-ID-03; owner's decision D11 of 21 Nov 2026)
+export { MembersList } from './ui/MembersList';
+export { MemberInviteForm } from './ui/MemberInviteForm';
+export { MemberEditForm } from './ui/MemberEditForm';
+export { MemberRemoveButton } from './ui/MemberRemoveButton';
+export { MemberScreen } from './ui/MemberScreen';
+export { getProjectMembers, inviteProjectMember, changeProjectMember, removeProjectMember } from './ui/member-save';
+export { MEMBERS_PATH, MEMBER_NEW_PATH, memberPath } from './ui/routes';
+export { memberTextAr, inviteErrorsAr, inviteFailedAr, roleTitleAr, roleNoteAr } from './ui/member-messages.ar';
+export { MEMBER_ROLES, MAX_MEMBERS, canWriteArea, type MemberRole, type WriteArea } from './domain/member-role';
+export type { MemberFormState } from './ui/member-form-state';
+export type { MemberRow } from './application/project-members';

@@ -1,18 +1,20 @@
 # CURRENT_STATE.md — 21 Nov 2026
 
-**Where we are:** priority 0 and 1 complete; priority 2 nearly complete. Everything up to PR #50 is merged (contracts and payments, the expenses
-report, the read-only share link). On 21 Nov the owner REVERSED two exclusions (decision D11): several projects per owner (built: slice 1, on
-branch `feat/projects-members`) and project members with accounts (owner / engineer / contractor; NOT built yet: slices 2 and 3).
+**Where we are:** priority 0 and 1 complete; priority 2 nearly complete. Everything up to PR #51 is merged (contracts and payments, the expenses
+report, the share link, several projects). On 21 Nov the owner REVERSED two exclusions (decision D11): several projects per owner (merged) and
+project members with accounts. Slice 2 of the members (the database layer: roles, money hidden, plus the owner's screens S03.1/S03.2) is built on
+branch `feat/members`; slice 3 (the member's own experience in the app) is NOT built.
 
-**Git:** `main` @ `8bba079` (PR #50). Branch `feat/projects-members` (pushed as `claude/beautiful-sagan-v9nftx`) holds D11 and slice 1. Untracked
-by rule: `.claude/`, `AGENTS.md` (never commit). `.env.local` (public staging URL and key) is git-ignored.
+**Git:** `main` @ `6b08b6f` (PR #51). Branch `feat/members` (pushed as `claude/beautiful-sagan-v9nftx`) holds slice 2. Untracked by rule: `.claude/`,
+`AGENTS.md` (never commit). `.env.local` (public staging URL and key) is git-ignored.
 
-**Database:** migrations `0001`–`0034`, all applied to staging `rakeeza-staging`. Next number: **0035**.
+**Database:** migrations `0001`–`0035`, all applied to staging `rakeeza-staging`. Next number: **0036**.
 
-**Last verified (21 Nov):** 695 unit tests; 67 DB test files (Postgres 16) incl. mutation runs (0034: 19 mutants, 18 caught, 1 equivalent
-documented); build OK; full e2e on staging 78 passed / 1 skipped (HEIC) of 79, in one clean run. All 37 Mermaid diagrams in `docs/analysis_and_design.md` parse. Staging test accounts cleaned after the run.
+**Last verified (22 Nov):** 712 unit tests; 69 DB test files (Postgres 16) incl. mutation runs (0035: 109 mutants, 106 caught, 3 documented: two
+equivalent, one untestable on plain Postgres); build OK; full e2e on staging 84 passed / 1 skipped (HEIC) of 85, in one clean run. All 38 Mermaid diagrams in `docs/analysis_and_design.md` parse.
+Staging test accounts cleaned after the run.
 
-**Built, by feature:** core (wizard, phases/tasks, expenses + receipts, documents, photos, dashboard), 3.7, 3.18, 3.16, 3.11 (share link), several projects per owner («مشاريعي», archive; branch `feat/projects-members`)
+**Built, by feature:** core (wizard, phases/tasks, expenses + receipts, documents, photos, dashboard), 3.7, 3.18, 3.16, 3.11 (share link), several projects per owner («مشاريعي», archive), project members + roles + money hidden (slice 2 of D11, branch `feat/members`)
 (financial part + contracts and payments: S17.1–S17.3), 3.3 (calculators + quantity table/purchases), 3.12 (+ photos), 3.15,
 3.14, 3.17, 3.13, FR-FIN-05 expenses report (`/expenses/report`, no migration) with a period between two dates, print and CSV
 (`/expenses/report/export`).

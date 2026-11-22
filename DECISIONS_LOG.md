@@ -67,6 +67,9 @@ read-only share link); hard-blocking phase closure or work start; WhatsApp, supp
   photos or documents in this version (private storage needs a new policy for a visitor without an account; not tried).
 - **D11 (21 Nov): the owner reversed two exclusions.** Several projects per owner (done, slice 1) and project members with accounts (owner /
   engineer / contractor, invite by the phone number of a registered account, money visibility set per member; NOT built yet, slices 2-3).
+  Slice 2 (22 Nov, built): roles engineer / contractor (the old editor / viewer stay valid, never offered), money visibility per member
+  (default off, read-only), at most 10 members, write rights by area (engineer: checklists except readiness/stop plan, defects, concrete,
+  photos, documents, tasks; contractor: tasks, defects, photos), phase status and dates stay the owner's. The member's own screens = slice 3.
   Several projects: at most 5 ACTIVE (database guard, 0034), the open one is a cookie checked against what RLS lets the user read, archive
   and restore instead of delete (FR-ID-05), a new sign-in starts from «مشاريعي» when there are several.
 
@@ -85,6 +88,9 @@ read-only share link); hard-blocking phase closure or work start; WhatsApp, supp
   EXECUTE-checked on the CALLER, so `anon` is granted exactly the functions the views call (they sit in `private`, not an API schema).
 - **The project in use:** `getMyProject()` (one place, cached per request) resolves it from the `rk_project` cookie against the readable active
   projects; the cookie is a preference, never proof of access. Tests that need "one project per owner" roll back any extra they add.
+- **Roles and money (0035):** `private.can_write_area(pid, area)` is the ONE table of who writes where; `private.can_read_money(pid)` gates every
+  money table, the project row, the audit log, readiness/stop-plan checklists and receipt files. A member without money reads a project only through
+  `project_header_v`. Audit triggers must ask "does the project exist?" through `private.project_exists` (a member cannot read the project row).
 - Client forms that upload or pre-check do it in `onSubmit` (not the form action) so a refusal keeps the owner's answers.
 
 ## Rejected / failed approaches

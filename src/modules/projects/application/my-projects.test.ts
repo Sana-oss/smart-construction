@@ -5,7 +5,16 @@ import type { MyProject, ProjectGateway, ProjectSummary } from './project-gatewa
 const A = '11111111-1111-4111-8111-111111111111';
 const B = '22222222-2222-4222-8222-222222222222';
 const project = (id: string) => ({ id, name: `p-${id.slice(0, 1)}` }) as unknown as MyProject;
-const summary = (id: string, status: 'active' | 'archived'): ProjectSummary => ({ id, name: id, city: null, status, currentPhaseName: null, createdAt: '' });
+const summary = (id: string, status: 'active' | 'archived', myRole: ProjectSummary['myRole'] = 'owner'): ProjectSummary => ({
+  id,
+  name: id,
+  city: null,
+  status,
+  currentPhaseName: null,
+  createdAt: '',
+  myRole,
+  canOpen: true,
+});
 
 function gw(over: Partial<ProjectGateway>): ProjectGateway {
   return {
@@ -45,6 +54,11 @@ describe('listMyProjects', () => {
     expect(v.canAdd).toBe(true);
     const five = [...four, summary('e', 'active')];
     expect((await listMyProjects(gw({ listProjects: async () => five }))).canAdd).toBe(false);
+  });
+  it('a project the owner was only invited to does not count against the limit of five', async () => {
+    const four = [A, B, 'c', 'd'].map((i) => summary(i, 'active'));
+    const v = await listMyProjects(gw({ listProjects: async () => [...four, summary('e', 'active', 'engineer')] }));
+    expect(v.canAdd).toBe(true);
   });
 });
 
