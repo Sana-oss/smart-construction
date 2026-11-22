@@ -28,8 +28,13 @@ end $$;
 
 -- 3. The policies now call the private helpers
 do $$ begin
-  if not exists (select 1 from pg_policies where tablename = 'expenses' and qual like '%private.is_member%') then
-    raise exception 'FAIL: expenses read policy does not use private.is_member';
+  -- since 0035 money tables are read through private.can_read_money (owner or a member allowed to see money); the technical tables
+  -- still use private.is_member
+  if not exists (select 1 from pg_policies where tablename = 'expenses' and qual like '%private.can_read_money%') then
+    raise exception 'FAIL: expenses read policy does not use private.can_read_money';
+  end if;
+  if not exists (select 1 from pg_policies where tablename = 'tasks' and policyname = 'read_tasks' and qual like '%private.is_member%') then
+    raise exception 'FAIL: tasks read policy does not use private.is_member';
   end if;
   raise notice 'OK: policies reference private helpers';
 end $$;

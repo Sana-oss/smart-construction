@@ -274,6 +274,8 @@ export const projectsTextAr = {
   tagActive: 'نشط',
   tagCurrent: 'المفتوح الآن',
   tagArchived: 'مؤرشف',
+  tagInvited: (role: string) => `مدعو · ${ {engineer: 'مهندس', contractor: 'مقاول', editor: 'محرر', viewer: 'قارئ', owner: ''}[role] ?? ''}`,
+  memberSoon: 'مدعو إليه. شاشات العضو قادمة قريبًا.',
   noCurrentPhase: 'لا مرحلة جارية',
   open: 'فتح',
   openLabel: (name: string) => `فتح مشروع ${name}`,

@@ -64,22 +64,27 @@ export function ProjectsList({ view, currentId, backHref, openActionFor, archive
                   <span className={styles.rowText}>
                     <strong>
                       {p.name}
-                      <span className={styles.badge}>{p.id === currentId ? t.tagCurrent : t.tagActive}</span>
+                      <span className={styles.badge}>{p.myRole !== 'owner' ? t.tagInvited(p.myRole) : p.id === currentId ? t.tagCurrent : t.tagActive}</span>
                     </strong>
                     <small>{place(p)}</small>
+                    {!p.canOpen && <small>{t.memberSoon}</small>}
                   </span>
                   <span className={styles.rowValue}>
-                    <form action={openActionFor(p.id)}>
-                      <button type="submit" className={styles.linkButton} aria-label={t.openLabel(p.name)}>
-                        {t.open}
-                      </button>
-                    </form>
-                    <ProjectConfirmButton
-                      action={archiveActionFor(p.id)}
-                      label={t.archive}
-                      ariaLabel={t.archiveLabel(p.name)}
-                      confirm={t.archiveConfirm(p.name)}
-                    />
+                    {p.canOpen && (
+                      <form action={openActionFor(p.id)}>
+                        <button type="submit" className={styles.linkButton} aria-label={t.openLabel(p.name)}>
+                          {t.open}
+                        </button>
+                      </form>
+                    )}
+                    {p.myRole === 'owner' && (
+                      <ProjectConfirmButton
+                        action={archiveActionFor(p.id)}
+                        label={t.archive}
+                        ariaLabel={t.archiveLabel(p.name)}
+                        confirm={t.archiveConfirm(p.name)}
+                      />
+                    )}
                   </span>
                 </li>
               ))}
@@ -102,7 +107,9 @@ export function ProjectsList({ view, currentId, backHref, openActionFor, archive
                     <small>{place(p)}</small>
                   </span>
                   <span className={styles.rowValue}>
-                    <ProjectConfirmButton action={restoreActionFor(p.id)} label={t.restore} ariaLabel={t.restoreLabel(p.name)} />
+                    {p.myRole === 'owner' && (
+                      <ProjectConfirmButton action={restoreActionFor(p.id)} label={t.restore} ariaLabel={t.restoreLabel(p.name)} />
+                    )}
                   </span>
                 </li>
               ))}

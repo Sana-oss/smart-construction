@@ -67,6 +67,10 @@ export interface ProjectSummary {
   /** The phase in progress now, or null. */
   currentPhaseName: string | null;
   createdAt: string;
+  /** The caller's part in it: 'owner', or the role of a member (an owner sees every project they own; a member those they were invited to). */
+  myRole: 'owner' | 'engineer' | 'contractor' | 'editor' | 'viewer';
+  /** Can the caller open it as a whole now? (Their own, or a member the owner lets see money; the member's own screens come with slice 3.) */
+  canOpen: boolean;
 }
 
 export type SetStatusOutcome =

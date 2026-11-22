@@ -7,3 +7,7 @@ export const AFTER_SIGN_UP_PATH = HOME_PATH;
 /** The owner's share links (3.11), and the public page a link opens (no sign-in). */
 export const SHARE_PATH = '/share';
 export const sharedReportPath = (token: string) => `/share/${token}`;
+/** The members of the project (3.11 «أعضاء المشروع», S03.1), the invitation (S03.2) and one member's role and money flag. */
+export const MEMBERS_PATH = '/members';
+export const MEMBER_NEW_PATH = '/members/new';
+export const memberPath = (userId: string) => `/members/${userId}`;
