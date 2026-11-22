@@ -67,6 +67,17 @@ export function supabaseExtraStore(supabase: SupabaseClient): ExtraStore {
       return data && data.length === 1 ? { status: 'done' } : { status: 'failed', reason: 'not_found' };
     },
 
+    async update(projectId, id, e) {
+      const { data, error } = await supabase
+        .from('change_orders')
+        .update({ title: e.title, cost_lyd: e.costLyd, status: e.status, occurred_on: e.occurredOn, phase_id: e.phaseId, contract_id: e.contractId, note: e.note })
+        .eq('id', id)
+        .eq('project_id', projectId)
+        .select('id');
+      if (error) return { status: 'failed', reason: mapExpenseError(error) };
+      return data && data.length === 1 ? { status: 'done' } : { status: 'failed', reason: 'not_found' };
+    },
+
     async remove(projectId, id) {
       const { data, error } = await supabase.from('change_orders').delete().eq('id', id).eq('project_id', projectId).select('id');
       if (error) return { status: 'failed', reason: mapExpenseError(error) };

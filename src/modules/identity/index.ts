@@ -58,3 +58,8 @@ export { memberTextAr, inviteErrorsAr, inviteFailedAr, roleTitleAr, roleNoteAr }
 export { MEMBER_ROLES, MAX_MEMBERS, canWriteArea, type MemberRole, type WriteArea } from './domain/member-role';
 export type { MemberFormState } from './ui/member-form-state';
 export type { MemberRow } from './application/project-members';
+
+// «الإعدادات» (design S04.1; owner's decision of 22 Nov 2026)
+export { SettingsScreen } from './ui/SettingsScreen';
+export { settingsTextAr } from './ui/settings-messages.ar';
+export { SETTINGS_PATH } from './ui/routes';

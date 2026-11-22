@@ -14,7 +14,7 @@ export default async function ExtrasPage({ searchParams }: { searchParams: Promi
   if (!project) redirect(SETUP_DETAILS_PATH);
   const [view, contracts] = await Promise.all([getExtrasView(project), getContractsView(project.id)]);
   const { done } = await searchParams;
-  const notice = done === 'added' || done === 'changed' || done === 'deleted' || done === 'linked' || done === 'unlinked' ? done : null;
+  const notice = done === 'added' || done === 'edited' || done === 'changed' || done === 'deleted' || done === 'linked' || done === 'unlinked' ? done : null;
   return (
     <>
       <ExtrasList

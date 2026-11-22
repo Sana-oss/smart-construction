@@ -71,8 +71,9 @@ export { budgetTextAr } from './ui/messages.ar';
 // Extra works and changes (FR-FIN-10; 3.16 financial part, slice 2)
 export { ExtrasList } from './ui/ExtrasList';
 export { ExtraForm } from './ui/ExtraForm';
+export { updateExtraAction } from './ui/extra-actions';
 export { getExtrasView } from './ui/queries';
-export { EXTRA_NEW_PATH, EXTRAS_PATH } from './ui/routes';
+export { EXTRA_NEW_PATH, EXTRAS_PATH, extraEditPath } from './ui/routes';
 export { extrasTextAr } from './ui/messages.ar';
 
 // Contracts and the payment schedule (design S17.1, S17.2; FR-FIN-08, FR-FIN-09; 3.16 contractual part, slice 1)

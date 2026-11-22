@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { contingencyUse, contractExtras, EXTRA_TITLE_MAX, validateExtra } from './extras';
+import { contingencyUse, contractExtras, EXTRA_TITLE_MAX, extraEditNeedsConfirmation, validateExtra } from './extras';
 
 const TODAY = '2026-11-20';
 const PHASE = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
@@ -108,5 +108,20 @@ describe('contractExtras', () => {
   it('is zero without works', () => {
     const r = contractExtras([]);
     expect([fixed(r.approved), fixed(r.proposed), r.approvedCount, r.proposedCount]).toEqual(['0.000', '0.000', 0, 0]);
+  });
+});
+
+describe('extraEditNeedsConfirmation', () => {
+  it('an approved work whose value changes, or that stops being approved, needs a confirmation', () => {
+    expect(extraEditNeedsConfirmation({ status: 'approved', costLyd: '1000' }, { status: 'approved', costLyd: '1200' })).toBe(true);
+    expect(extraEditNeedsConfirmation({ status: 'approved', costLyd: '1000' }, { status: 'proposed', costLyd: '1000' })).toBe(true);
+    expect(extraEditNeedsConfirmation({ status: 'approved', costLyd: '1000' }, { status: 'rejected', costLyd: '1000' })).toBe(true);
+  });
+  it('the same value written another way is the same value', () => {
+    expect(extraEditNeedsConfirmation({ status: 'approved', costLyd: '1000.000' }, { status: 'approved', costLyd: '1000' })).toBe(false);
+  });
+  it('a proposed or rejected work changes freely (approving is confirmed in the list already)', () => {
+    expect(extraEditNeedsConfirmation({ status: 'proposed', costLyd: '1000' }, { status: 'approved', costLyd: '5000' })).toBe(false);
+    expect(extraEditNeedsConfirmation({ status: 'rejected', costLyd: '1000' }, { status: 'proposed', costLyd: '2000' })).toBe(false);
   });
 });

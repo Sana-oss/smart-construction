@@ -154,3 +154,16 @@ export function contractExtras(extras: readonly { status: ExtraStatus; costLyd: 
     proposedCount: of('proposed').length,
   };
 }
+
+/**
+ * Editing an extra work (owner's decision of 22 Nov 2026): every field, at any time. Changing an APPROVED work's value, or taking it out
+ * of «approved», changes how much of the contingency is used, so the owner confirms it first (D2: warn, confirm, never block). The audit
+ * trigger keeps the old and the new values (0022).
+ */
+export function extraEditNeedsConfirmation(
+  before: { status: ExtraStatus; costLyd: MoneyInput },
+  after: { status: ExtraStatus; costLyd: MoneyInput },
+): boolean {
+  if (before.status !== 'approved') return false;
+  return after.status !== 'approved' || !money(after.costLyd).eq(money(before.costLyd));
+}
