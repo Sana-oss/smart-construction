@@ -4,6 +4,7 @@ import {
   hasSurplus,
   latestCounts,
   stockCountResult,
+  uncountedLines,
   validateStockCount,
   type StockCountErrorCode,
   type StockCountRecord,
@@ -138,4 +139,10 @@ export async function recordStockCount(store: StockStore, projectId: string, ite
 export async function deleteStockCount(store: StockStore, projectId: string, id: string) {
   if (!isUuid(projectId) || !isUuid(id)) return { status: 'failed' as const, reason: 'not_found' as const };
   return store.deleteCount(projectId, id.toLowerCase());
+}
+
+/** FR-PRJ-06: the lines of a phase never counted (for the warning when the phase is finished). */
+export async function getUncountedLinesOfPhase(quantities: QuantityStore, stock: StockStore, projectId: string, phaseId: string): Promise<ItemRecord[]> {
+  const [items, counts] = await Promise.all([quantities.listItems(projectId), stock.listCounts(projectId)]);
+  return uncountedLines(items, counts, phaseId).sort((a, b) => a.material.localeCompare(b.material, 'ar'));
 }

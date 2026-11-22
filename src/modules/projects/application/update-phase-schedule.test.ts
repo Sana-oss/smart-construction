@@ -28,13 +28,21 @@ describe('updatePhaseSchedule', () => {
       plannedEnd: '2027-01-31',
       actualStart: null,
       actualEnd: null,
-    }, null, null);
+    }, null, null, null);
   });
 
   it('passes on the readiness gaps the owner confirmed when starting the phase (FR-PRJ-05)', async () => {
     const gateway = fakeGateway();
     await updatePhaseSchedule(gateway, 'ph1', { status: 'in_progress' }, TODAY, ['ترخيص البناء (ناقص)']);
-    expect(gateway.updatePhaseSchedule).toHaveBeenCalledWith('ph1', expect.objectContaining({ status: 'in_progress' }), ['ترخيص البناء (ناقص)'], null);
+    expect(gateway.updatePhaseSchedule).toHaveBeenCalledWith('ph1', expect.objectContaining({ status: 'in_progress' }), ['ترخيص البناء (ناقص)'], null, null);
+  });
+
+  it('passes on the handover gaps the owner confirmed when finishing the phase, and [] for a complete handover (FR-PRJ-06)', async () => {
+    const gateway = fakeGateway();
+    await updatePhaseSchedule(gateway, 'ph1', { status: 'done' }, TODAY, null, null, ['لم يُجرد: رمل']);
+    expect(gateway.updatePhaseSchedule).toHaveBeenLastCalledWith('ph1', expect.objectContaining({ status: 'done' }), null, null, ['لم يُجرد: رمل']);
+    await updatePhaseSchedule(gateway, 'ph1', { status: 'done' }, TODAY, null, null, []);
+    expect(gateway.updatePhaseSchedule).toHaveBeenLastCalledWith('ph1', expect.objectContaining({ status: 'done' }), null, null, []);
   });
 
   it('does not reach the database with invalid values', async () => {

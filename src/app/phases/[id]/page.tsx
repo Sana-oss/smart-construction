@@ -9,8 +9,11 @@ import {
   concreteTextAr,
   getChecklistCountsView,
   getConcreteLogView,
+  getHandoverProgress,
   getOpenIssueCounts,
   getStopPlanProgress,
+  handoverPath,
+  handoverTextAr,
   issuesPath,
   issueTextAr,
   openCountAr,
@@ -18,6 +21,7 @@ import {
   stopPlanPath,
   stopPlanTextAr,
 } from '@/modules/quality';
+import { isFeatureEnabled } from '@/platform/feature-flags';
 import { BottomNav } from '../../_shell/BottomNav';
 
 export const metadata = { title: 'المرحلة · ركيزة' };
@@ -33,13 +37,15 @@ export default async function PhasePage({ params }: { params: Promise<{ id: stri
   const phase = project.phases.find((p) => p.id === id);
   if (!phase) notFound();
 
-  const [allTasks, documents, checklists, stopPlans, issues, concrete] = await Promise.all([
+  const [allTasks, documents, checklists, stopPlans, issues, concrete, handoverOn, handovers] = await Promise.all([
     getProjectTasks(project.id),
     getProjectDocuments(project.id),
     getChecklistCountsView(project.id),
     getStopPlanProgress(project.id),
     getOpenIssueCounts(project.id),
     getConcreteLogView(project.id, id),
+    isFeatureEnabled('handover'),
+    getHandoverProgress(project.id),
   ]);
   const tasks = allTasks.filter((t) => t.phaseId === phase.id);
   // Design S10.4: the phase's documents, from the documents module (projects may not import it).
@@ -60,6 +66,16 @@ export default async function PhasePage({ params }: { params: Promise<{ id: stri
             label: stopPlanTextAr.phaseLink.title,
             note: stopPlans[phase.id] ? stopPlanTextAr.phaseLink.plan(stopPlans[phase.id].checked, stopPlans[phase.id].total) : stopPlanTextAr.phaseLink.none,
             href: stopPlanPath(phase.id),
+          },
+        ]
+      : []),
+    // 3.23 (FR-PRJ-06): the phase's handover list, while the feature flag 'handover' is on.
+    ...(handoverOn
+      ? [
+          {
+            label: handoverTextAr.phaseLink.title,
+            note: handovers[phase.id] ? handoverTextAr.phaseLink.progress(handovers[phase.id].checked, handovers[phase.id].total) : handoverTextAr.phaseLink.none,
+            href: handoverPath(phase.id),
           },
         ]
       : []),

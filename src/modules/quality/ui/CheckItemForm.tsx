@@ -31,13 +31,13 @@ interface Props {
   /** S26.2 «تسجيل عيب مرتبط»: shown when the item is recorded as a problem (3.17). */
   newIssueHref?: string | null;
   /** Readiness items are «متوفر / ناقص», not «سليم / توجد ملاحظة». */
-  kind?: 'hold_point' | 'readiness' | 'safe_stop';
+  kind?: 'hold_point' | 'readiness' | 'safe_stop' | 'closing';
   backHref: string;
 }
 
 export function CheckItemForm({ action, item, photoUrl, checklistTitle, kind = 'hold_point', backHref, newIssueHref = null }: Props) {
   const resultLabels =
-    kind === 'readiness' ? checklistTextAr.readinessResult : kind === 'safe_stop' ? checklistTextAr.stopPlanResult : checklistTextAr.result;
+    kind === 'readiness' ? checklistTextAr.readinessResult : kind === 'safe_stop' ? checklistTextAr.stopPlanResult : kind === 'closing' ? checklistTextAr.handoverResult : checklistTextAr.result;
   const [state, formAction, pending] = useActionState(action, {} as CheckState);
   const [photo, setPhoto] = useState<{ blob: Blob; url: string } | null>(null);
   const [photoStep, setPhotoStep] = useState<'idle' | 'preparing' | 'converting' | 'uploading'>('idle');

@@ -10,7 +10,7 @@ which stays switched on (Sundays). Still to check: the first scheduled run comes
 `Arefak-Uni/P12` is a mirror of `main`, updated once a week from the owner's computer (this session cannot reach it). Untracked by rule:
 `.claude/`, `AGENTS.md` (never commit). `.env.local` (public staging URL and key) is git-ignored.
 
-**Database:** migrations `0001`–`0038`, all applied to staging `rakeeza-staging`. Next number: **0039**.
+**Database:** migrations `0001`–`0039`, all applied to staging `rakeeza-staging`. Next number: **0040**.
 
 **Last verified (22 Nov, 3.23 slice 1):** 761 unit tests; 75 DB test files (Postgres 16); build OK; full e2e on staging 101 passed / 1 skipped (HEIC) of 102,
 in one clean run. All 41 Mermaid diagrams in `docs/analysis_and_design.md` parse. Staging test accounts cleaned after the run.
@@ -18,10 +18,10 @@ in one clean run. All 41 Mermaid diagrams in `docs/analysis_and_design.md` parse
 **Built, by feature:** core (wizard, phases/tasks, expenses + receipts, documents, photos, dashboard), 3.7, 3.18, 3.16, 3.11 (share link), several projects per owner («مشاريعي», archive), project members + roles + money hidden, the member's experience in the app and leaving a project (D11 complete, last slice on branch `feat/member-experience`)
 (financial part + contracts and payments: S17.1–S17.3), 3.3 (calculators + quantity table/purchases), 3.12 (+ photos), 3.15,
 3.14, 3.17, 3.13, FR-FIN-05 expenses report (`/expenses/report`, no migration) with a period between two dates, print and CSV
-(`/expenses/report/export`). **3.23 slice 1 (22 Nov, branch `feat/handover`, 0038):** the stock count «جرد المتبقي» (S25), owner and engineer, behind flag `handover`.
+(`/expenses/report/export`). **3.23 (22 Nov, flag `handover`):** slice 1 the stock count «جرد المتبقي» (S25, 0038, PR #57 merged); slice 2 the handover list, the D2 warning when a phase is finished without handover or count, and two weekly-mail lines (0039, branch `feat/handover-2`; live n8n workflow updated and re-published).
 
 **Not built:** 3.22 trade packs (waits for engineer D7/D8); the outbox worker (3.21's report does not need it); Telegram; 3.6 assistant/knowledge base;
-3.20 offline; 3.23 slice 2 (handover checklist + closing warning + weekly-report line); the terms and privacy pages (owner's decision: not now).
+3.20 offline; 3.23 extras (payment link, material receiving: excluded by the owner); the terms and privacy pages (owner's decision: not now).
 
 **Waiting on people:** the engineer has not answered the confirmation file → templates for pre-pour (D4), readiness, stop
 plan, and the rebar coefficient (162) stay `unreviewed`; «فحص التسليح» requires a photo by the owner's decision.

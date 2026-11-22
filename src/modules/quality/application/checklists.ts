@@ -2,6 +2,7 @@ import { IMAGE_MAX_STORED_BYTES, IMAGE_STORED_TYPE, isUuid, toDb, type Money } f
 import type { FileStore } from '@/platform/supabase/storage';
 import {
   checklistProgress,
+  handoverGap,
   isCheckPhotoPathOf,
   photoRequirement,
   planProtectionCost,
@@ -13,6 +14,7 @@ import {
   type CheckInput,
   type CheckResult,
   type CheckValue,
+  type HandoverGap,
   type ChecklistProgress,
   type NewChecklistField,
   type NewChecklistInput,
@@ -34,9 +36,9 @@ export interface TemplateRecord {
 
 /**
  * 'hold_point' = pre-pour (3.12, one per pour of a phase); 'readiness' = the project's readiness list (3.15);
- * 'safe_stop' = a phase's stop plan (3.14, one per phase).
+ * 'safe_stop' = a phase's stop plan (3.14, one per phase); 'closing' = a phase's handover list (3.23, one per phase).
  */
-export type ChecklistKind = 'hold_point' | 'readiness' | 'safe_stop';
+export type ChecklistKind = 'hold_point' | 'readiness' | 'safe_stop' | 'closing';
 
 export interface ChecklistRecord {
   id: string;
@@ -91,6 +93,8 @@ export interface ChecklistStore {
   createReadiness(projectId: string): Promise<{ status: 'done'; id: string } | { status: 'failed'; reason: ChecklistFailure }>;
   /** create_stop_plan (0028): the phase's stop plan; the same one when it exists. */
   createStopPlan(projectId: string, phaseId: string): Promise<{ status: 'done'; id: string } | { status: 'failed'; reason: ChecklistFailure }>;
+  /** create_handover_checklist (0039): the phase's handover list; the same one when it exists. */
+  createHandover(projectId: string, phaseId: string): Promise<{ status: 'done'; id: string } | { status: 'failed'; reason: ChecklistFailure }>;
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -281,3 +285,25 @@ export async function ensureStopPlan(store: ChecklistStore, projectId: string, p
 
 /** Display string of a plan's protection cost (for the stop scenario's form). */
 export const protectionCostText = (m: Money | null) => (m === null ? null : toDb(m));
+
+// ---------------------------------------------------------------------------------------------------------------
+// A phase's handover list (3.23 slice 2; FR-PRJ-06)
+
+export interface HandoverView {
+  /** null = not created yet for this phase. */
+  detail: ChecklistDetail | null;
+  /** What is missing before the phase is finished, or null. */
+  gap: HandoverGap | null;
+}
+
+export async function getHandover(store: ChecklistStore, projectId: string, phaseId: string): Promise<HandoverView> {
+  const list = (await store.listChecklists(projectId)).find((l) => l.kind === 'closing' && l.phaseId === phaseId);
+  const detail = list ? await getChecklistDetail(store, projectId, list.id) : null;
+  return { detail, gap: handoverGap(detail ? detail.progress : null) };
+}
+
+/** Creates the phase's handover list from the template (or finds it). The phase must be one of the project's. */
+export async function ensureHandover(store: ChecklistStore, projectId: string, phaseIds: string[], phaseId: string) {
+  if (!phaseIds.includes(phaseId)) return { status: 'failed' as const, reason: 'unknown_reference' as const };
+  return store.createHandover(projectId, phaseId);
+}

@@ -83,7 +83,12 @@ read-only share link); hard-blocking phase closure or work start; WhatsApp, supp
   No link to payments, no material receiving. A count can be made any time and every count is kept (newest wins), phase optional; the
   OWNER and the ENGINEER count (area `stock`), the contractor reads; a count never changes (delete and count again: owner any, engineer his own).
   Consumed = purchased − remaining against the allowed quantity, shown only to money readers. Behind flag `handover` (`isFeatureEnabled`).
-  `stock.over_allowance` is not emitted (the engineer cannot read purchases); the weekly report computes it in slice 2.
+  `stock.over_allowance` is not emitted (the engineer cannot read purchases); the weekly report computes it (0039).
+  Slice 2 (0039): the handover list = 5 items of master §3.23 a, `unreviewed`, only the «after photos» item needs a photo; one per phase;
+  owner + engineer create/tick it. «مكتملة» checks: list missing/incomplete OR a line of the phase never counted → one D2 warning, confirm,
+  `phase_closing_checks` (+ audit) in the same transaction; written only by `update_phase_schedule` (9th param `p_handover_gaps`: null = flag
+  off, [] = complete). Weekly mail: phases finished this week without full handover, materials consumed over by latest count.
+  `phase.closing_requested` is not emitted: the app composes quality + materials, as for readiness and defects.
 
 ## Technical patterns established
 - DB per feature: BEFORE guard trigger (same project, never moves, no future dates, server-stamped timestamps) + AFTER

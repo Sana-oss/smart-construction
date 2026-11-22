@@ -7,15 +7,18 @@ import {
   getChecklistDetail,
   getPhaseChecklists,
   getReadiness,
+  getHandover,
   getStopPlan,
   type ChecklistDetail,
   type ChecklistWithProgress,
   type ReadinessView,
+  type HandoverView,
   type StopPlanView,
   type TemplateRecord,
 } from '../application/checklists';
+import { checklistProgress } from '../domain/checklist';
 import { supabaseChecklistStore } from '../infra/supabase-checklist-store';
-import { readinessTextAr } from './messages.ar';
+import { handoverTextAr, readinessTextAr } from './messages.ar';
 
 const store = async () => supabaseChecklistStore(await createServerSupabase());
 
@@ -71,6 +74,31 @@ export async function getStopPlanProgress(projectId: string): Promise<Record<str
   for (const l of lists) {
     const d = await getChecklistDetail(s, projectId, l.id);
     if (d) out[l.phaseId!] = { checked: d.progress.checked, total: d.progress.total };
+  }
+  return out;
+}
+
+/** A phase's handover list (3.23). */
+export async function getHandoverView(projectId: string, phaseId: string): Promise<HandoverView> {
+  return getHandover(await store(), projectId, phaseId);
+}
+
+/** FR-PRJ-06: what is missing in the phase's handover list, one line, for the warning when the phase is finished. Empty = nothing. */
+export async function getHandoverGapsAr(projectId: string, phaseId: string): Promise<string[]> {
+  const { gap } = await getHandover(await store(), projectId, phaseId);
+  if (gap === null) return [];
+  return [gap.kind === 'not_created' ? handoverTextAr.gapNotCreated : handoverTextAr.gapIncomplete(gap.checked, gap.total)];
+}
+
+/** For the phase page's link: each phase's handover list, if any, with «x من y». */
+export async function getHandoverProgress(projectId: string): Promise<Record<string, { checked: number; total: number }>> {
+  const s = await store();
+  const [lists, items] = await Promise.all([s.listChecklists(projectId), s.listItems(projectId)]);
+  const out: Record<string, { checked: number; total: number }> = {};
+  for (const l of lists) {
+    if (l.kind !== 'closing' || !l.phaseId) continue;
+    const p = checklistProgress(items.filter((i) => i.checklistId === l.id));
+    out[l.phaseId] = { checked: p.checked, total: p.total };
   }
   return out;
 }

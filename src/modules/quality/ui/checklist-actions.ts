@@ -9,11 +9,11 @@ import { redirect } from 'next/navigation';
 import { getMyProject } from '@/modules/projects';
 import { createServerSupabase } from '@/platform/supabase/server';
 import { supabaseFileStore } from '@/platform/supabase/storage';
-import { createChecklist, ensureReadiness, ensureStopPlan, recordCheck } from '../application/checklists';
+import { createChecklist, ensureHandover, ensureReadiness, ensureStopPlan, recordCheck } from '../application/checklists';
 import { checkPhotoStoragePath, type CheckField, type NewChecklistField } from '../domain/checklist';
 import { supabaseChecklistStore } from '../infra/supabase-checklist-store';
 import { checklistErrorsAr, checklistFailedAr } from './messages.ar';
-import { checklistPath, READINESS_PATH, stopPlanPath } from './routes';
+import { checklistPath, handoverPath, READINESS_PATH, stopPlanPath } from './routes';
 
 export interface NewChecklistState {
   fieldErrors?: Partial<Record<NewChecklistField, string>>;
@@ -68,6 +68,7 @@ export async function recordCheckAction(checklistId: string, itemId: string, _pr
   revalidatePath('/', 'layout');
   if (result.kind === 'readiness') redirect(`${READINESS_PATH}?done=saved`);
   if (result.kind === 'safe_stop' && result.phaseId) redirect(`${stopPlanPath(result.phaseId)}&done=saved`);
+  if (result.kind === 'closing' && result.phaseId) redirect(`${handoverPath(result.phaseId)}&done=saved`);
   redirect(`${checklistPath(checklistId)}?done=saved`);
 }
 
@@ -102,4 +103,13 @@ export async function createStopPlanAction(phaseId: string): Promise<void> {
   await ensureStopPlan(supabaseChecklistStore(await createServerSupabase()), project.id, project.phases.map((p) => p.id), phaseId);
   revalidatePath('/', 'layout');
   redirect(stopPlanPath(phaseId));
+}
+
+/** 3.23 (FR-PRJ-06): the phase's handover list, from its template (the same list when it exists). Bound to the phase. */
+export async function createHandoverAction(phaseId: string): Promise<void> {
+  const project = await getMyProject();
+  if (!project) redirect(handoverPath(phaseId));
+  await ensureHandover(supabaseChecklistStore(await createServerSupabase()), project.id, project.phases.map((p) => p.id), phaseId);
+  revalidatePath('/', 'layout');
+  redirect(handoverPath(phaseId));
 }

@@ -114,3 +114,12 @@ export function latestCounts<T extends StockCountRecord>(records: T[]): Map<stri
   }
   return latest;
 }
+
+/**
+ * FR-PRJ-06 (3.23 slice 2): the lines of a phase never counted, for the warning when the phase is finished. Only lines linked to
+ * this phase count; a count of any date counts (the owner's decision: «a line of this phase was never counted»). Same order.
+ */
+export function uncountedLines<T extends { id: string; phaseId: string | null }>(lines: T[], counts: Pick<StockCountRecord, 'quantityItemId'>[], phaseId: string): T[] {
+  const counted = new Set(counts.map((c) => c.quantityItemId));
+  return lines.filter((l) => l.phaseId === phaseId && !counted.has(l.id));
+}

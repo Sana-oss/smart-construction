@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { toStockCountRow } from '../infra/supabase-stock-store';
 import type { ItemRecord, PurchaseRecord, QuantityStore } from './quantities';
-import { deleteStockCount, getStockItem, getStockOverview, recordStockCount, type StockCountRow, type StockStore } from './stock';
+import { deleteStockCount, getStockItem, getUncountedLinesOfPhase, getStockOverview, recordStockCount, type StockCountRow, type StockStore } from './stock';
 
 const PROJECT = '11111111-1111-4111-8111-111111111111';
 const SAND = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
@@ -94,5 +94,22 @@ describe('deleteStockCount and the adapter', () => {
     expect(toStockCountRow({ id: 'i', quantity_item_id: SAND, phase_id: null, remaining_qty: '1.000', counted_at: 't', counted_by: 'u' })).toEqual({
       id: 'i', quantityItemId: SAND, phaseId: null, remainingQty: '1.000', countedAt: 't', countedBy: 'u',
     });
+  });
+});
+
+describe('getUncountedLinesOfPhase', () => {
+  it('names the lines of the phase that were never counted, by material', async () => {
+    const PHASE = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
+    const quantities = {
+      listItems: vi.fn(async () => [
+        { ...item(SAND, 'رمل', '10', '0'), phaseId: PHASE },
+        { ...item(CEMENT, 'أسمنت', '10', '0'), phaseId: PHASE },
+        { ...item(OP, 'حديد', '10', '0'), phaseId: null },
+      ]),
+      listPurchases: vi.fn(),
+    } as unknown as QuantityStore;
+    const { stock } = stores([count('1', SAND, '1', '2026-11-20T10:00:00Z')]);
+    expect((await getUncountedLinesOfPhase(quantities, stock, PROJECT, PHASE)).map((i) => i.material)).toEqual(['أسمنت']);
+    expect(quantities.listPurchases).not.toHaveBeenCalled();
   });
 });
