@@ -2,8 +2,9 @@
 
 **Where we are:** priority 0 and 1 complete; priority 2 nearly complete. Everything up to PR #53 is merged (D11 complete: several projects,
 members and roles, the member's experience). The weekly report by email through n8n (3.21) is built on branch `feat/weekly-report`: the
-database view and log function, the owner's settings screen, the n8n workflow and its setup guide (`n8n/`). It waits for its pull request, and
-the team still has to import the workflow into their n8n and try a real mail (`n8n/README.md`, step 5).
+database view and log function, the owner's settings screen, the n8n workflow and its setup guide (`n8n/`). It waits for its pull request. The workflow
+is live in the team's n8n Cloud («Rakeeza weekly report (3.21)», active since 22 Nov): a real mail reached the owner from the staging project «test»,
+which stays switched on (Sundays). Still to check: the first scheduled run comes at 09:00 Libya time.
 
 **Git:** `main` @ `6fcd958` (PR #53). Branch `feat/weekly-report` (pushed as `claude/beautiful-sagan-v9nftx`). The university repository
 `Arefak-Uni/P12` is a mirror of `main`, updated once a week from the owner's computer (this session cannot reach it). Untracked by rule:

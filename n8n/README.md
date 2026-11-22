@@ -42,6 +42,11 @@ not sent yet today. A failed mail stays due, so the next run of the same day tri
    in n8n press «Test workflow». The mail arrives, and «آخر الرسائل» in the app shows «أُرسل». Press it again: nothing is sent (already sent
    today). Then **activate** the workflow.
 
+## Status (22 Nov 2026)
+
+Live in the team's n8n Cloud as «Rakeeza weekly report (3.21)», active. Tried with a real mail from the staging project «test» (sent, logged,
+not repeated the same day). The role `rakeeza_n8n` exists on staging. Check that the first scheduled run comes at 09:00 Libya time.
+
 ## When something goes wrong
 
 - A mail that fails is logged «فشل الإرسال» (the owner sees it in the app) and tried again at the next run of the same day.

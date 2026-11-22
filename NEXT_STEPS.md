@@ -2,11 +2,10 @@
 
 ## 1. Immediate next action
 
-**Merge the pull request of the weekly report (3.21)**; migration 0037 is already on staging. Then the team imports
-`n8n/weekly-report.workflow.json` into their n8n and follows `n8n/README.md` (a login role `rakeeza_n8n` in `reporting_reader` with a password chosen
-by the team and kept only in n8n, the Postgres and SMTP credentials, `APP_URL` in the mail text), and tries a real mail (step 5). Then ask the owner
-what comes next: the design screens not built yet (S04 settings, S05/S06, S25), editing an extra work itself, the delivery preparation, a designer
-review. Remember the weekly update of `Arefak-Uni/P12` from the owner's computer.
+**Merge the pull request of the weekly report (3.21)** and deploy, so the mail's settings link (`/weekly-report`) works on the published site.
+The workflow is already live in the team's n8n Cloud and was tried with a real mail; check that the first scheduled run comes at 09:00 Libya time
+(n8n executions). Then ask the owner what comes next: the design screens not built yet (S04 settings, S05/S06, S25), editing an extra work itself,
+the delivery preparation, a designer review. Remember the weekly update of `Arefak-Uni/P12` from the owner's computer.
 
 With about six weeks to the 1 January 2027 delivery, prefer small, bounded items and keep the last weeks for review, testing and
 the committee documentation.
