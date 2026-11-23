@@ -213,8 +213,9 @@ function ExpenseRound({ phases, today, homeHref, rates, offline = null, onAnothe
         .uploadToSignedUrl(ticket.path, ticket.token, receipt.blob, { contentType: 'image/jpeg' })
         .catch(() => ({ error: new Error('no connection') }));
       setReceiptStep('idle');
+      // The server answered (the ticket came) but the photo did not go: the page says so and keeps every answer, and saving again
+      // retries (as before 3.20). The phone keeps the expense only when the server cannot be reached at all.
       if (upload.error) {
-        if (offline) return keepWithPhoto();
         setReceiptError(t.form.receiptUploadFailed);
         return;
       }

@@ -12,9 +12,10 @@ which stays switched on (Sundays). Scheduled runs checked on 23 Nov: 09:00, 13:0
 
 **Database:** migrations `0001`–`0039`, all applied to staging `rakeeza-staging`. Next number: **0040**.
 
-**Last verified (23 Nov, 3.20 slice 1):** 775 unit tests; 77 DB test files (no migration in 3.20); build OK; full e2e on staging against a
-PRODUCTION build (`next build && next start`, `E2E_BASE_URL`) 106 passed / 1 skipped (HEIC) of 107, `offline.spec.ts` included (it needs a
-production build; with the dev server it is skipped). All 43 Mermaid diagrams parse. Staging test accounts cleaned after the run.
+**Last verified (23 Nov, 3.20 slice 2):** 776 unit tests; 77 DB test files (no migration in 3.20); build OK; full e2e on staging against a
+PRODUCTION build (`E2E_BASE_URL`): 103 passed, 1 skipped (HEIC), `receipt.spec.ts` failed once (a failed photo upload with the server
+reachable now kept the expense on the phone instead of the old error-and-retry; fixed) and that file plus `offline.spec.ts` re-run green
+(5/5), so 106 passed / 1 skipped of 107. All 43 Mermaid diagrams parse. Staging test accounts cleaned after the run.
 
 **Built, by feature:** core (wizard, phases/tasks, expenses + receipts, documents, photos, dashboard), 3.7, 3.18, 3.16, 3.11 (share link), several projects per owner («مشاريعي», archive), project members + roles + money hidden, the member's experience in the app and leaving a project (D11 complete, last slice on branch `feat/member-experience`)
 (financial part + contracts and payments: S17.1–S17.3), 3.3 (calculators + quantity table/purchases), 3.12 (+ photos), 3.15,
