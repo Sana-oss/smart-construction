@@ -1,7 +1,7 @@
 import { notFound, redirect } from 'next/navigation';
 import { getSignedInUserId, SIGN_IN_PATH } from '@/modules/identity';
 import { getMyProject, SETUP_DETAILS_PATH } from '@/modules/projects';
-import { ChecklistScreen, getChecklistDetailView, phaseChecklistsPath, READINESS_PATH, stopPlanPath } from '@/modules/quality';
+import { ChecklistScreen, getChecklistDetailView, handoverPath, phaseChecklistsPath, READINESS_PATH, stopPlanPath } from '@/modules/quality';
 import { BottomNav } from '../../_shell/BottomNav';
 
 export const metadata = { title: 'قائمة الفحص · ركيزة' };
@@ -17,6 +17,7 @@ export default async function ChecklistPage({ params, searchParams }: { params: 
   // The readiness list has its own page.
   if (detail.checklist.kind === 'readiness') redirect(READINESS_PATH);
   if (detail.checklist.kind === 'safe_stop' && detail.checklist.phaseId) redirect(stopPlanPath(detail.checklist.phaseId));
+  if (detail.checklist.kind === 'closing' && detail.checklist.phaseId) redirect(handoverPath(detail.checklist.phaseId));
   const phase = project.phases.find((p) => p.id === detail.checklist.phaseId);
   const { done } = await searchParams;
   return (

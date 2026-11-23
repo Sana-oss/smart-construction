@@ -191,8 +191,9 @@ do $$ begin
   if exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'projects' and column_name in ('weekly_report_enabled', 'report_email')) then
     raise exception 'FAIL: the old report columns are still on projects';
   end if;
+  -- 0039 added two columns at the end (phases_closed_without_handover, materials_consumed_over; tested in rls_0039).
   if (select string_agg(column_name, ',' order by ordinal_position) from information_schema.columns where table_schema = 'public' and table_name = 'weekly_report_v')
-     <> 'project_id,project_name,email,weekday,week_from,week_to,expenses_count,expenses_total_lyd,phases_closing,phases_late,open_issues,materials_over,quotes_expiring,needs_reminder' then
+     <> 'project_id,project_name,email,weekday,week_from,week_to,expenses_count,expenses_total_lyd,phases_closing,phases_late,open_issues,materials_over,quotes_expiring,needs_reminder,phases_closed_without_handover,materials_consumed_over' then
     raise exception 'FAIL: the weekly view has other columns';
   end if;
   if private.weekday_code('2026-11-20') <> 'fri' or private.weekday_code('2026-11-21') <> 'sat' or private.weekday_code('2026-11-22') <> 'sun' then raise exception 'FAIL: weekday codes'; end if;

@@ -4,8 +4,10 @@ import type { FileStore } from '@/platform/supabase/storage';
 import type { CheckValue } from '../domain/checklist';
 import {
   createChecklist,
+  ensureHandover,
   ensureReadiness,
   ensureStopPlan,
+  getHandover,
   getReadiness,
   getStopPlan,
   getChecklistCounts,
@@ -60,6 +62,16 @@ function fakeStore({ rebarNeedsPhoto = false } = {}) {
       lists.push({ id: listId, kind: 'safe_stop', phaseId, title: 'خطة التوقف', status: 'open', templateStatus: 'unreviewed', createdAt: '2026-11-20T08:00:00Z' });
       for (const [i, [text, takesCost]] of ([['تحديد حدود الأعمال المنجزة', false], ['حماية الحديد المكشوف', true], ['عزل الأسطح من المطر', true]] as const).entries()) {
         items.push({ id: id(++n), checklistId: listId, position: i + 1, text, requiresPhoto: false, result: null, note: null, responsible: null, recheckOn: null, checkedAt: null, photoPath: null, takesCost, costLyd: null });
+      }
+      return { status: 'done', id: listId };
+    },
+    async createHandover(_projectId, phaseId) {
+      const existing = lists.find((l) => l.kind === 'closing' && l.phaseId === phaseId);
+      if (existing) return { status: 'done', id: existing.id };
+      const listId = id(++n);
+      lists.push({ id: listId, kind: 'closing', phaseId, title: 'تسليم المرحلة', status: 'open', templateStatus: 'unreviewed', createdAt: '2026-11-20T07:00:00Z' });
+      for (const [i, text] of ['إزالة المخلفات من الموقع', 'تنظيف الأرضيات والأسطح'].entries()) {
+        items.push({ id: id(++n), checklistId: listId, position: i + 1, text, requiresPhoto: false, result: null, note: null, responsible: null, recheckOn: null, checkedAt: null, photoPath: null, takesCost: false, costLyd: null });
       }
       return { status: 'done', id: listId };
     },
@@ -261,5 +273,30 @@ describe('the stop plan of a phase (3.14, FR-DEC-04)', () => {
     const { store } = fakeStore();
     await ensureStopPlan(store, PROJECT, [PHASE], PHASE);
     expect(await getPhaseChecklists(store, PROJECT, PHASE)).toEqual([]);
+  });
+});
+
+describe('the handover list of a phase (3.23, FR-PRJ-06)', () => {
+  it('is missing until created, then incomplete until every item has a result (a problem still counts as checked)', async () => {
+    const { store } = fakeStore();
+    expect(await getHandover(store, PROJECT, PHASE)).toEqual({ detail: null, gap: { kind: 'not_created' } });
+    const created = await ensureHandover(store, PROJECT, [PHASE, OTHER_PHASE], PHASE);
+    expect(created.status).toBe('done');
+    expect(await ensureHandover(store, PROJECT, [PHASE, OTHER_PHASE], PHASE)).toEqual(created); // the same list
+    let view = await getHandover(store, PROJECT, PHASE);
+    expect(view.gap).toEqual({ kind: 'incomplete', checked: 0, total: 2 });
+    const [first, second] = view.detail!.items;
+    await store.recordCheck(first.id, { result: 'ok', note: null, responsible: null, recheckOn: null, photoPath: null, costLyd: null });
+    await store.recordCheck(second.id, { result: 'issue', note: 'بقايا', responsible: null, recheckOn: null, photoPath: null, costLyd: null });
+    view = await getHandover(store, PROJECT, PHASE);
+    expect([view.gap, view.detail?.checklist.kind]).toEqual([null, 'closing']);
+    // another phase has its own (none yet), and it is not a pre-pour checklist of the phase
+    expect((await getHandover(store, PROJECT, OTHER_PHASE)).gap).toEqual({ kind: 'not_created' });
+    expect(await getPhaseChecklists(store, PROJECT, PHASE)).toEqual([]);
+  });
+  it('refuses a phase that is not the project\'s without calling the database', async () => {
+    const { store } = fakeStore();
+    expect(await ensureHandover(store, PROJECT, [OTHER_PHASE], PHASE)).toEqual({ status: 'failed', reason: 'unknown_reference' });
+    expect((await store.listChecklists(PROJECT)).length).toBe(0);
   });
 });

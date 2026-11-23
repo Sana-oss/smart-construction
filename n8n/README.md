@@ -46,6 +46,8 @@ not sent yet today. A failed mail stays due, so the next run of the same day tri
 
 Live in the team's n8n Cloud as «Rakeeza weekly report (3.21)», active. Tried with a real mail from the staging project «test» (sent, logged,
 not repeated the same day). The role `rakeeza_n8n` exists on staging. Check that the first scheduled run comes at 09:00 Libya time.
+On 22 Nov (migration 0039, 3.23) the mail gained two lines, in the repository file and in the live workflow (re-published): phases finished this
+week without a complete handover, and materials consumed over the allowance by the latest stock count.
 
 ## When something goes wrong
 

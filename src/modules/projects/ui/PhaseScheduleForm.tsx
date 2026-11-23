@@ -29,12 +29,14 @@ interface Props {
   readinessHref?: string;
   /** Where the owner can see the phase's defects (shown with the close warning, FR-QLT-07). */
   issuesHref?: string;
+  /** The phase's handover list (3.23), shown with its warning. */
+  handoverHref?: string;
 }
 
 const initialState: PhaseFormState = {};
 const FORM_ID = 'phase-schedule-form';
 
-export function PhaseScheduleForm({ phaseId, phaseName, schedule, today, backHref, action, readinessHref, issuesHref }: Props) {
+export function PhaseScheduleForm({ phaseId, phaseName, schedule, today, backHref, action, readinessHref, issuesHref, handoverHref }: Props) {
   const [state, formAction, pending] = useActionState(action ?? updatePhaseScheduleAction.bind(null, phaseId), initialState);
   const errors = state.fieldErrors ?? {};
   const value = (f: PhaseScheduleField) => state.values?.[f] ?? (schedule[f] as string | null) ?? '';
@@ -153,6 +155,22 @@ export function PhaseScheduleForm({ phaseId, phaseName, schedule, today, backHre
               {issuesHref && <Link href={issuesHref}>{t.form.closeLink}</Link>}
               <label className={styles.check}>
                 <input type="checkbox" name="closeConfirmed" value="yes" /> {t.form.closeConfirm}
+              </label>
+            </div>
+          )}
+          {/* FR-PRJ-06 / D2 (3.23): finishing without a complete handover or count is allowed, after an explicit, logged confirmation. */}
+          {state.handoverGaps && state.handoverGaps.length > 0 && (
+            <div className={styles.warning} role="alert">
+              <strong>{t.form.handoverTitle}</strong>
+              <p>{t.form.handoverNote}</p>
+              <ul>
+                {state.handoverGaps.map((g) => (
+                  <li key={g}>{g}</li>
+                ))}
+              </ul>
+              {handoverHref && <Link href={handoverHref}>{t.form.handoverLink}</Link>}
+              <label className={styles.check}>
+                <input type="checkbox" name="handoverConfirmed" value="yes" /> {t.form.handoverConfirm}
               </label>
             </div>
           )}

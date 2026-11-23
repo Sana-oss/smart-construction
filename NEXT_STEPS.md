@@ -2,10 +2,10 @@
 
 ## 1. Immediate next action
 
-**Open and merge the pull request of 3.23 slice 1 (stock count «جرد المتبقي», branch `feat/handover`, migration 0038 applied to staging).**
-Then 3.23 slice 2: the handover checklist (items from master reference §3.23, kept `unreviewed`), the D2 warning when closing a phase without
-handover or count (`phase_closing_checks`), and a weekly-report line for materials consumed over the allowance. Check the first scheduled n8n run
-(09:00 Libya time) and keep the weekly update of `Arefak-Uni/P12`. Delivery preparation stays last (owner's decision of 22 Nov 2026).
+**Open and merge the pull request of 3.23 slice 2 (handover list + closing warning + weekly-mail lines, branch `feat/handover-2`, migration 0039
+applied to staging, live n8n workflow re-published).** 3.23 is then complete. Then ask the owner which feature is next (3.6 assistant and knowledge
+base, 3.20 offline, S05/S06 report screens). Check the first scheduled n8n run (09:00 Libya time) and keep the weekly update of `Arefak-Uni/P12`.
+Delivery preparation stays last (owner's decision of 22 Nov 2026).
 
 With about six weeks to the 1 January 2027 delivery, prefer small, bounded items and keep the last weeks for review, testing and
 the committee documentation.
@@ -24,5 +24,5 @@ the committee documentation.
 - The outbox worker (needs the service role, server-only). The worker must skip purchases that already have `expense_ref` (see DECISIONS_LOG).
 - 3.6 AI assistant over approved knowledge-base entries (read-only, user's RLS, never the service role); `knowledge` module empty.
 - 3.20 offline (behind feature flag `offline`); tables written offline already carry `client_op_id` where built.
-- 3.23 slice 2 (handover checklist, closing warning, weekly-report line); slice 1 (stock count) built on 22 Nov behind flag `handover`.
+- Engineer review of the handover list items (3.23, `unreviewed`).
 - Editing a concrete pour; multiple photos per defect; non-app notifications for reminders.

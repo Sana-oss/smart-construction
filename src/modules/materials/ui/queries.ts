@@ -4,13 +4,14 @@ import { createServerSupabase } from '@/platform/supabase/server';
 import { getRebarCalculator, type RebarCalculatorView } from '../application/calculators';
 import { getItemDetail, getQuantityTable, type ItemDetail, type QuantityTable } from '../application/quantities';
 import { getPriceHistory, getPriceLog, type PriceLog, type PriceWithStatus } from '../application/prices';
-import { getStockItem, getStockOverview, type StockItem, type StockOverview } from '../application/stock';
+import { getStockItem, getStockOverview, getUncountedLinesOfPhase, type StockItem, type StockOverview } from '../application/stock';
 import { priceWarnings, type PriceWarnings } from '../domain/price';
 import type { RebarInput } from '../domain/calculators';
 import { supabaseCoefficientReader } from '../infra/supabase-coefficient-reader';
 import { supabasePriceStore } from '../infra/supabase-price-store';
 import { supabaseQuantityStore } from '../infra/supabase-quantity-store';
 import { supabaseStockStore } from '../infra/supabase-stock-store';
+import { stockTextAr } from './messages.ar';
 
 /** The price log (design S24.1). `today` is the date in Libya. */
 export async function getProjectPriceLog(projectId: string, today: string): Promise<PriceLog> {
@@ -52,4 +53,11 @@ export async function getStockOverviewView(projectId: string, withMoney: boolean
 export async function getStockItemView(projectId: string, itemId: string, withMoney: boolean): Promise<StockItem | null> {
   const supabase = await createServerSupabase();
   return getStockItem(supabaseQuantityStore(supabase), supabaseStockStore(supabase), projectId, itemId, withMoney);
+}
+
+/** FR-PRJ-06: one line per material of the phase never counted, for the warning when the phase is finished. Empty = none. */
+export async function getUncountedLinesOfPhaseAr(projectId: string, phaseId: string): Promise<string[]> {
+  const supabase = await createServerSupabase();
+  const lines = await getUncountedLinesOfPhase(supabaseQuantityStore(supabase), supabaseStockStore(supabase), projectId, phaseId);
+  return lines.map((l) => stockTextAr.gapNotCounted(l.material));
 }

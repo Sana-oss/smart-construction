@@ -34,7 +34,7 @@ export { qtyErrorsAr, qtyFailedAr, qtyTextAr } from './ui/messages.ar';
 export { ITEM_NEW_PATH, itemPath, purchasePath } from './ui/routes';
 
 // Stock count «جرد المتبقي» (design S25.1; FR-MAT-07; 3.23 slice 1). Behind the feature flag 'handover' (the app checks it).
-export { getStockItemView, getStockOverviewView } from './ui/queries';
+export { getStockItemView, getStockOverviewView, getUncountedLinesOfPhaseAr } from './ui/queries';
 export { StockScreen } from './ui/StockScreen';
 export { StockItemScreen, type StockNotice } from './ui/StockItemScreen';
 export { stockTextAr } from './ui/messages.ar';

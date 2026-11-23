@@ -196,3 +196,15 @@ export function planProtectionCost(items: { takesCost: boolean; costLyd: string 
   const costed = items.filter((i) => i.takesCost && i.costLyd !== null && i.result !== 'na');
   return costed.length === 0 ? null : addMoney(...costed.map((i) => money(i.costLyd!)));
 }
+
+// ---------------------------------------------------------------------------------------------------------------
+// The phase handover (3.23 slice 2; FR-PRJ-06). Finishing a phase without a complete handover list is allowed after the
+// owner confirms (decision D2); this says what is missing.
+
+export type HandoverGap = { kind: 'not_created' } | { kind: 'incomplete'; checked: number; total: number };
+
+/** null = the phase's handover list exists and every item has a result. Problems do not count as missing (D2). */
+export function handoverGap(progress: Pick<ChecklistProgress, 'checked' | 'total' | 'complete'> | null): HandoverGap | null {
+  if (progress === null) return { kind: 'not_created' };
+  return progress.complete ? null : { kind: 'incomplete', checked: progress.checked, total: progress.total };
+}

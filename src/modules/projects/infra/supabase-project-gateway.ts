@@ -165,7 +165,7 @@ export function supabaseProjectGateway(supabase: SupabaseClient): ProjectGateway
       return (data ?? []).length === 1 ? { status: 'updated' } : { status: 'failed', reason: 'not_allowed' };
     },
 
-    async updatePhaseSchedule(phaseId, s, startGaps = null, closeOpenIssues = null) {
+    async updatePhaseSchedule(phaseId, s, startGaps = null, closeOpenIssues = null, handoverGaps = null) {
       // One database function = one transaction: the phase and its audit row (0010). Runs under RLS.
       const { error } = await supabase.rpc('update_phase_schedule', {
         p_phase_id: phaseId,
@@ -178,6 +178,8 @@ export function supabaseProjectGateway(supabase: SupabaseClient): ProjectGateway
         p_start_gaps: startGaps && startGaps.length > 0 ? startGaps : null,
         // 0029: the open defects the owner confirmed when finishing the phase (FR-QLT-07), or null.
         p_close_open_issues: closeOpenIssues && closeOpenIssues.length > 0 ? closeOpenIssues : null,
+        // 0039: the handover when the phase is finished (FR-PRJ-06): null = not checked, [] = complete, else the confirmed gaps.
+        p_handover_gaps: handoverGaps,
       });
       if (!error) return { status: 'updated' };
       if (error.code === '42501') return { status: 'failed', reason: 'not_allowed' };

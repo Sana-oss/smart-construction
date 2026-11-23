@@ -7,6 +7,7 @@ import {
   CheckItemForm,
   getChecklistDetailView,
   getCheckPhotoUrl,
+  handoverPath,
   READINESS_PATH,
   newIssuePath,
   recordCheckAction,
@@ -37,7 +38,9 @@ export default async function CheckItemPage({ params }: { params: Promise<{ id: 
           ? READINESS_PATH
           : detail.checklist.kind === 'safe_stop' && detail.checklist.phaseId
             ? stopPlanPath(detail.checklist.phaseId)
-            : checklistPath(detail.checklist.id)
+            : detail.checklist.kind === 'closing' && detail.checklist.phaseId
+              ? handoverPath(detail.checklist.phaseId)
+              : checklistPath(detail.checklist.id)
       }
     />
   );

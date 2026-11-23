@@ -7,8 +7,7 @@ import {
   planProtectionCost,
   readinessGaps,
   validateCheck,
-  validateNewChecklist,
-} from './checklist';
+  validateNewChecklist, handoverGap } from './checklist';
 
 const PHASE = '7f1c0d2e-5b8a-4c3d-9e6f-1a2b3c4d5e6f';
 const TEMPLATE = '3c2b1a09-8f7e-4d6c-9b5a-0f1e2d3c4b5a';
@@ -128,5 +127,13 @@ describe('the stop plan (3.14, FR-DEC-04)', () => {
       ])!.toFixed(3),
     ).toBe('2000.500');
     expect(planProtectionCost([{ takesCost: true, costLyd: null, result: null }])).toBeNull();
+  });
+});
+
+describe('handoverGap (3.23, FR-PRJ-06)', () => {
+  it('not created, incomplete with «x من y», or nothing missing', () => {
+    expect(handoverGap(null)).toEqual({ kind: 'not_created' });
+    expect(handoverGap({ checked: 2, total: 5, complete: false })).toEqual({ kind: 'incomplete', checked: 2, total: 5 });
+    expect(handoverGap({ checked: 5, total: 5, complete: true })).toBeNull();
   });
 });

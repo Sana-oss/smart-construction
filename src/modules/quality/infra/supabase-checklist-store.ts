@@ -25,7 +25,7 @@ export function mapChecklistError(error: { code?: string }): ChecklistFailure {
 
 interface TemplateRow {
   id: string;
-  kind: 'hold_point' | 'readiness' | 'safe_stop';
+  kind: 'hold_point' | 'readiness' | 'safe_stop' | 'closing';
   title: string;
   items: unknown[];
   status: 'unreviewed' | 'approved';
@@ -33,7 +33,7 @@ interface TemplateRow {
 }
 interface ChecklistRow {
   id: string;
-  kind: 'hold_point' | 'readiness' | 'safe_stop';
+  kind: 'hold_point' | 'readiness' | 'safe_stop' | 'closing';
   phase_id: string | null;
   title: string;
   status: 'open' | 'completed';
@@ -76,7 +76,7 @@ export function supabaseChecklistStore(supabase: SupabaseClient): ChecklistStore
         .from('checklists')
         .select('id, kind, phase_id, title, status, template_status, created_at', { count: 'exact' })
         .eq('project_id', projectId)
-        .in('kind', ['hold_point', 'readiness', 'safe_stop'])
+        .in('kind', ['hold_point', 'readiness', 'safe_stop', 'closing'])
         .returns<ChecklistRow[]>();
       if (error) throw new Error(`checklists unavailable: ${error.message}`);
       return complete(data, count, 'checklists').map(
@@ -100,7 +100,7 @@ export function supabaseChecklistStore(supabase: SupabaseClient): ChecklistStore
           count: 'exact',
         })
         .eq('checklists.project_id', projectId)
-        .in('checklists.kind', ['hold_point', 'readiness', 'safe_stop'])
+        .in('checklists.kind', ['hold_point', 'readiness', 'safe_stop', 'closing'])
         .returns<ItemRow[]>();
       if (error) throw new Error(`checklist items unavailable: ${error.message}`);
       return complete(data, count, 'checklist items').map(
@@ -135,6 +135,12 @@ export function supabaseChecklistStore(supabase: SupabaseClient): ChecklistStore
 
     async createStopPlan(projectId, phaseId) {
       const { data, error } = await supabase.rpc('create_stop_plan', { p_project_id: projectId, p_phase_id: phaseId });
+      if (error) return { status: 'failed', reason: mapChecklistError(error) };
+      return typeof data === 'string' ? { status: 'done', id: data } : { status: 'failed', reason: 'unavailable' };
+    },
+
+    async createHandover(projectId, phaseId) {
+      const { data, error } = await supabase.rpc('create_handover_checklist', { p_project_id: projectId, p_phase_id: phaseId });
       if (error) return { status: 'failed', reason: mapChecklistError(error) };
       return typeof data === 'string' ? { status: 'done', id: data } : { status: 'failed', reason: 'unavailable' };
     },

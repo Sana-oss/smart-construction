@@ -23,6 +23,14 @@ export const checklistTextAr = {
     none: 'لم يُراجَع',
   } satisfies Record<CheckResult | 'none', string>,
 
+  /** Handover (3.23): an item is done or not. */
+  handoverResult: {
+    ok: 'تم',
+    issue: 'توجد ملاحظة',
+    na: 'لا ينطبق',
+    none: 'لم يتم',
+  } satisfies Record<CheckResult | 'none', string>,
+
   /** Readiness (3.15): an item is there or missing, not «سليم». */
   readinessResult: {
     ok: 'متوفر',
@@ -399,4 +407,30 @@ export const pourFailedAr = {
   not_found: 'لم يُعثر على هذه الصبة. ربما حُذفت من قبل.',
   unavailable: 'تعذّر الاتصال الآن. تحقق من الاتصال وحاول مرة أخرى.',
   no_project: 'لا يوجد مشروع بعد. أنشئ مشروعك أولًا.',
+} as const;
+
+// A phase's handover list «تسليم المرحلة» (3.23 slice 2; FR-PRJ-06; master reference §3.23 a).
+export const handoverTextAr = {
+  pageTitle: 'تسليم المرحلة',
+  title: 'تسليم المرحلة',
+  subtitle: (phase: string) => `قائمة التسليم · ${phase}`,
+  intro: 'قبل إنهاء المرحلة: نظافة الموقع، وتجميع المواد المتبقية، وحماية الأعمال المنجزة، وصور «بعد».',
+  empty: 'لا قائمة تسليم لهذه المرحلة بعد',
+  emptyNote: 'تُنشأ من قالب واحد، ويكملها المالك أو المهندس. إنهاء المرحلة دونها مسموح بعد تأكيدك، ويُسجَّل.',
+  create: 'إنشاء قائمة التسليم',
+  readOnly: 'قائمة التسليم ينشئها ويكملها المالك أو المهندس.',
+  progress: (checked: number, total: number) => `${checked} من ${total} بندًا`,
+  completed: 'اكتملت قائمة التسليم.',
+  saved: 'حُفظ البند.',
+  stockLink: 'جرد المتبقي من المواد',
+  stockLinkNote: 'سجّل ما بقي من مواد هذه المرحلة قبل إنهائها',
+  disclaimer: 'يوثّق النظام التسليم ولا يحكم على جودة العمل؛ الاتفاق على النظافة بين المالك والمقاول.',
+  phaseLink: {
+    title: 'قائمة التسليم',
+    none: 'لم تُنشأ بعد',
+    progress: (checked: number, total: number) => `${checked} من ${total} بندًا`,
+  },
+  /** Lines of the warning when the phase is finished (FR-PRJ-06). */
+  gapNotCreated: 'قائمة التسليم لم تُنشأ',
+  gapIncomplete: (checked: number, total: number) => `قائمة التسليم لم تكتمل (${checked} من ${total})`,
 } as const;

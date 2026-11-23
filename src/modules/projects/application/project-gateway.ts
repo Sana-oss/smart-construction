@@ -94,11 +94,14 @@ export interface ProjectGateway {
    * Changes only the status and the four dates of one phase, with an audit row, in one transaction (0010).
    * startGaps (0027): the readiness gaps the owner confirmed when starting the phase; closeOpenIssues (0029): the open
    * defects the owner confirmed when finishing it. Both logged in the same transaction.
+   * handoverGaps (0039, 3.23): null = the handover was not checked (feature flag off); [] = complete; otherwise the gaps the
+   * owner confirmed. Recorded in phase_closing_checks when the phase becomes «مكتملة».
    */
   updatePhaseSchedule(
     phaseId: string,
     schedule: PhaseSchedule,
     startGaps?: string[] | null,
     closeOpenIssues?: string[] | null,
+    handoverGaps?: string[] | null,
   ): Promise<{ status: 'updated' } | { status: 'failed'; reason: PhaseUpdateFailure }>;
 }

@@ -19,6 +19,8 @@ export interface PhaseFormState {
   startGaps?: string[];
   /** FR-QLT-07: finishing this phase leaves these defects open; the form asks the owner to confirm. */
   closeOpenIssues?: string[];
+  /** FR-PRJ-06 (3.23): finishing this phase leaves the handover or the count incomplete; the form asks the owner to confirm. */
+  handoverGaps?: string[];
   fieldErrors?: Partial<Record<PhaseScheduleField, string>>;
   /** What the owner chose, sent back after an error (React resets the form after each submission). */
   values?: Partial<Record<PhaseScheduleField, string>>;

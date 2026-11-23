@@ -2,7 +2,8 @@ import { notFound, redirect } from 'next/navigation';
 import { todayInTripoli } from '@/shared-kernel';
 import { getSignedInUserId, SIGN_IN_PATH } from '@/modules/identity';
 import { getMyProject, phasePath, PhaseScheduleForm, phasesTextAr, SETUP_DETAILS_PATH } from '@/modules/projects';
-import { issuesPath, READINESS_PATH } from '@/modules/quality';
+import { handoverPath, issuesPath, READINESS_PATH } from '@/modules/quality';
+import { isFeatureEnabled } from '@/platform/feature-flags';
 import { savePhaseWithGateAction } from './actions';
 
 export const metadata = { title: `${phasesTextAr.form.subtitle} · ركيزة` };
@@ -34,6 +35,7 @@ export default async function PhasePage({ params }: { params: Promise<{ id: stri
       action={savePhaseWithGateAction.bind(null, phase.id)}
       readinessHref={READINESS_PATH}
       issuesHref={issuesPath(phase.id)}
+      handoverHref={(await isFeatureEnabled('handover')) ? handoverPath(phase.id) : undefined}
     />
   );
 }

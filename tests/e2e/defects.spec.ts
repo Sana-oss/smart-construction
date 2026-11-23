@@ -79,6 +79,9 @@ test.describe.serial('defects list (3.17)', () => {
     await expect(warning).toContainText('مراجعة تسليح السقف (مفتوح)');
     await expect(warning.getByRole('link', { name: 'فتح سجل العيوب' })).toBeVisible();
     await page.getByLabel(/أؤكد إنهاء المرحلة رغم العيوب المفتوحة/).check();
+    // Since 3.23 (0039) the same round also asks about the handover list (flag 'handover' on): both are confirmed together.
+    await expect(page.getByRole('alert').filter({ hasText: 'تسليم المرحلة لم يكتمل' })).toContainText('قائمة التسليم لم تُنشأ');
+    await page.getByLabel(/أؤكد إنهاء المرحلة رغم نقص التسليم أو الجرد/).check();
     await page.getByRole('button', { name: 'حفظ' }).click();
     await expect(page).toHaveURL(phaseUrl);
     const asOwner = await signedInClient(owner);

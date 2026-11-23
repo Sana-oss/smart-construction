@@ -356,6 +356,8 @@ export const stockTextAr = {
   deleted: 'حُذف الجرد، وبقي أثره في سجل التدقيق.',
   notDeleted: 'تعذّر حذف الجرد: لا يحذف المهندس إلا جرده، ولا يحذف المقاول شيئًا.',
   readOnly: 'الجرد يسجّله المالك أو المهندس.',
+  /** A line of the warning when a phase is finished (FR-PRJ-06). */
+  gapNotCounted: (material: string) => `لم يُجرد: ${material}`,
 } as const;
 
 export const stockErrorsAr = {

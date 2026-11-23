@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { itemProgress } from './quantities';
-import { hasSurplus, latestCounts, readRemaining, stockCountResult, validateStockCount, type StockCountRecord } from './stock-count';
+import { hasSurplus, latestCounts, uncountedLines, readRemaining, stockCountResult, validateStockCount, type StockCountRecord } from './stock-count';
 
 const ITEM = '7f1c0d2e-5b8a-4c3d-9e6f-1a2b3c4d5e6f';
 const PHASE = 'a1b2c3d4-5b8a-4c3d-9e6f-1a2b3c4d5e6f';
@@ -83,5 +83,19 @@ describe('latestCounts', () => {
 describe('hasSurplus', () => {
   it('anything above zero is a surplus to carry', () => {
     expect([hasSurplus('0.000'), hasSurplus('0.001'), hasSurplus('3')]).toEqual([false, true, true]);
+  });
+});
+
+describe('uncountedLines (FR-PRJ-06)', () => {
+  it('the lines of this phase with no count at all, in their order; other phases and lines without a phase are left out', () => {
+    const lines = [
+      { id: 'a', phaseId: 'p1', material: 'رمل' },
+      { id: 'b', phaseId: 'p1', material: 'حصى' },
+      { id: 'c', phaseId: 'p2', material: 'حديد' },
+      { id: 'd', phaseId: null, material: 'أسمنت' },
+      { id: 'e', phaseId: 'p1', material: 'بلوك' },
+    ];
+    expect(uncountedLines(lines, [{ quantityItemId: 'b' }, { quantityItemId: 'c' }], 'p1').map((l) => l.material)).toEqual(['رمل', 'بلوك']);
+    expect(uncountedLines(lines, [], 'p3')).toEqual([]);
   });
 });

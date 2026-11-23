@@ -16,6 +16,12 @@ export { getStopPlanProgress, getStopPlanView } from './ui/queries';
 export { stopPlanTextAr } from './ui/messages.ar';
 export { stopPlanPath } from './ui/routes';
 
+// A phase's handover list (3.23 slice 2; FR-PRJ-06). Behind the feature flag 'handover' (the app checks it).
+export { HandoverScreen } from './ui/HandoverScreen';
+export { getHandoverGapsAr, getHandoverProgress, getHandoverView } from './ui/queries';
+export { handoverTextAr } from './ui/messages.ar';
+export { handoverPath } from './ui/routes';
+
 // The defects list (3.17; S28.1, S28.2, S28.3)
 export { IssuesList } from './ui/IssuesList';
 export { IssueForm } from './ui/IssueForm';
