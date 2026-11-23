@@ -5,6 +5,8 @@ import type {
   SharedInfo,
   SharedIssue,
   SharedItemResult,
+  SharedMaterial,
+  SharedMoney,
   SharedPhase,
   SharedPhaseStatus,
   SharedPour,
@@ -28,7 +30,28 @@ const ISSUE_STATUSES = ['open', 'in_progress', 'closed'] as const;
 export function toSharedInfo(r: Row): SharedInfo | null {
   const scope = Array.isArray(r.scope) ? (r.scope as unknown[]).filter((s): s is ShareScope => isShareScope(s)) : [];
   if (typeof r.name !== 'string' || typeof r.expires_at !== 'string' || !has(['new', 'add_floor'] as const, r.project_type)) return null;
-  return { name: r.name, city: text(r.city), projectType: r.project_type, scope, expiresAt: r.expires_at };
+  return { name: r.name, city: text(r.city), projectType: r.project_type, scope, expiresAt: r.expires_at, periodFrom: text(r.period_from), periodTo: text(r.period_to) };
+}
+
+export function toSharedMoney(r: Row): SharedMoney | null {
+  if (typeof r.budget_lyd !== 'string' || typeof r.spent_lyd !== 'string' || typeof r.spent_before_lyd !== 'string') return null;
+  return { budgetLyd: r.budget_lyd, spentLyd: r.spent_lyd, spentBeforeLyd: r.spent_before_lyd, spentInPeriodLyd: text(r.spent_in_period_lyd) };
+}
+
+export function toSharedMaterial(r: Row): SharedMaterial | null {
+  if (typeof r.id !== 'string' || typeof r.material !== 'string' || typeof r.unit !== 'string') return null;
+  if (typeof r.planned_qty !== 'string' || typeof r.waste_pct !== 'string' || typeof r.purchased_qty !== 'string') return null;
+  return {
+    id: r.id,
+    material: r.material,
+    unit: r.unit,
+    phaseId: text(r.phase_id),
+    plannedQty: r.planned_qty,
+    wastePct: r.waste_pct,
+    purchasedQty: r.purchased_qty,
+    countedRemainingQty: text(r.counted_remaining_qty),
+    countedAt: text(r.counted_at),
+  };
 }
 
 export function toSharedPhase(r: Row): SharedPhase | null {

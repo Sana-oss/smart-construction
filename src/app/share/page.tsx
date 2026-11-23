@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation';
+import { todayInTripoli } from '@/shared-kernel';
 import { getShareLinks, getSignedInUserId, ShareLinks, SIGN_IN_PATH, shareTextAr } from '@/modules/identity';
 import { getMyProject, SETUP_DETAILS_PATH } from '@/modules/projects';
 import { BottomNav } from '../_shell/BottomNav';
@@ -20,6 +21,7 @@ export default async function SharePage({ searchParams }: { searchParams: Promis
       <ShareLinks
         links={links}
         now={new Date()}
+        today={todayInTripoli()}
         backHref="/more"
         createAction={createShareLinkAction}
         revokeActionFor={(id) => revokeShareLinkAction.bind(null, id)}

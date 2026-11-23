@@ -235,7 +235,8 @@ do $$
 declare v record;
 begin
   for v in select * from (values
-    ('share_info_v', 'name,city,project_type,scope,expires_at'),
+    -- 0040 added the period of the link at the end (S05/S06; tested in rls_0040).
+    ('share_info_v', 'name,city,project_type,scope,expires_at,period_from,period_to'),
     ('share_phases_v', 'id,position,name,status,planned_start,planned_end,actual_start,actual_end'),
     ('share_tasks_v', 'phase_id,title,status,due_date'),
     ('share_checklists_v', 'id,phase_id,phase_name,kind,title,status,template_status,created_at,completed_at'),

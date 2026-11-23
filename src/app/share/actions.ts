@@ -32,21 +32,22 @@ export async function createShareLinkAction(_prev: ShareFormState, form: FormDat
   const project = await getMyProject();
   if (!userId || !project) return { formError: shareFailedAr.no_project };
 
-  const result = await makeShareLink({
-    projectId: project.id,
-    userId,
+  const values = {
     label: String(form.get('label') ?? ''),
     scope: form.getAll('scope').map(String),
     days: String(form.get('days') ?? ''),
-  });
+    period: String(form.get('period') ?? ''),
+    moneyConfirmed: form.get('moneyConfirmed') === 'yes',
+  };
+  const result = await makeShareLink({ projectId: project.id, userId, ...values, moneyConfirmed: values.moneyConfirmed ? 'yes' : '' });
   if (!result.ok) {
-    if (result.kind === 'failed') return { formError: shareFailedAr[result.reason] };
+    if (result.kind === 'failed') return { formError: shareFailedAr[result.reason], values };
     const fieldErrors: ShareFormState['fieldErrors'] = {};
     for (const e of result.errors) fieldErrors[e.field] ??= shareErrorsAr[e.field][e.code];
-    return { fieldErrors };
+    return { fieldErrors, values };
   }
   revalidatePath(SHARE_PATH);
-  return { created: { url: `${await siteOrigin()}${sharedReportPath(result.token)}`, expiresAt: result.expiresAt, label: result.label, scope: result.scope } };
+  return { created: { url: `${await siteOrigin()}${sharedReportPath(result.token)}`, expiresAt: result.expiresAt, label: result.label, scope: result.scope, period: result.period } };
 }
 
 /** Bound to one link: cancel it. It stops working at once and cannot come back. */

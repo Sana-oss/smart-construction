@@ -15,6 +15,34 @@ export interface SharedInfo {
   scope: ShareScope[];
   /** ISO timestamp: when the link stops working. */
   expiresAt: string;
+  /** S05 «الفترة» (0040): the month whose activity is shown, "YYYY-MM-DD"; both null = the whole project. */
+  periodFrom: string | null;
+  periodTo: string | null;
+}
+
+/** S06 money TOTALS (0040, only with the 'money' section). Decimal text, never a JS number. */
+export interface SharedMoney {
+  budgetLyd: string;
+  /** The expenses recorded in the app (0040). */
+  spentLyd: string;
+  /** Money spent before using the app (0041): the finance domain adds it to spentLyd (totalSpent), as the dashboard does. */
+  spentBeforeLyd: string;
+  /** null when the link has no period. */
+  spentInPeriodLyd: string | null;
+}
+
+/** One line of the quantity table (0040, 'materials'): quantities only, never a price or a supplier. Decimal text. */
+export interface SharedMaterial {
+  id: string;
+  material: string;
+  unit: string;
+  phaseId: string | null;
+  plannedQty: string;
+  wastePct: string;
+  purchasedQty: string;
+  /** The latest stock count (3.23), or null. */
+  countedRemainingQty: string | null;
+  countedAt: string | null;
 }
 
 export interface SharedPhase {
@@ -106,4 +134,7 @@ export interface SharedReportData {
   items: SharedChecklistItem[];
   issues: SharedIssue[];
   pours: SharedPour[];
+  /** null without the 'money' section. */
+  money: SharedMoney | null;
+  materials: SharedMaterial[];
 }

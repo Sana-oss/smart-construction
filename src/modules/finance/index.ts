@@ -2,7 +2,7 @@
 // Owns tables: budget_categories, expenses, exchange_rates, contracts, payments, change_orders, obligations, expected_income.
 
 // Domain (pure)
-export { budgetSummary, totalSpent, type BudgetSummary } from './domain/budget';
+export { budgetSummary, spentShareOfBudget, totalSpent, type BudgetSummary } from './domain/budget';
 export {
   validateNewExpense,
   validateExpenseEdit,

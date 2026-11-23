@@ -1,9 +1,10 @@
-import type { ShareField } from '../domain/share-link';
+import type { ShareErrorCode, ShareField } from '../domain/share-link';
 import type { ShareFailure } from '../application/share-links';
 
 /**
  * The read-only share link (3.11, FR-ID-04, UC-28; owner's decisions of 21 Nov 2026). No design screen exists for it: built
- * from the design's components (change register). The wording never promises more than the link does: no money, no photos.
+ * from the design's components (change register). The wording never promises more than the link does: no photos, and money only
+ * as totals when the owner ticks it (S05/S06, owner's decisions of 23 Nov 2026).
  */
 export const shareTextAr = {
   back: 'رجوع',
@@ -11,7 +12,7 @@ export const shareTextAr = {
   title: 'المشاركة مع المهندس',
   subtitle: 'رابط للقراءة فقط، بلا حساب',
   intro: 'أنشئ رابطًا يفتحه المهندس ليرى ما تختاره من مشروعك، بلا تسجيل دخول ولا قدرة على التعديل. ينتهي الرابط في موعده، ويمكنك إلغاؤه في أي وقت.',
-  never: 'لا يظهر عبر الرابط أي مال (لا ميزانية ولا مصروفات ولا عقود ولا أسعار)، ولا اسمك ولا هاتفك ولا بيانات هويتك، ولا الصور والوثائق.',
+  never: 'لا يظهر عبر الرابط أي مصروف أو عقد أو سعر أو مورد، ولا اسمك ولا هاتفك ولا بيانات هويتك، ولا الصور والوثائق. والملخص المالي (المجاميع فقط) لا يظهر إلا إن اخترته.',
   careNotes: 'ما تكتبه في الملاحظات وأسماء المسؤولين داخل الأقسام المشاركة سيراه المهندس.',
   form: {
     title: 'رابط جديد',
@@ -24,7 +25,13 @@ export const shareTextAr = {
       checklists: { title: 'قوائم الفحص', note: 'نتائج بنود الفحص، بلا الصور' },
       issues: { title: 'العيوب', note: 'قائمة العيوب وحالتها' },
       concrete: { title: 'سجل الخرسانة', note: 'الصبات وتواريخ المعالجة وفك الشدات' },
+      materials: { title: 'المواد والكميات', note: 'المطلوب والمشترى وآخر جرد، بلا أسعار ولا موردين' },
+      money: { title: 'الملخص المالي', note: 'الميزانية المعتمدة والمصروف حتى الآن والمصروف في الفترة؛ المجاميع فقط' },
     },
+    moneyConfirm: 'أفهم أن من يفتح الرابط سيرى ميزانيتي ومجموع ما صرفته',
+    period: 'الفترة',
+    periodAll: 'كامل المشروع',
+    periodHint: 'تحدد ما حدث في الشهر (الفحوص والعيوب والصبات والمصروف فيه)؛ الحالة الحالية تظهر دائمًا.',
     days: 'مدة الرابط',
     daysOption: { 7: '7 أيام', 14: '14 يومًا', 30: '30 يومًا' } as Record<number, string>,
     submit: 'إنشاء الرابط',
@@ -46,6 +53,7 @@ export const shareTextAr = {
     status: { active: 'فعّال', expired: 'منتهٍ', revoked: 'ملغى' },
     daysLeft: (n: number) => (n === 1 ? 'باقٍ يوم واحد' : n === 2 ? 'باقٍ يومان' : n <= 10 ? `باقٍ ${n} أيام` : `باقٍ ${n} يومًا`),
     sections: (names: string) => `يعرض: ${names}`,
+    period: (month: string) => `الفترة: ${month}`,
     revoke: 'إلغاء',
     revokeConfirm: (name: string) => `إلغاء رابط «${name}»؟ يتوقف فورًا ولا يمكن إعادة تفعيله.`,
     revokeLabel: (name: string) => `إلغاء الرابط: ${name}`,
@@ -53,10 +61,17 @@ export const shareTextAr = {
   },
 } as const;
 
-export const shareErrorsAr: Record<ShareField, Record<'too_long' | 'required' | 'unknown_choice', string>> = {
-  label: { too_long: 'الاسم طويل جدًا.', required: 'هذا الحقل مطلوب.', unknown_choice: 'اختر من القائمة.' },
-  scope: { too_long: 'اختر من القائمة.', required: 'اختر قسمًا واحدًا على الأقل.', unknown_choice: 'اختر من القائمة.' },
-  days: { too_long: 'اختر من القائمة.', required: 'اختر مدة.', unknown_choice: 'اختر مدة من القائمة.' },
+const choose = 'اختر من القائمة.';
+export const shareErrorsAr: Record<ShareField, Record<ShareErrorCode, string>> = {
+  label: { too_long: 'الاسم طويل جدًا.', required: 'هذا الحقل مطلوب.', unknown_choice: choose, money_unconfirmed: choose },
+  scope: {
+    too_long: choose,
+    required: 'اختر قسمًا واحدًا على الأقل.',
+    unknown_choice: choose,
+    money_unconfirmed: 'لمشاركة الملخص المالي أكّد أنك تفهم أن المستلم سيرى ميزانيتك ومجموع ما صرفته.',
+  },
+  days: { too_long: choose, required: 'اختر مدة.', unknown_choice: 'اختر مدة من القائمة.', money_unconfirmed: choose },
+  period: { too_long: choose, required: choose, unknown_choice: 'اختر شهرًا من القائمة.', money_unconfirmed: choose },
 };
 
 export const shareFailedAr: Record<ShareFailure | 'no_project', string> = {
@@ -73,6 +88,19 @@ export const sharedTextAr = {
   badge: 'للقراءة فقط',
   engineerNote: 'يوثّق النظام ما سجّله المالك ولا يحل محل المهندس المسؤول.',
   validUntil: (date: string) => `هذا الرابط صالح حتى ${date}`,
+  period: (from: string, to: string) => `الفترة: ${from} إلى ${to}. الحالة الحالية تظهر كاملة، والنشاط (الفحوص والعيوب والصبات والمصروف) لهذه الفترة فقط.`,
+  money: 'الملخص المالي',
+  moneyNote: 'مجاميع فقط، كما سجّلها المالك؛ بلا تفاصيل المصروفات.',
+  budget: 'الميزانية المعتمدة',
+  spent: 'المصروف حتى الآن',
+  spentShare: (pct: string) => `${pct}% من الميزانية`,
+  spentInPeriod: 'المصروف في الفترة',
+  lyd: 'د.ل',
+  materials: 'المواد والكميات',
+  materialsNote: 'كميات فقط، بلا أسعار ولا موردين.',
+  materialLine: (planned: string, bought: string, unit: string) => `المطلوب ${planned} ${unit} · المشترى ${bought} ${unit}`,
+  materialCounted: (remaining: string, unit: string, date: string) => `آخر جرد: متبقٍ ${remaining} ${unit} (${date})`,
+  materialRemaining: (q: string, unit: string) => `متبقٍ للتوريد ${q} ${unit}`,
   photosNote: 'الصور والوثائق لا تُعرض في هذا الرابط. اطلبها من المالك إن احتجتها.',
   invalid: {
     title: 'هذا الرابط غير صالح',

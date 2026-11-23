@@ -4,7 +4,7 @@
 import Link from 'next/link';
 import type { ShareLinkRow } from '../application/share-links';
 import { daysLeft } from '../domain/share-link';
-import { longDateAr } from './share-dates';
+import { longDateAr, monthAr } from './share-dates';
 import type { ShareFormState } from './share-form-state';
 import { shareTextAr } from './share-messages.ar';
 import { ShareLinkForm } from './ShareLinkForm';
@@ -17,6 +17,8 @@ interface Props {
   links: ShareLinkRow[];
   /** `now`, so the days left are those of the moment the page is made. */
   now: Date;
+  /** Today in Libya, "YYYY-MM-DD" (the months offered for the period). */
+  today: string;
   backHref: string;
   createAction: (prev: ShareFormState, form: FormData) => Promise<ShareFormState>;
   /** Bound by the page to one link (a Server Action). */
@@ -24,7 +26,7 @@ interface Props {
   notice?: 'revoked' | null;
 }
 
-export function ShareLinks({ links, now, backHref, createAction, revokeActionFor, notice = null }: Props) {
+export function ShareLinks({ links, now, today, backHref, createAction, revokeActionFor, notice = null }: Props) {
   return (
     <main className={styles.screen}>
       <header className={styles.header}>
@@ -49,7 +51,7 @@ export function ShareLinks({ links, now, backHref, createAction, revokeActionFor
           <p>{t.careNotes}</p>
         </div>
 
-        <ShareLinkForm action={createAction} />
+        <ShareLinkForm action={createAction} today={today} />
 
         <section className={styles.section}>
           <h2 className={styles.sectionTitle}>{t.list.title}</h2>
@@ -70,6 +72,7 @@ export function ShareLinks({ links, now, backHref, createAction, revokeActionFor
                         <span className={styles.badge}>{t.list.status[l.status]}</span>
                       </strong>
                       <small>{t.list.sections(l.scope.map((s) => t.form.scopes[s].title).join('، '))}</small>
+                      {l.period && <small>{t.list.period(monthAr(l.period.from.slice(0, 7)))}</small>}
                       <small>
                         {l.status === 'active' ? `${t.list.daysLeft(daysLeft(l.expiresAt, now))} · ` : ''}
                         {t.created.until(longDateAr(l.expiresAt))}

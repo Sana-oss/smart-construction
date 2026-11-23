@@ -28,8 +28,18 @@ describe('createShareLink', () => {
   it('stores only the hash and the expiry, and hands the token back once', async () => {
     const { store, added } = fakeStore();
     const r = await createShareLink(store, maker, { projectId: PROJECT.toUpperCase(), userId: USER, label: ' المهندس  أحمد ', scope: ['issues', 'phases'], days: '14' }, NOW);
-    expect(r).toEqual({ ok: true, token: TOKEN, expiresAt: '2026-12-05T10:00:00.000Z', label: 'المهندس أحمد', scope: ['phases', 'issues'] });
-    expect(added).toEqual([{ projectId: PROJECT, createdBy: USER, tokenHash: HASH, expiresAt: '2026-12-05T10:00:00.000Z', label: 'المهندس أحمد', scope: ['phases', 'issues'] }]);
+    expect(r).toEqual({ ok: true, token: TOKEN, expiresAt: '2026-12-05T10:00:00.000Z', label: 'المهندس أحمد', scope: ['phases', 'issues'], period: null });
+    expect(added).toEqual([{ projectId: PROJECT, createdBy: USER, tokenHash: HASH, expiresAt: '2026-12-05T10:00:00.000Z', label: 'المهندس أحمد', scope: ['phases', 'issues'], period: null }]);
+  });
+
+  it('S05 (0040): stores the month chosen as the period; a month after today in Libya is refused', async () => {
+    const { store, added } = fakeStore();
+    const maker = { make: () => ({ token: TOKEN, hash: HASH }) };
+    const r = await createShareLink(store, maker, { projectId: PROJECT, userId: USER, scope: ['issues'], period: '2026-11' }, NOW);
+    expect(r).toMatchObject({ ok: true, period: { from: '2026-11-01', to: '2026-11-30' } });
+    expect(added[0]).toMatchObject({ period: { from: '2026-11-01', to: '2026-11-30' } });
+    const late = await createShareLink(store, maker, { projectId: PROJECT, userId: USER, scope: ['issues'], period: '2027-01' }, NOW);
+    expect(late).toEqual({ ok: false, kind: 'invalid', errors: [{ field: 'period', code: 'unknown_choice' }] });
     expect(JSON.stringify(added)).not.toContain(TOKEN); // the token itself is never given to the store
   });
 
@@ -55,7 +65,7 @@ describe('createShareLink', () => {
 
 describe('listShareLinks', () => {
   const link = (over: Partial<ShareLinkRecord>): ShareLinkRecord => ({
-    id: ID, label: null, scope: ['phases'], expiresAt: '2026-11-28T10:00:00.000Z', revoked: false, revokedAt: null, createdAt: '2026-11-21T09:00:00Z', ...over,
+    id: ID, label: null, scope: ['phases'], expiresAt: '2026-11-28T10:00:00.000Z', revoked: false, revokedAt: null, createdAt: '2026-11-21T09:00:00Z', period: null, ...over,
   });
 
   it('gives each link its status at that moment', async () => {

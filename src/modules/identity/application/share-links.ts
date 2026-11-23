@@ -1,10 +1,11 @@
-import { isUuid } from '@/shared-kernel';
+import { isUuid, todayInTripoli } from '@/shared-kernel';
 import {
   expiryFrom,
   shareStatus,
   validateShareLink,
   type ShareError,
   type ShareLinkInput,
+  type SharePeriod,
   type ShareScope,
   type ShareStatus,
 } from '../domain/share-link';
@@ -24,6 +25,8 @@ export interface ShareLinkRecord {
   /** ISO timestamp; null while the link is not revoked. */
   revokedAt: string | null;
   createdAt: string;
+  /** S05 «الفترة» (0040): the month whose activity is shown; null = the whole project. */
+  period: SharePeriod | null;
 }
 
 export interface NewShareLinkRecord {
@@ -35,6 +38,7 @@ export interface NewShareLinkRecord {
   expiresAt: string;
   label: string | null;
   scope: ShareScope[];
+  period: SharePeriod | null;
 }
 
 export type ShareFailure = 'not_allowed' | 'not_found' | 'rejected' | 'unavailable';
@@ -56,7 +60,7 @@ export interface ShareTokenMaker {
 
 export type CreateShareResult =
   /** `token` is shown ONCE: it cannot be read back (only its hash is stored). */
-  | { ok: true; token: string; expiresAt: string; label: string | null; scope: ShareScope[] }
+  | { ok: true; token: string; expiresAt: string; label: string | null; scope: ShareScope[]; period: SharePeriod | null }
   | { ok: false; kind: 'invalid'; errors: ShareError[] }
   | { ok: false; kind: 'failed'; reason: ShareFailure };
 
@@ -67,9 +71,9 @@ export async function createShareLink(
   now: Date,
 ): Promise<CreateShareResult> {
   if (!isUuid(command.projectId) || !isUuid(command.userId)) return { ok: false, kind: 'failed', reason: 'not_allowed' };
-  const valid = validateShareLink(command);
+  const valid = validateShareLink(command, todayInTripoli(now));
   if (!valid.ok) return { ok: false, kind: 'invalid', errors: valid.errors };
-  const { label, scope, days } = valid.value;
+  const { label, scope, days, period } = valid.value;
 
   const { token, hash } = maker.make();
   const expiresAt = expiryFrom(now.getTime(), days);
@@ -80,8 +84,9 @@ export async function createShareLink(
     expiresAt,
     label,
     scope,
+    period,
   });
-  return outcome.status === 'done' ? { ok: true, token, expiresAt, label, scope } : { ok: false, kind: 'failed', reason: outcome.reason };
+  return outcome.status === 'done' ? { ok: true, token, expiresAt, label, scope, period } : { ok: false, kind: 'failed', reason: outcome.reason };
 }
 
 export interface ShareLinkRow extends ShareLinkRecord {

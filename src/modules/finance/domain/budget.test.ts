@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { budgetSummary, totalSpent } from './budget';
+import { budgetSummary, totalSpent, spentShareOfBudget } from './budget';
 
 describe('budgetSummary', () => {
   it('computes remaining and contingency', () => {
@@ -22,5 +22,15 @@ describe('totalSpent', () => {
   });
   it('is the recorded expenses alone when nothing was spent before', () => {
     expect(totalSpent('0', '2500').toFixed(3)).toBe('2500.000');
+  });
+});
+
+describe('spentShareOfBudget (S06)', () => {
+  it('whole percent rounded down, above 100 when the budget is passed, null for no budget', () => {
+    expect(spentShareOfBudget('450000', '171000')).toBe(38);
+    expect(spentShareOfBudget('450000', '0')).toBe(0);
+    expect(spentShareOfBudget('100', '99.999')).toBe(99);
+    expect(spentShareOfBudget('100', '150')).toBe(150);
+    expect(spentShareOfBudget('0', '10')).toBeNull();
   });
 });
