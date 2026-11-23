@@ -44,6 +44,7 @@ async function putOnPhone(page: Page, entry: Record<string, unknown>) {
 
 test.describe.serial('quick expense with no signal (3.20)', () => {
   test('the page opens with no signal, the expense waits on the phone, sign-out warns, and it is sent once when the signal returns', async ({ page, context }) => {
+    test.setTimeout(300_000); // one long journey: sign-up, offline, back online, two more sends
     await signUpThroughUi(page, owner);
     await createFirstProjectThroughUi(page, projectName);
     await page.goto('/expenses/new');
