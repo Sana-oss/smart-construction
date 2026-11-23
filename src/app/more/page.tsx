@@ -2,11 +2,12 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { DOCUMENTS_PATH, PHOTOS_PATH } from '@/modules/documents';
 import { DECISION_PATH } from '@/modules/decisions';
-import { BUDGET_PATH, CASHFLOW_PATH, RATES_PATH } from '@/modules/finance';
+import { BUDGET_PATH, CASHFLOW_PATH, RATES_PATH, SYNC_PATH } from '@/modules/finance';
 import { PRICES_PATH } from '@/modules/materials';
 import { getSignedInUserId, MEMBERS_PATH, SETTINGS_PATH, SHARE_PATH, SIGN_IN_PATH, SignOutButton } from '@/modules/identity';
 import { WEEKLY_REPORT_PATH } from '@/modules/notifications';
 import { getMyProject, PROJECTS_PATH, SETUP_DETAILS_PATH } from '@/modules/projects';
+import { isFeatureEnabled } from '@/platform/feature-flags';
 import { BottomNav } from '../_shell/BottomNav';
 import { morePageTextAr as t } from '../messages.ar';
 import styles from './more.module.css';
@@ -20,6 +21,8 @@ export default async function MorePage() {
   const project = await getMyProject();
   if (!project) redirect(SETUP_DETAILS_PATH);
   const { access } = project;
+  // 3.20: quick expenses kept on this phone with no signal (those who record expenses; feature flag 'offline').
+  const showSync = access.canWriteMoney && (await isFeatureEnabled('offline'));
 
   const row = (href: string, title: string, note: string) => (
     <Link href={href} className={`${styles.row} ${styles.link}`}>
@@ -49,6 +52,7 @@ export default async function MorePage() {
             {row(PHOTOS_PATH, t.photos, t.photosNote)}
             {access.isOwner && row(SHARE_PATH, t.share, t.shareNote)}
             {access.isOwner && row(WEEKLY_REPORT_PATH, t.weeklyReport, t.weeklyReportNote)}
+            {showSync && row(SYNC_PATH, t.sync, t.syncNote)}
             {row(SETTINGS_PATH, t.settings, t.settingsNote)}
           </div>
           <div className={styles.account}>

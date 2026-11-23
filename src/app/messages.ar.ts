@@ -53,6 +53,8 @@ export const morePageTextAr = {
   weeklyReportNote: 'رسالة بالبريد كل أسبوع عن مشروعك',
   settings: 'الإعدادات',
   settingsNote: 'اللغة والعملة والمظهر والحساب',
+  sync: 'حالة المزامنة',
+  syncNote: 'المصروفات المحفوظة على هذا الجهاز بلا اتصال',
   documents: 'وثائق المشروع',
   documentsNote: 'المخططات والعقود والفواتير والتصاريح',
   account: 'الحساب',

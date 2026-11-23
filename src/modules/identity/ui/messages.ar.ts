@@ -76,6 +76,9 @@ export const sessionTextAr = {
   signedInAs: 'أنت مسجّل الدخول.',
   signOut: 'تسجيل الخروج',
   signingOut: 'جارٍ تسجيل الخروج…',
+  /** 3.20: expenses still waiting on this phone (they stay for this user and are sent at the next sign-in). */
+  signOutWaiting: (n: number) =>
+    `${n === 1 ? 'مصروف واحد محفوظ' : `${n} مصروفات محفوظة`} على هذا الجهاز ولم يُرسل بعد. يبقى لك ويُرسل حين تسجّل الدخول من جديد ويعود الاتصال. تسجيل الخروج الآن؟`,
   signIn: 'تسجيل الدخول',
   signedOut: 'لم تسجّل الدخول بعد.',
 } as const;

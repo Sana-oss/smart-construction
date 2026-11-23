@@ -89,6 +89,10 @@ read-only share link); hard-blocking phase closure or work start; WhatsApp, supp
   `phase_closing_checks` (+ audit) in the same transaction; written only by `update_phase_schedule` (9th param `p_handover_gaps`: null = flag
   off, [] = complete). Weekly mail: phases finished this week without full handover, materials consumed over by latest count.
   `phase.closing_requested` is not emitted: the app composes quality + materials, as for readiness and defects.
+- **3.20 offline, slice 1 (23 Nov):** quick expense only, text only (receipts need a connection). A hand-written `public/sw.js` (no library,
+  network first, keeps `/expenses/new`, `/sync` and the app files) so the page opens with no signal; waiting expenses in IndexedDB, each tied
+  to its user and project, sent only under that user's session, oldest first, with the client_op_id they were typed with. A refused one stays
+  with its reason until the owner deletes it. Sign-out warns when some wait and clears the cached pages. Flag `offline` off removes the worker.
 
 ## Technical patterns established
 - DB per feature: BEFORE guard trigger (same project, never moves, no future dates, server-stamped timestamps) + AFTER
@@ -113,6 +117,8 @@ read-only share link); hard-blocking phase closure or work start; WhatsApp, supp
 - **A view read by a non-app role** (n8n's `reporting_reader`) must not use security-invoker views inside it (they run with the reader's rights)
   and the reader needs EXECUTE on every function the view calls; give it a schema of its own (`reporting`), never USAGE on `private`.
 - Client forms that upload or pre-check do it in `onSubmit` (not the form action) so a refusal keeps the owner's answers.
+- **Pages served from the phone (3.20)** do not start under `next dev` (its runtime waits for the live-reload socket): try offline behaviour
+  only against a production build (`next build && next start`, `E2E_BASE_URL`).
 
 ## Rejected / failed approaches
 - SECURITY DEFINER RPCs for checklists (violates the 0004/0006 rule) → triggers + flags instead.
