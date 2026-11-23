@@ -1,4 +1,5 @@
 import { afterSend, type QueuedExpense, type QueuedExpenseValues, type RefusalReason, type SendOutcome } from '../domain/offline-expense';
+import type { FileStore } from '@/platform/supabase/storage';
 import { createExpense } from './create-expense';
 import type { ExpenseGateway } from './expense-gateway';
 
@@ -15,6 +16,8 @@ export interface QueuedExpensePayload {
   userId: string;
   projectId: string;
   values: QueuedExpenseValues;
+  /** Slice 2: the receipt photo, uploaded by the phone just before this call ("<project id>/receipts/<id>.jpg"), or null. */
+  receiptPath?: string | null;
 }
 
 const REFUSALS: RefusalReason[] = ['not_allowed', 'unknown_reference', 'rejected'];
@@ -28,6 +31,7 @@ export async function sendQueuedExpense(
   signedInUserId: string | null,
   payload: QueuedExpensePayload,
   now: Date = new Date(),
+  store?: FileStore,
 ): Promise<SendOutcome> {
   if (!signedInUserId || signedInUserId.toLowerCase() !== String(payload.userId).toLowerCase()) return { kind: 'unreachable' };
   const v = payload.values ?? ({} as QueuedExpenseValues);
@@ -45,12 +49,15 @@ export async function sendQueuedExpense(
       rate: v.rate,
       projectId: String(payload.projectId),
       clientOpId: String(payload.clientOpId),
-      receiptPath: null,
+      receiptPath: payload.receiptPath ?? null,
     },
     now,
+    store,
   );
   if (result.ok) return { kind: 'stored' };
   if (result.kind === 'invalid') return { kind: 'refused', reason: 'invalid' };
-  if (result.reason === 'unavailable') return { kind: 'unreachable' };
+  // The photo did not arrive whole (weak signal): createExpense has removed it; the phone uploads it again next time, with the
+  // expense (owner's decision of 23 Nov 2026: the two always go together).
+  if (result.reason === 'unavailable' || result.reason === 'receipt_missing') return { kind: 'unreachable' };
   return { kind: 'refused', reason: (REFUSALS as string[]).includes(result.reason) ? (result.reason as RefusalReason) : 'rejected' };
 }

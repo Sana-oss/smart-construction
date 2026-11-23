@@ -89,7 +89,8 @@ read-only share link); hard-blocking phase closure or work start; WhatsApp, supp
   `phase_closing_checks` (+ audit) in the same transaction; written only by `update_phase_schedule` (9th param `p_handover_gaps`: null = flag
   off, [] = complete). Weekly mail: phases finished this week without full handover, materials consumed over by latest count.
   `phase.closing_requested` is not emitted: the app composes quality + materials, as for readiness and defects.
-- **3.20 offline, slice 1 (23 Nov):** quick expense only, text only (receipts need a connection). A hand-written `public/sw.js` (no library,
+- **3.20 offline, slice 1 (23 Nov):** quick expense only (slice 2, same day: its receipt photo too, kept in IndexedDB `receipts`, uploaded
+  just before the expense to the expense's own project; the two always go together; no room for the photo → kept without it, said plainly). A hand-written `public/sw.js` (no library,
   network first, keeps `/expenses/new`, `/sync` and the app files) so the page opens with no signal; waiting expenses in IndexedDB, each tied
   to its user and project, sent only under that user's session, oldest first, with the client_op_id they were typed with. A refused one stays
   with its reason until the owner deletes it. Sign-out warns when some wait and clears the cached pages. Flag `offline` off removes the worker.

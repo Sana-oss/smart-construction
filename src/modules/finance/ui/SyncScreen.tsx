@@ -85,7 +85,7 @@ export function SyncScreen({ userId, homeHref }: { userId: string; homeHref: str
                   <strong>{e.values.title}</strong>
                   <small>
                     <bdi dir="ltr">{e.values.currency ? e.values.originalAmount : e.values.amount}</bdi> {e.values.currency || expenseTextAr.lyd} ·{' '}
-                    {e.status === 'refused' && e.reason ? `${t.reason[e.reason]} ${t.reenter}` : [t.savedOnDevice, t.attempts(e.attempts)].filter(Boolean).join(' · ')}
+                    {e.status === 'refused' && e.reason ? `${t.reason[e.reason]} ${t.reenter}` : [t.savedOnDevice, e.hasReceipt ? t.withReceipt : null, t.attempts(e.attempts)].filter(Boolean).join(' · ')}
                   </small>
                 </span>
                 <span className={styles.rowValue}>

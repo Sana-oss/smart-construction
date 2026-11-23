@@ -5,7 +5,8 @@ import { validateNewExpense, type ExpenseError, type NewExpenseInput } from './e
 // 2026, change register). Pure: no React, no browser storage, no database.
 //
 // An expense typed with no connection waits on the phone, then is sent when the signal returns. Decisions:
-//   * text only (the six fields and the foreign currency); a receipt photo needs a connection (a later slice);
+//   * the six fields and the foreign currency, and (slice 2, 23 Nov) the receipt photo: kept on the phone with the expense and
+//     uploaded just before it is sent; the two always go together (an expense is never sent without the photo it was saved with);
 //   * each waiting expense belongs to the user and the project it was typed for, and is sent only while that user is signed in;
 //   * an expense the server refuses stays, marked refused with the reason, until the owner deletes it (nothing is lost silently);
 //   * it keeps its client_op_id from the moment it was typed, so sending it again never stores it twice (NFR-REL-01).
@@ -29,6 +30,8 @@ export interface QueuedExpense {
   reason: RefusalReason | null;
   /** How many times sending failed for lack of a connection (shown as information only). */
   attempts: number;
+  /** Slice 2: a receipt photo is kept on the phone with it (stored apart, under the same client_op_id). */
+  hasReceipt: boolean;
 }
 
 const FIELDS: (keyof QueuedExpenseValues)[] = ['title', 'amount', 'expenseType', 'phaseId', 'payee', 'paidOn', 'currency', 'originalAmount', 'rate'];
@@ -38,7 +41,7 @@ const FIELDS: (keyof QueuedExpenseValues)[] = ['title', 'amount', 'expenseType',
  * becomes the day it was typed, in Libya: sent tomorrow, it is still today's expense.
  */
 export function queueExpense(
-  input: { values: Partial<Record<keyof QueuedExpenseValues, string | null>>; clientOpId: string; userId: string; projectId: string },
+  input: { values: Partial<Record<keyof QueuedExpenseValues, string | null>>; clientOpId: string; userId: string; projectId: string; hasReceipt?: boolean },
   now: Date,
 ): { ok: true; entry: QueuedExpense } | { ok: false; errors: ExpenseError[] } {
   const today = todayInTripoli(now);
@@ -58,6 +61,7 @@ export function queueExpense(
       status: 'waiting',
       reason: null,
       attempts: 0,
+      hasReceipt: input.hasReceipt === true,
     },
   };
 }
