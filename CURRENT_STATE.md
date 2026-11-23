@@ -4,7 +4,7 @@
 members and roles, the member's experience). The weekly report by email through n8n (3.21) is built on branch `feat/weekly-report`: the
 database view and log function, the owner's settings screen, the n8n workflow and its setup guide (`n8n/`). It waits for its pull request. The workflow
 is live in the team's n8n Cloud («Rakeeza weekly report (3.21)», active since 22 Nov): a real mail reached the owner from the staging project «test»,
-which stays switched on (Sundays). Still to check: the first scheduled run comes at 09:00 Libya time.
+which stays switched on (Sundays). Scheduled runs checked on 23 Nov: 09:00, 13:00 and 17:00 Libya time, all successful.
 
 **Git:** `main` @ `6fcd958` (PR #53). Branch `feat/weekly-report` (pushed as `claude/beautiful-sagan-v9nftx`). The university repository
 `Arefak-Uni/P12` is a mirror of `main`, updated once a week from the owner's computer (this session cannot reach it). Untracked by rule:
@@ -19,10 +19,10 @@ of 106 (`defects.spec.ts` updated: finishing its phase now also confirms the han
 **Built, by feature:** core (wizard, phases/tasks, expenses + receipts, documents, photos, dashboard), 3.7, 3.18, 3.16, 3.11 (share link), several projects per owner («مشاريعي», archive), project members + roles + money hidden, the member's experience in the app and leaving a project (D11 complete, last slice on branch `feat/member-experience`)
 (financial part + contracts and payments: S17.1–S17.3), 3.3 (calculators + quantity table/purchases), 3.12 (+ photos), 3.15,
 3.14, 3.17, 3.13, FR-FIN-05 expenses report (`/expenses/report`, no migration) with a period between two dates, print and CSV
-(`/expenses/report/export`). **3.23 (22 Nov, flag `handover`):** slice 1 the stock count «جرد المتبقي» (S25, 0038, PR #57 merged); slice 2 the handover list, the D2 warning when a phase is finished without handover or count, and two weekly-mail lines (0039, branch `feat/handover-2`; live n8n workflow updated and re-published).
+(`/expenses/report/export`). **3.23 (22 Nov, flag `handover`):** slice 1 the stock count «جرد المتبقي» (S25, 0038, PR #57 merged); slice 2 the handover list, the D2 warning when a phase is finished without handover or count, and two weekly-mail lines (0039, PR #58 merged; live n8n workflow updated and re-published). **3.20 slice 1 (23 Nov, branch `feat/offline`, no migration):** quick expense with no signal, «حالة المزامنة» (S33.1), service worker `public/sw.js`, flag `offline`.
 
 **Not built:** 3.22 trade packs (waits for engineer D7/D8); the outbox worker (3.21's report does not need it); Telegram; 3.6 assistant/knowledge base;
-3.20 offline; 3.23 extras (payment link, material receiving: excluded by the owner); the terms and privacy pages (owner's decision: not now).
+3.20 beyond slice 1 (receipts and other forms offline); 3.23 extras (payment link, material receiving: excluded by the owner); the terms and privacy pages (owner's decision: not now).
 
 **Waiting on people:** the engineer has not answered the confirmation file → templates for pre-pour (D4), readiness, stop
 plan, and the rebar coefficient (162) stay `unreviewed`; «فحص التسليح» requires a photo by the owner's decision.

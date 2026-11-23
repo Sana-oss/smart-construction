@@ -20,6 +20,16 @@ const OFFLINE_PAGES = [EXPENSE_NEW_PATH, SYNC_PATH];
 async function warmPages() {
   const cache = await caches.open(OFFLINE_PAGES_CACHE);
   const assets = await caches.open(OFFLINE_ASSETS_CACHE);
+  // Every app file this page actually loaded (some are loaded by scripts, not listed in the page): on an offline page they are
+  // what it needs to work with no signal.
+  if (OFFLINE_PAGES.includes(location.pathname)) {
+    const loaded = performance
+      .getEntriesByType('resource')
+      .map((e) => new URL(e.name))
+      .filter((u) => u.origin === location.origin && u.pathname.startsWith('/_next/static/'))
+      .map((u) => u.pathname + u.search);
+    await Promise.all(loaded.map((f) => assets.add(f).catch(() => undefined)));
+  }
   for (const path of OFFLINE_PAGES) {
     const res = await fetch(path, { credentials: 'same-origin' });
     if (!res.ok || res.redirected) continue; // signed out, or no project: nothing to keep

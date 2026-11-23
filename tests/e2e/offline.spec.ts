@@ -4,6 +4,8 @@ import { createFirstProjectThroughUi, newTestAccount, signedInClient, signUpThro
 // Quick expense with no signal (3.20, slice 1; FR-FIN-02, NFR-REL-01; design S33.1; owner's decisions of 23 Nov 2026). Runs against
 // the staging project at phone size, with the feature flag 'offline' on there. No migration. The browser is switched offline with
 // Playwright (context.setOffline): the page opens from the phone, the expense waits on it, and it is sent once when the signal returns.
+// Needs a PRODUCTION build (E2E_BASE_URL, e.g. `next build && next start`, or the Vercel site): under `next dev` a page served from
+// the phone never starts, because the development runtime waits for its live-reload connection. Skipped with the dev server.
 
 const owner = newTestAccount();
 const projectName = `مشروع بلا اتصال ${owner.localPhone.slice(-4)}`;
@@ -11,7 +13,7 @@ const title = `حديد بلا اتصال ${owner.localPhone.slice(-4)}`;
 
 /** Waits until the service worker controls the page and the quick-expense and sync pages are kept on the phone. */
 async function waitUntilKeptOnPhone(page: Page) {
-  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
   await expect
     .poll(
       () =>
@@ -43,6 +45,7 @@ async function putOnPhone(page: Page, entry: Record<string, unknown>) {
 }
 
 test.describe.serial('quick expense with no signal (3.20)', () => {
+  test.skip(!process.env.E2E_BASE_URL, 'needs a production build (E2E_BASE_URL): the dev server cannot run a page with no signal');
   test('the page opens with no signal, the expense waits on the phone, sign-out warns, and it is sent once when the signal returns', async ({ page, context }) => {
     test.setTimeout(300_000); // one long journey: sign-up, offline, back online, two more sends
     await signUpThroughUi(page, owner);
@@ -100,18 +103,17 @@ test.describe.serial('quick expense with no signal (3.20)', () => {
     const base = { userId: me.user!.id, projectId, savedAt: new Date().toISOString(), status: 'waiting', reason: null, attempts: 0 };
     const values = { title, amount: '1250.5', expenseType: 'materials', phaseId: '', payee: '', paidOn: tripoliDate(0), currency: '', originalAmount: '', rate: '' };
     await putOnPhone(page, { ...base, clientOpId: data![0].client_op_id, values });
-    await page.getByRole('button', { name: 'إرسال الآن' }).click();
+    await page.reload(); // opening the app sends what waits
     await expect(page.getByText('لا مصروفات محفوظة على هذا الجهاز')).toBeVisible({ timeout: 30_000 });
     expect((await db.from('expenses').select('id').eq('title', title)).data).toHaveLength(1);
 
     // Refused by the server (a phase that is not this project's): kept, marked refused with the reason, then deleted by the owner.
     await putOnPhone(page, { ...base, clientOpId: crypto.randomUUID(), values: { ...values, title: 'مصروف مرحلة غريبة', phaseId: crypto.randomUUID() } });
     await page.reload();
-    await page.getByRole('button', { name: 'إرسال الآن' }).click();
     const refused = page.getByRole('listitem').filter({ hasText: 'مصروف مرحلة غريبة' });
     await expect(refused).toContainText('مرفوض', { timeout: 30_000 });
     await expect(refused).toContainText('المرحلة المختارة لم تعد في هذا المشروع.');
-    await expect(page.getByRole('listitem').filter({ hasText: 'تعارضات البيانات' })).toContainText('مصروف واحد رفضه الخادم');
+    await expect(page.getByText('مصروف واحد رفضه الخادم')).toBeVisible(); // the «تعارضات البيانات» row
     page.once('dialog', (d) => void d.accept());
     await refused.getByRole('button', { name: 'حذف مصروف مرحلة غريبة' }).click();
     await expect(page.getByText('لا مصروفات محفوظة على هذا الجهاز')).toBeVisible();
