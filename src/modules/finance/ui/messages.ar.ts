@@ -735,3 +735,47 @@ export const settleTextAr = {
     actionLabel: (action: string, title: string) => `${action}: ${title}`,
   },
 } as const;
+
+// Quick expense with no signal and «حالة المزامنة» (3.20; design S33.1; owner's decisions of 23 Nov 2026).
+export const offlineTextAr = {
+  /** On the quick-expense form. */
+  receiptNeedsConnection: 'صورة الفاتورة تحتاج اتصالًا. احذف الصورة واحفظ المصروف على الجهاز، أو انتظر عودة الاتصال.',
+  waitingHint: (n: number) => (n === 1 ? 'مصروف واحد محفوظ على الجهاز بانتظار الاتصال.' : `${n} مصروفات محفوظة على الجهاز بانتظار الاتصال.`),
+  queued: {
+    title: 'حُفظ على الجهاز',
+    note: 'لا يوجد اتصال الآن. سيُرسل المصروف تلقائيًا عند عودة الاتصال، ولن يُسجَّل مرتين.',
+    another: 'إضافة مصروف آخر',
+    status: 'حالة المزامنة',
+  },
+  /** S33.1 */
+  pageTitle: 'حالة المزامنة',
+  title: 'حالة المزامنة',
+  subtitle: 'المصروفات المحفوظة على هذا الجهاز',
+  offline: 'بانتظار الاتصال',
+  online: 'متصل',
+  changes: (n: number) => (n === 0 ? 'لا تغييرات معلقة' : n === 1 ? 'تغيير واحد' : n === 2 ? 'تغييران' : `${n} تغييرات`),
+  lastSync: (when: string | null) => (when ? `آخر مزامنة ناجحة: ${when}` : 'لم تتم مزامنة على هذا الجهاز بعد'),
+  waiting: 'معلق',
+  savedOnDevice: 'محفوظ على الجهاز',
+  refused: 'مرفوض',
+  refusedCount: 'تعارضات البيانات',
+  noRefused: 'لا توجد تعارضات مسجلة',
+  refusedNote: (n: number) => (n === 1 ? 'مصروف واحد رفضه الخادم' : `${n} مصروفات رفضها الخادم`),
+  reason: {
+    invalid: 'البيانات لم تعد صحيحة (مثل التاريخ أو المبلغ).',
+    not_allowed: 'لم تعد تملك صلاحية تسجيل مصروف في هذا المشروع.',
+    unknown_reference: 'المرحلة المختارة لم تعد في هذا المشروع.',
+    rejected: 'رفض الخادم المصروف.',
+  },
+  reenter: 'احذفه وأعد إدخاله إن لزم.',
+  empty: 'لا مصروفات محفوظة على هذا الجهاز',
+  emptyNote: 'حين ينقطع الاتصال يُحفظ المصروف السريع هنا، ويُرسل تلقائيًا عند عودته.',
+  sendNow: 'إرسال الآن',
+  sending: 'جارٍ الإرسال…',
+  delete: 'حذف',
+  deleteLabel: (title: string) => `حذف ${title}`,
+  deleteConfirm: (title: string) => `حذف «${title}» من هذا الجهاز؟ لن يُرسل.`,
+  back: 'العودة للوحة المشروع',
+  context: 'تُرسل التغييرات تلقائيًا بعد عودة الاتصال، وتظهر نتيجة كل منها هنا.',
+  attempts: (n: number) => (n === 0 ? '' : `محاولات: ${n}`),
+} as const;

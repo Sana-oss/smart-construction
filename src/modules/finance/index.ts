@@ -100,3 +100,9 @@ export type { ContractsView } from './application/contracts';
 
 // Event handler: purchase.recorded -> one expense (FR-FIN-03). Called by the app right after a purchase is saved.
 export { recordPurchaseExpense } from './ui/purchase-expense';
+
+// Quick expense with no signal (3.20; design S33.1). Behind the feature flag 'offline' (the app checks it).
+export { OfflineSync } from './ui/OfflineSync';
+export { SyncScreen } from './ui/SyncScreen';
+export { offlineTextAr } from './ui/messages.ar';
+export { SYNC_PATH } from './ui/routes';

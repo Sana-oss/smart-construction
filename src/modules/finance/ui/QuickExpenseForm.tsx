@@ -8,21 +8,28 @@
 // three required answers stay first. It is compressed in the browser, uploaded with a one-time token
 // (prepareReceiptUploadAction), and checked by the server with the expense; with no photo, nothing changes.
 // The form posts to createExpenseAction (a Server Action); all rules are checked again on the server.
+// With no signal (3.20, while the feature flag 'offline' is on): the expense is checked with the same rules and kept on the phone
+// with its client_op_id, then sent by the sync when the signal returns (OfflineSync). A receipt photo needs a connection.
 
 import Link from 'next/link';
 import { startTransition, useActionState, useEffect, useState } from 'react';
+import { waitingOnDevice } from '@/platform/offline/device-store';
 import { checkPickedImage, formatAmount } from '@/shared-kernel';
 import { compressImage } from '@/platform/images/compress-image';
 import { createBrowserSupabase } from '@/platform/supabase/browser';
 import { PROJECT_FILES_BUCKET } from '@/platform/supabase/storage';
 import type { SavedExpense } from '../application/create-expense';
-import { validateNewExpense } from '../domain/expense';
+import { validateNewExpense, type ExpenseError } from '../domain/expense';
+import { queueExpense, type QueuedExpense } from '../domain/offline-expense';
+import { deviceExpenseQueue } from '../infra/device-expense-queue';
 import { createExpenseAction, prepareReceiptUploadAction, type ExpenseFormState } from './actions';
+import { EXPENSE_VALUE_FIELDS, type ExpenseValueField } from './expense-form-values';
+import { announceChange, OFFLINE_CHANGED_EVENT } from './offline-sync';
 import { ExpenseFields, type LatestRates } from './ExpenseFields';
 import { BackIcon } from './icons';
 import { ForeignNote } from './ForeignNote';
-import { expenseTextAr as t, expenseTypeAr } from './messages.ar';
-import { EXPENSES_PATH } from './routes';
+import { currencyTextAr, expenseErrorsAr, expenseFailedAr, expenseTextAr as t, expenseTypeAr, offlineTextAr, type ExpenseFieldErrors } from './messages.ar';
+import { EXPENSES_PATH, SYNC_PATH } from './routes';
 import styles from './expense.module.css';
 
 export interface ExpensePhaseOption {
@@ -40,9 +47,22 @@ interface Props {
   homeHref: string;
   /** The owner's latest reference rates (3.18), to start the rate field with. */
   rates: LatestRates;
+  /** 3.20: with the feature flag 'offline' on, who is typing and for which project (a waiting expense keeps both). */
+  offline?: { userId: string; projectId: string } | null;
 }
 
-const initialState: ExpenseFormState = {};
+/** The form's state: the server's answer, or (3.20) the expense kept on the phone. */
+type FormState = ExpenseFormState & { queued?: QueuedExpense };
+const initialState: FormState = {};
+
+/** The same Arabic messages as the server's (createExpenseAction), for an expense checked on the phone. */
+function fieldErrorsOf(errors: ExpenseError[]): ExpenseFieldErrors {
+  const out: ExpenseFieldErrors = {};
+  for (const e of errors) out[e.field] ??= e.field === 'rate' && e.code === 'invalid_number' ? currencyTextAr.rateInvalid : expenseErrorsAr[e.code];
+  return out;
+}
+const readValues = (form: FormData) =>
+  Object.fromEntries(EXPENSE_VALUE_FIELDS.map((k) => [k, String(form.get(k) ?? '')])) as Record<ExpenseValueField, string>;
 const FORM_ID = 'quick-expense-form';
 
 /** "2026-11-09" -> "9 نوفمبر 2026". Noon UTC keeps the day the same in every time zone. */
@@ -60,8 +80,40 @@ export function QuickExpenseForm(props: Props) {
   return <ExpenseRound key={round} {...props} onAnother={() => setRound((r) => r + 1)} />;
 }
 
-function ExpenseRound({ phases, today, homeHref, rates, onAnother }: Props & { onAnother: () => void }) {
-  const [state, formAction, pending] = useActionState(createExpenseAction, initialState);
+function ExpenseRound({ phases, today, homeHref, rates, offline = null, onAnother }: Props & { onAnother: () => void }) {
+  /** 3.20: keep the expense on the phone (checked with the same rules as the server). */
+  async function keepOnPhone(form: FormData): Promise<FormState> {
+    const values = readValues(form);
+    const r = queueExpense({ values, clientOpId: String(form.get('clientOpId') ?? ''), userId: offline!.userId, projectId: offline!.projectId }, new Date());
+    if (!r.ok) {
+      const fieldErrors = fieldErrorsOf(r.errors);
+      return { fieldErrors, formError: fieldErrors.clientOpId ? expenseFailedAr.rejected : undefined, values };
+    }
+    await deviceExpenseQueue.save(r.entry);
+    announceChange(offline!.userId, await deviceExpenseQueue.list());
+    return { queued: r.entry };
+  }
+  /** Online: the Server Action as before. No signal (or the request itself failed) with the flag on: kept on the phone. */
+  async function saveOrKeep(prev: FormState, form: FormData): Promise<FormState> {
+    if (offline && !navigator.onLine) return keepOnPhone(form);
+    try {
+      return await createExpenseAction(prev, form);
+    } catch {
+      if (offline) return keepOnPhone(form);
+      return { formError: expenseFailedAr.unavailable, values: readValues(form) };
+    }
+  }
+  const [state, formAction, pending] = useActionState(saveOrKeep, initialState);
+
+  // 3.20: how many expenses wait on this phone (shown as a hint above the form).
+  const [waiting, setWaiting] = useState(0);
+  useEffect(() => {
+    if (!offline) return;
+    const read = () => setWaiting(waitingOnDevice());
+    read();
+    window.addEventListener(OFFLINE_CHANGED_EVENT, read);
+    return () => window.removeEventListener(OFFLINE_CHANGED_EVENT, read);
+  }, [offline]);
 
   // client_op_id: made ONCE per expense, in the browser. Every retry of this form (double tap, weak connection)
   // sends the same id, so the server stores the expense once (NFR-REL-01). Made after the page loads, because
@@ -118,8 +170,13 @@ function ExpenseRound({ phases, today, homeHref, rates, onAnother }: Props & { o
       today,
     );
     if (receipt && checked.ok) {
+      // 3.20: a receipt photo needs a connection (text only on the phone, owner's decision of 23 Nov 2026).
+      if (offline && !navigator.onLine) {
+        setReceiptError(offlineTextAr.receiptNeedsConnection);
+        return;
+      }
       setReceiptStep('uploading');
-      const ticket = await prepareReceiptUploadAction();
+      const ticket = await prepareReceiptUploadAction().catch(() => ({ ok: false as const, message: offline ? offlineTextAr.receiptNeedsConnection : t.form.receiptUploadFailed }));
       if (!ticket.ok) {
         setReceiptStep('idle');
         setReceiptError(ticket.message);
@@ -141,6 +198,7 @@ function ExpenseRound({ phases, today, homeHref, rates, onAnother }: Props & { o
   const busy = pending || receiptStep !== 'idle';
 
   if (state.saved) return <Saved expense={state.saved} phases={phases} onAnother={onAnother} />;
+  if (state.queued) return <KeptOnPhone expense={state.queued} onAnother={onAnother} />;
 
   const errors = state.fieldErrors ?? {};
   const values = state.values ?? {};
@@ -175,6 +233,11 @@ function ExpenseRound({ phases, today, homeHref, rates, onAnother }: Props & { o
           {state.formError && (
             <p role="alert" className={styles.errorSummary}>
               {state.formError}
+            </p>
+          )}
+          {waiting > 0 && (
+            <p className={styles.info}>
+              <Link href={SYNC_PATH}>{offlineTextAr.waitingHint(waiting)}</Link>
             </p>
           )}
           <p className={styles.hint}>{t.requiredHint}</p>
@@ -311,6 +374,38 @@ function Saved({
         <button type="button" className={styles.secondary} onClick={onAnother}>
           {t.saved.another}
         </button>
+      </div>
+    </main>
+  );
+}
+
+/** 3.20: the expense is kept on the phone and will be sent when the signal returns. */
+function KeptOnPhone({ expense, onAnother }: { expense: QueuedExpense; onAnother: () => void }) {
+  const q = offlineTextAr.queued;
+  return (
+    <main className={styles.screen}>
+      <header className={styles.header}>
+        <div className={styles.headerText}>
+          <h1 className={styles.title}>{q.title}</h1>
+        </div>
+      </header>
+      <div className={styles.scroll}>
+        <div className={styles.summaryCard} role="status">
+          <small>{expense.values.title}</small>
+          <strong>
+            <bdi dir="ltr">{expense.values.currency ? expense.values.originalAmount : expense.values.amount}</bdi> {expense.values.currency || t.lyd}
+          </strong>
+          <p>{dateAr(expense.values.paidOn)}</p>
+        </div>
+        <p className={styles.info}>{q.note}</p>
+      </div>
+      <div className={styles.actions}>
+        <button type="button" className={styles.primary} onClick={onAnother}>
+          {q.another}
+        </button>
+        <Link href={SYNC_PATH} className={styles.secondary}>
+          {q.status}
+        </Link>
       </div>
     </main>
   );

@@ -23,7 +23,11 @@ const nextConfig = {
   // catches its taps. Development only; production never shows it.
   devIndicators: false,
   async headers() {
-    return [{ source: '/:path*', headers: securityHeaders }];
+    return [
+      { source: '/:path*', headers: securityHeaders },
+      // 3.20: the service worker is checked for a new version on every visit, never kept stale by a cache.
+      { source: '/sw.js', headers: [{ key: 'Cache-Control', value: 'no-cache' }] },
+    ];
   },
 };
 export default nextConfig;
