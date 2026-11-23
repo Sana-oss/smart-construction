@@ -13,6 +13,8 @@ interface LinkRow {
   revoked: boolean;
   revoked_at: string | null;
   created_at: string;
+  period_from: string | null;
+  period_to: string | null;
 }
 
 export function toShareLinkRecord(r: LinkRow): ShareLinkRecord {
@@ -24,6 +26,7 @@ export function toShareLinkRecord(r: LinkRow): ShareLinkRecord {
     revoked: r.revoked,
     revokedAt: r.revoked_at,
     createdAt: r.created_at,
+    period: r.period_from && r.period_to ? { from: r.period_from, to: r.period_to } : null,
   };
 }
 
@@ -45,7 +48,7 @@ export function supabaseShareStore(supabase: SupabaseClient): ShareLinkStore {
     async list(projectId) {
       const { data, error } = await supabase
         .from('shared_reports')
-        .select('id, label, scope, expires_at, revoked, revoked_at, created_at')
+        .select('id, label, scope, expires_at, revoked, revoked_at, created_at, period_from, period_to')
         .eq('project_id', projectId)
         .order('created_at', { ascending: false })
         .returns<LinkRow[]>();
@@ -61,6 +64,8 @@ export function supabaseShareStore(supabase: SupabaseClient): ShareLinkStore {
         expires_at: l.expiresAt,
         label: l.label,
         scope: l.scope,
+        period_from: l.period?.from ?? null,
+        period_to: l.period?.to ?? null,
       });
       return error ? { status: 'failed', reason: failure(error) } : { status: 'done' };
     },

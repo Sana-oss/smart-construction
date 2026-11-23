@@ -739,11 +739,12 @@ export const settleTextAr = {
 // Quick expense with no signal and «حالة المزامنة» (3.20; design S33.1; owner's decisions of 23 Nov 2026).
 export const offlineTextAr = {
   /** On the quick-expense form. */
-  receiptNeedsConnection: 'صورة الفاتورة تحتاج اتصالًا. احذف الصورة واحفظ المصروف على الجهاز، أو انتظر عودة الاتصال.',
   waitingHint: (n: number) => (n === 1 ? 'مصروف واحد محفوظ على الجهاز بانتظار الاتصال.' : `${n} مصروفات محفوظة على الجهاز بانتظار الاتصال.`),
   queued: {
     title: 'حُفظ على الجهاز',
     note: 'لا يوجد اتصال الآن. سيُرسل المصروف تلقائيًا عند عودة الاتصال، ولن يُسجَّل مرتين.',
+    withReceipt: 'مع صورة الفاتورة',
+    receiptNotKept: 'حُفظ المصروف دون صورة الفاتورة: لم يتسع الجهاز لحفظها.',
     another: 'إضافة مصروف آخر',
     status: 'حالة المزامنة',
   },
@@ -757,6 +758,7 @@ export const offlineTextAr = {
   lastSync: (when: string | null) => (when ? `آخر مزامنة ناجحة: ${when}` : 'لم تتم مزامنة على هذا الجهاز بعد'),
   waiting: 'معلق',
   savedOnDevice: 'محفوظ على الجهاز',
+  withReceipt: 'مع صورة الفاتورة',
   refused: 'مرفوض',
   refusedCount: 'تعارضات البيانات',
   noRefused: 'لا توجد تعارضات مسجلة',

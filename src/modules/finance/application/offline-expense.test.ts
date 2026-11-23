@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import type { FileStore } from '@/platform/supabase/storage';
 import type { CreateExpenseOutcome, ExpenseGateway } from './expense-gateway';
 import { sendQueuedExpense, type QueuedExpensePayload } from './offline-expense';
 
@@ -37,5 +38,15 @@ describe('sendQueuedExpense (3.20)', () => {
     expect(await sendQueuedExpense(gateway({ status: 'failed', reason: 'not_allowed' }), USER, payload, NOW)).toEqual({ kind: 'refused', reason: 'not_allowed' });
     expect(await sendQueuedExpense(gateway({ status: 'failed', reason: 'not_found' }), USER, payload, NOW)).toEqual({ kind: 'refused', reason: 'rejected' });
     expect(await sendQueuedExpense(gateway({ status: 'failed', reason: 'unavailable' }), USER, payload, NOW)).toEqual({ kind: 'unreachable' });
+  });
+
+  it('slice 2: sends the uploaded photo with it; a photo that did not arrive whole means try again later (not refused)', async () => {
+    const path = `${PROJECT}/receipts/44444444-4444-4444-8444-444444444444.jpg`;
+    const store = { info: vi.fn(async () => ({ contentType: 'image/jpeg', sizeBytes: 1000 })), remove: vi.fn(async () => undefined) } as unknown as FileStore;
+    const gw = gateway({ status: 'created', expenseId: 'e1' });
+    expect(await sendQueuedExpense(gw, USER, { ...payload, receiptPath: path }, NOW, store)).toEqual({ kind: 'stored' });
+    expect(gw.createExpense).toHaveBeenCalledWith(expect.objectContaining({ receiptPath: path }));
+    const missing = { info: vi.fn(async () => null), remove: vi.fn(async () => undefined) } as unknown as FileStore;
+    expect(await sendQueuedExpense(gateway({ status: 'created', expenseId: 'e1' }), USER, { ...payload, receiptPath: path }, NOW, missing)).toEqual({ kind: 'unreachable' });
   });
 });

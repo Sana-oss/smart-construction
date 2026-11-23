@@ -55,16 +55,20 @@ test.describe.serial('the share link for the engineer', () => {
     await page.getByRole('link', { name: /المشاركة مع المهندس/ }).click();
     await expect(page.getByRole('heading', { name: 'المشاركة مع المهندس', level: 1 })).toBeVisible();
     await expect(page.getByText('لا روابط بعد')).toBeVisible();
-    await expect(page.getByText(/لا يظهر عبر الرابط أي مال/)).toBeVisible();
+    // Reworded in S05 (23 Nov): money only as totals, and only when the owner ticks it (share-report.spec.ts).
+    await expect(page.getByText(/لا يظهر عبر الرابط أي مصروف أو عقد أو سعر/)).toBeVisible();
     await expectNoSidewaysScroll(page);
 
     // A link with no section is refused.
-    for (const name of ['المراحل والتقدم', 'قوائم الفحص', 'العيوب', 'سجل الخرسانة']) await page.getByLabel(new RegExp(`^${name}`)).uncheck();
+    // «المواد والكميات» (S05) is ticked by default too; «الملخص المالي» is not.
+    for (const name of ['المراحل والتقدم', 'قوائم الفحص', 'العيوب', 'سجل الخرسانة', 'المواد والكميات']) await page.getByLabel(new RegExp(`^${name}`)).uncheck();
     await page.getByRole('button', { name: 'إنشاء الرابط' }).click();
     await expect(page.getByText('اختر قسمًا واحدًا على الأقل.')).toBeVisible();
 
     // Everything, 7 days, named: the link is shown once.
     for (const name of ['المراحل والتقدم', 'قوائم الفحص', 'العيوب', 'سجل الخرسانة']) await page.getByLabel(new RegExp(`^${name}`)).check();
+    // The refused form came back with its defaults: «المواد والكميات» (S05) is ticked again; this link keeps the four sections of 3.11.
+    await page.getByLabel(/^المواد والكميات/).uncheck();
     await page.getByLabel(/^اسم الرابط/).fill('المهندس أحمد');
     await page.getByRole('button', { name: 'إنشاء الرابط' }).click();
     await expect(page.getByText('تم إنشاء الرابط')).toBeVisible();
@@ -173,12 +177,12 @@ test.describe.serial('the share link for the engineer', () => {
     expect((await visitor.from('share_issues_v').select('title')).data?.map((r) => r.title)).toEqual(['شرخ في العمود']);
     // ...and without it, or with a wrong one, they are empty.
     for (const client of [supabaseAs(), supabaseAs('A'.repeat(43))]) {
-      for (const view of ['share_info_v', 'share_phases_v', 'share_tasks_v', 'share_checklists_v', 'share_checklist_items_v', 'share_issues_v', 'share_pours_v']) {
+      for (const view of ['share_info_v', 'share_phases_v', 'share_tasks_v', 'share_checklists_v', 'share_checklist_items_v', 'share_issues_v', 'share_pours_v', 'share_money_v', 'share_materials_v']) {
         expect((await client.from(view).select('*')).data ?? []).toHaveLength(0);
       }
     }
     // No table is open to the visitor, even with a valid token (a refusal is as good as an empty answer).
-    for (const table of ['projects', 'phases', 'tasks', 'expenses', 'contracts', 'payments', 'issues', 'concrete_pours', 'checklists', 'checklist_items', 'documents', 'photos', 'shared_reports', 'profiles', 'audit_log']) {
+    for (const table of ['projects', 'phases', 'tasks', 'expenses', 'contracts', 'payments', 'issues', 'concrete_pours', 'checklists', 'checklist_items', 'documents', 'photos', 'shared_reports', 'profiles', 'audit_log', 'quantity_items', 'purchases', 'stock_counts', 'price_records']) {
       const r = await visitor.from(table).select('*');
       expect(r.data ?? [], `the visitor reads ${table}`).toHaveLength(0);
     }

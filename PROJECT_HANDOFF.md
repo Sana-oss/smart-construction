@@ -44,7 +44,7 @@ Vercel sign-in; GitHub `Sana-oss/smart-construction` with CI (`.github/workflows
 tests on Postgres 16). n8n and the AI assistant are planned, read-only, not built.
 
 **Structure (top level).** `src/app` (routes), `src/modules`, `src/shared-kernel`, `src/platform`, `supabase/migrations`
-(0001–0039), `tests/db` (RLS/migration SQL tests), `tests/e2e` (Playwright), `docs/` (source-of-truth documents),
+(0001–0041), `tests/db` (RLS/migration SQL tests), `tests/e2e` (Playwright), `docs/` (source-of-truth documents),
 `Design/` (teammate's Figma exports + outline), `scripts/test-db.sh`.
 
 ---
@@ -77,7 +77,9 @@ mutation run, UI, e2e on staging, and docs:
 | 3.2 several projects per owner, «مشاريعي», archive (branch `feat/projects-members`; decision D11) | FR-ID-05, FR-ID-07 | 0034 | `projects/domain/project-choice.ts`, `application/my-projects.ts`, `/projects`, `platform/active-project.ts` |
 | 3.11 project members: roles (engineer/contractor), money hidden per member, screens S03.1/S03.2 (PR #52) | FR-ID-03, FR-ID-08 | 0035 | `identity/domain/member-role.ts`, `application/project-members.ts`, `/members`, `private.can_write_area`, `private.can_read_money` |
 | 3.11 the member's experience in the app + leaving a project (D11 slice 3, PR #53) | FR-ID-08, FR-ID-09 | 0036 | `projects/domain/project-access.ts`, `dashboard/ui/MemberSummary.tsx`, `src/app/_shell/RequireAccess.tsx`, `src/app/**/layout.tsx`, `data-write` + `globals.css` |
-| 3.20 slice 1: quick expense with no signal + «حالة المزامنة» S33.1 (branch `feat/offline`; flag `offline`; no migration) | FR-FIN-02, FR-SYS-01, NFR-REL-01 | — | `finance/domain/offline-expense.ts`, `finance/ui/OfflineSync.tsx`, `/sync`, `public/sw.js`, `platform/offline/device-store.ts` |
+| S05/S06 share report: materials, opt-in money totals, month period (PR #61 branch) | FR-ID-04 | 0040, 0041 | `identity/domain/share-link.ts`, `identity/ui/ShareLinkForm.tsx`, `SharedReport.tsx`, `share_money_v`, `share_materials_v` |
+| 3.20 slice 2: receipt photo with no signal (PR #61; flag `offline`; no migration) | FR-FIN-02, NFR-REL-01 | — | `platform/offline/device-store.ts` (v2, `receipts`), `finance/ui/offline-sync.ts`, `prepareQueuedReceiptUploadAction` |
+| 3.20 slice 1: quick expense with no signal + «حالة المزامنة» S33.1 (PR #60; flag `offline`; no migration) | FR-FIN-02, FR-SYS-01, NFR-REL-01 | — | `finance/domain/offline-expense.ts`, `finance/ui/OfflineSync.tsx`, `/sync`, `public/sw.js`, `platform/offline/device-store.ts` |
 | 3.23 slice 2: handover list, D2 warning on «مكتملة», two weekly-mail lines (PR #58; flag `handover`) | FR-PRJ-06, FR-NTF-01 | 0039 | `quality/ui/HandoverScreen.tsx`, `/handover`, `src/app/phases/[id]/schedule/actions.ts`, `phase_closing_checks`, `n8n/weekly-report.workflow.json` |
 | 3.23 slice 1: stock count «جرد المتبقي» S25 (PR #57; flag `handover`) | FR-MAT-07 | 0038 | `materials/domain/stock-count.ts`, `application/stock.ts`, `/materials/stock`, `record_stock_count`, `platform/feature-flags.ts` |
 | 3.21 weekly report by email through n8n (branch `feat/weekly-report`) | FR-NTF-01..05 | 0037 | `weekly_report_v`, `reporting.log_weekly_report`, `notifications/`, `/weekly-report`, `n8n/weekly-report.workflow.json`, `n8n/README.md` |
@@ -136,7 +138,7 @@ priorities §8, decisions D1–D10 §16.3, execution rules §17); `docs/system_a
 cite them in commits); `docs/project_change_register.md` (every decision and slice, dated); `docs/status_report_week1.md`;
 `tests/e2e/README.md` (one paragraph per spec); `Design/Screens/rakeza-v2-63-screens.outline.txt` (screen texts S01–S34).
 
-**Database:** `supabase/migrations/0001…0039` (append-only; never edit an applied one). All applied to staging
+**Database:** `supabase/migrations/0001…0041` (append-only; never edit an applied one). All applied to staging
 `rakeeza-staging`. Every table has RLS (`is_member`/`can_write` in schema `private`); global reference tables without
 `project_id` are the stated exception: `phase_templates`, `calc_coefficients`, `checklist_templates`, `kb_entries`,
 `trade_templates`. Helpers: `private.today_tripoli()`, `private.log_audit()`, `private.emit_event()` (outbox),

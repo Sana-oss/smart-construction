@@ -28,3 +28,13 @@ export function budgetSummary(total: MoneyInput, spent: MoneyInput, contingencyP
     overBudget: remaining.isNegative(),
   };
 }
+
+/**
+ * Spent as a share of the budget, in whole percent rounded down (S06 «المصروف حتى الآن»: «38% من الميزانية»). Above 100 when the
+ * budget is passed. null for a budget of zero (no share to show).
+ */
+export function spentShareOfBudget(total: MoneyInput, spent: MoneyInput): number | null {
+  const t = money(total);
+  if (t.isZero()) return null;
+  return money(spent).times(100).div(t).floor().toNumber();
+}

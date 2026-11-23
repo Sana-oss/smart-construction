@@ -24,6 +24,9 @@ export { getRebarCalculatorView } from './ui/queries';
 export { calcTextAr } from './ui/messages.ar';
 export { CALCULATORS_PATH, calculatorPath, MATERIALS_PATH, REBAR_PATH } from './ui/routes';
 
+// Domain (pure): where a quantity line stands (for the share report S06, composed in src/app)
+export { itemProgress, type ItemProgress } from './domain/quantities';
+
 // Quantity table and purchases (S20.1 «بنود المواد», S20.2 «تفاصيل بند», S21.1 «تسجيل شراء»; FR-MAT-01..03, 3.3 slice 2)
 export { getItemDetailView, getQuantityTableView } from './ui/queries';
 export { ItemForm } from './ui/ItemForm';

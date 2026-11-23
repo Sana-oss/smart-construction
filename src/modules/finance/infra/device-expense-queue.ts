@@ -9,7 +9,14 @@ const lastSyncKey = (userId: string) => `last-sync:${userId.toLowerCase()}`;
 export const deviceExpenseQueue = {
   list: () => deviceStore.getAll<QueuedExpense>('expense_queue'),
   save: (entry: QueuedExpense) => deviceStore.put('expense_queue', entry),
-  remove: (clientOpId: string) => deviceStore.remove('expense_queue', clientOpId),
+  /** Removes the expense and its receipt photo, if any. */
+  remove: async (clientOpId: string) => {
+    await deviceStore.remove('expense_queue', clientOpId);
+    await deviceStore.remove('receipts', clientOpId);
+  },
+  /** Slice 2: the receipt photo kept with a waiting expense. */
+  saveReceipt: (clientOpId: string, photo: Blob) => deviceStore.put('receipts', photo, clientOpId),
+  receipt: (clientOpId: string) => deviceStore.get<Blob>('receipts', clientOpId),
   /** ISO timestamp of this user's last successful send on this phone, or null. */
   lastSync: async (userId: string) => (await deviceStore.get<string>('meta', lastSyncKey(userId))) ?? null,
   setLastSync: (userId: string, iso: string) => deviceStore.put('meta', iso, lastSyncKey(userId)),

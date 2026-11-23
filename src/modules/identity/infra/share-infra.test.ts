@@ -7,6 +7,8 @@ import {
   toSharedInfo,
   toSharedIssue,
   toSharedItem,
+  toSharedMaterial,
+  toSharedMoney,
   toSharedPhase,
   toSharedPour,
   toSharedTask,
@@ -56,8 +58,9 @@ describe('rows of the share views', () => {
   });
 
   it('reads the info row, keeping only the sections it knows', () => {
-    expect(toSharedInfo({ name: 'فيلا النخيل', city: 'طرابلس', project_type: 'new', scope: ['phases', 'money', 'issues'], expires_at: '2026-11-28T10:00:00Z' })).toEqual({
-      name: 'فيلا النخيل', city: 'طرابلس', projectType: 'new', scope: ['phases', 'issues'], expiresAt: '2026-11-28T10:00:00Z',
+    // 'money' became a known section in 0040 (S05/S06); 'expenses' never is.
+    expect(toSharedInfo({ name: 'فيلا النخيل', city: 'طرابلس', project_type: 'new', scope: ['phases', 'expenses', 'issues'], expires_at: '2026-11-28T10:00:00Z' })).toEqual({
+      name: 'فيلا النخيل', city: 'طرابلس', projectType: 'new', scope: ['phases', 'issues'], expiresAt: '2026-11-28T10:00:00Z', periodFrom: null, periodTo: null,
     });
     expect(toSharedInfo({ name: 'x', project_type: 'villa', scope: [], expires_at: 'e' })).toBeNull();
   });
@@ -65,9 +68,24 @@ describe('rows of the share views', () => {
 
 describe('the owner\'s link record', () => {
   it('has no token hash, and only known sections', () => {
-    const rec = toShareLinkRecord({ id: 'a', label: null, scope: ['phases', 'expenses'], expires_at: 'e', revoked: false, revoked_at: null, created_at: 'c' });
+    const rec = toShareLinkRecord({ id: 'a', label: null, scope: ['phases', 'expenses'], expires_at: 'e', revoked: false, revoked_at: null, created_at: 'c', period_from: null, period_to: null });
     expect(rec.scope).toEqual(['phases']);
     expect(Object.keys(rec)).not.toContain('tokenHash');
     expect(JSON.stringify(rec)).not.toContain('hash');
+  });
+});
+
+describe('S06 rows (0040/0041)', () => {
+  it('money totals as text; a row missing a number is left out', () => {
+    expect(toSharedMoney({ budget_lyd: '450000.000', spent_lyd: '1500.250', spent_in_period_lyd: null, spent_before_lyd: '20000.000' })).toEqual({
+      budgetLyd: '450000.000', spentLyd: '1500.250', spentBeforeLyd: '20000.000', spentInPeriodLyd: null,
+    });
+    expect(toSharedMoney({ budget_lyd: 450000, spent_lyd: '1', spent_before_lyd: '0' })).toBeNull();
+  });
+  it('a quantity line keeps quantities only', () => {
+    const row = { id: 'q', material: 'بلوك', unit: 'قطعة', phase_id: null, planned_qty: '1000.000', waste_pct: '5.00', purchased_qty: '600.000', counted_remaining_qty: null, counted_at: null, unit_price_lyd: '2.75', supplier: 'مورد' };
+    const m = toSharedMaterial(row);
+    expect(m).toEqual({ id: 'q', material: 'بلوك', unit: 'قطعة', phaseId: null, plannedQty: '1000.000', wastePct: '5.00', purchasedQty: '600.000', countedRemainingQty: null, countedAt: null });
+    expect(JSON.stringify(m)).not.toMatch(/2\.75|مورد/);
   });
 });
