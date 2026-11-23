@@ -2,9 +2,8 @@
 
 ## 1. Immediate next action
 
-**Open and merge the pull request of 3.20 slice 2 (receipt photo with no signal, branch `feat/offline-receipt`, no migration).** Then ask the owner
-what is next: 3.6 knowledge base and assistant, or the S05/S06 report screens (they conflict with «the share link never shows money» and need a
-decision). Keep the weekly update of `Arefak-Uni/P12`. Delivery preparation stays last.
+**Merge PR #61: it now holds 3.20 slice 2 (receipt photo offline) AND the S05/S06 share report (0040, 0041 applied to staging).** Then ask
+the owner what is next: 3.6 knowledge base and assistant, or delivery preparation. Keep the weekly update of `Arefak-Uni/P12`.
 
 With about six weeks to the 1 January 2027 delivery, prefer small, bounded items and keep the last weeks for review, testing and
 the committee documentation.

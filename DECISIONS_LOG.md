@@ -89,6 +89,10 @@ read-only share link); hard-blocking phase closure or work start; WhatsApp, supp
   `phase_closing_checks` (+ audit) in the same transaction; written only by `update_phase_schedule` (9th param `p_handover_gaps`: null = flag
   off, [] = complete). Weekly mail: phases finished this week without full handover, materials consumed over by latest count.
   `phase.closing_requested` is not emitted: the app composes quality + materials, as for readiness and defects.
+- **S05/S06 share report (23 Nov), reverses «the link never shows money» (21 Nov):** money is an opt-in section per link, off by default,
+  confirmed by the owner, TOTALS only (budget, spent = before + recorded via `totalSpent`, % via `spentShareOfBudget`, spent in the period);
+  materials = quantities only (no prices, no suppliers); no photos; a one-month period (fixed once made) limits the ACTIVITY shown (checklists,
+  defects, pours, spending), the state stays «now». Migrations 0040 and 0041 (0041 added spent_before_lyd: 0040 alone disagreed with the dashboard).
 - **3.20 offline, slice 1 (23 Nov):** quick expense only (slice 2, same day: its receipt photo too, kept in IndexedDB `receipts`, uploaded
   just before the expense to the expense's own project; the two always go together; no room for the photo → kept without it, said plainly). A hand-written `public/sw.js` (no library,
   network first, keeps `/expenses/new`, `/sync` and the app files) so the page opens with no signal; waiting expenses in IndexedDB, each tied
