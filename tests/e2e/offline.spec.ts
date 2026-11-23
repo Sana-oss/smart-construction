@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { createFirstProjectThroughUi, newTestAccount, signedInClient, signUpThroughUi, tripoliDate } from './helpers';
+import { createFirstProjectThroughUi, newTestAccount, phoneReceiptJpeg, removeProjectFiles, signedInClient, signUpThroughUi, tripoliDate } from './helpers';
 
 // Quick expense with no signal (3.20, slice 1; FR-FIN-02, NFR-REL-01; design S33.1; owner's decisions of 23 Nov 2026). Runs against
 // the staging project at phone size, with the feature flag 'offline' on there. No migration. The browser is switched offline with
@@ -31,7 +31,7 @@ async function putOnPhone(page: Page, entry: Record<string, unknown>) {
   await page.evaluate(
     (e) =>
       new Promise<void>((resolve, reject) => {
-        const req = indexedDB.open('rakeeza-offline', 1);
+        const req = indexedDB.open('rakeeza-offline', 2);
         req.onsuccess = () => {
           const tx = req.result.transaction('expense_queue', 'readwrite');
           tx.objectStore('expense_queue').put(e);
@@ -45,6 +45,9 @@ async function putOnPhone(page: Page, entry: Record<string, unknown>) {
 }
 
 test.describe.serial('quick expense with no signal (3.20)', () => {
+  test.afterAll(async () => {
+    await removeProjectFiles(owner).catch(() => 0);
+  });
   test.skip(!process.env.E2E_BASE_URL, 'needs a production build (E2E_BASE_URL): the dev server cannot run a page with no signal');
   test('the page opens with no signal, the expense waits on the phone, sign-out warns, and it is sent once when the signal returns', async ({ page, context }) => {
     test.setTimeout(300_000); // one long journey: sign-up, offline, back online, two more sends
@@ -100,7 +103,7 @@ test.describe.serial('quick expense with no signal (3.20)', () => {
     // Sent again (same client_op_id): removed from the phone, and still one expense (NFR-REL-01).
     const { data: me } = await db.auth.getUser();
     const projectId = (await db.from('projects').select('id').eq('name', projectName)).data![0]!.id as string;
-    const base = { userId: me.user!.id, projectId, savedAt: new Date().toISOString(), status: 'waiting', reason: null, attempts: 0 };
+    const base = { userId: me.user!.id, projectId, savedAt: new Date().toISOString(), status: 'waiting', reason: null, attempts: 0, hasReceipt: false };
     const values = { title, amount: '1250.5', expenseType: 'materials', phaseId: '', payee: '', paidOn: tripoliDate(0), currency: '', originalAmount: '', rate: '' };
     await putOnPhone(page, { ...base, clientOpId: data![0].client_op_id, values });
     await page.reload(); // opening the app sends what waits
@@ -118,5 +121,30 @@ test.describe.serial('quick expense with no signal (3.20)', () => {
     await refused.getByRole('button', { name: 'حذف مصروف مرحلة غريبة' }).click();
     await expect(page.getByText('لا مصروفات محفوظة على هذا الجهاز')).toBeVisible();
     expect((await db.from('expenses').select('id').eq('title', 'مصروف مرحلة غريبة')).data).toHaveLength(0);
+
+    // Slice 2: a receipt photo with no signal waits on the phone with its expense, and both are sent together.
+    await page.goto('/expenses/new');
+    const photo = await phoneReceiptJpeg(page);
+    await context.setOffline(true);
+    await page.reload();
+    await page.getByLabel('اسم المصروف').fill('إسمنت بفاتورة بلا اتصال');
+    await page.getByLabel('المبلغ · د.ل').fill('640');
+    await page.getByLabel('نوع المصروف').selectOption({ label: 'مواد' });
+    await page.locator('input[type="file"]').setInputFiles({ name: 'receipt.jpg', mimeType: 'image/jpeg', buffer: photo });
+    await expect(page.getByText('تغيير الصورة')).toBeVisible({ timeout: 30_000 });
+    await page.getByRole('button', { name: 'حفظ المصروف' }).click();
+    await expect(page.getByRole('heading', { name: 'حُفظ على الجهاز' })).toBeVisible();
+    await expect(page.getByRole('status')).toContainText('مع صورة الفاتورة');
+    await page.getByRole('link', { name: 'حالة المزامنة' }).click();
+    await expect(page.getByRole('listitem').filter({ hasText: 'إسمنت بفاتورة بلا اتصال' })).toContainText('مع صورة الفاتورة');
+    await context.setOffline(false);
+    await page.evaluate(() => window.dispatchEvent(new Event('online')));
+    await expect(page.getByText('لا مصروفات محفوظة على هذا الجهاز')).toBeVisible({ timeout: 30_000 });
+    const withPhoto = (await db.from('expenses').select('receipt_path').eq('title', 'إسمنت بفاتورة بلا اتصال')).data!;
+    expect(withPhoto).toHaveLength(1);
+    expect(withPhoto[0].receipt_path).toMatch(new RegExp(`^${projectId}/receipts/[0-9a-f-]+\\.jpg$`));
+    const file = await db.storage.from('project-files').download(withPhoto[0].receipt_path as string);
+    expect(file.error).toBeNull();
+    expect(file.data!.size).toBeGreaterThan(1000);
   });
 });

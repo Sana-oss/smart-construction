@@ -1,10 +1,11 @@
 // A small key-value store on the phone (IndexedDB), for what must survive with no signal (3.20). Browser only. No library:
-// the few calls the app needs, wrapped in promises. One database, two stores: 'expense_queue' (keyed by client_op_id) and
-// 'meta' (small values such as the last successful sync). Nothing secret is kept here: only what the user typed.
+// the few calls the app needs, wrapped in promises. One database, three stores: 'expense_queue' (keyed by client_op_id), 'meta'
+// (small values such as the last successful sync) and, since version 2 (3.20 slice 2), 'receipts' (the compressed receipt photo of
+// a waiting expense, a Blob, keyed by the same client_op_id). Nothing secret is kept here: only what the user typed or picked.
 
 const DB_NAME = 'rakeeza-offline';
-const DB_VERSION = 1;
-export type DeviceStoreName = 'expense_queue' | 'meta';
+const DB_VERSION = 2;
+export type DeviceStoreName = 'expense_queue' | 'meta' | 'receipts';
 
 function open(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -13,6 +14,7 @@ function open(): Promise<IDBDatabase> {
       const db = req.result;
       if (!db.objectStoreNames.contains('expense_queue')) db.createObjectStore('expense_queue', { keyPath: 'clientOpId' });
       if (!db.objectStoreNames.contains('meta')) db.createObjectStore('meta');
+      if (!db.objectStoreNames.contains('receipts')) db.createObjectStore('receipts');
     };
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);

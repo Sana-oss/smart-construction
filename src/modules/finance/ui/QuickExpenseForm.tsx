@@ -9,10 +9,11 @@
 // (prepareReceiptUploadAction), and checked by the server with the expense; with no photo, nothing changes.
 // The form posts to createExpenseAction (a Server Action); all rules are checked again on the server.
 // With no signal (3.20, while the feature flag 'offline' is on): the expense is checked with the same rules and kept on the phone
-// with its client_op_id, then sent by the sync when the signal returns (OfflineSync). A receipt photo needs a connection.
+// with its client_op_id, then sent by the sync when the signal returns (OfflineSync). Slice 2: the receipt photo is kept with it
+// and uploaded just before it is sent; if the phone has no room for the photo, the expense is kept without it and the screen says so.
 
 import Link from 'next/link';
-import { startTransition, useActionState, useEffect, useState } from 'react';
+import { startTransition, useActionState, useEffect, useRef, useState } from 'react';
 import { waitingOnDevice } from '@/platform/offline/device-store';
 import { checkPickedImage, formatAmount } from '@/shared-kernel';
 import { compressImage } from '@/platform/images/compress-image';
@@ -52,7 +53,7 @@ interface Props {
 }
 
 /** The form's state: the server's answer, or (3.20) the expense kept on the phone. */
-type FormState = ExpenseFormState & { queued?: QueuedExpense };
+type FormState = ExpenseFormState & { queued?: QueuedExpense; receiptNotKept?: boolean };
 const initialState: FormState = {};
 
 /** The same Arabic messages as the server's (createExpenseAction), for an expense checked on the phone. */
@@ -81,21 +82,37 @@ export function QuickExpenseForm(props: Props) {
 }
 
 function ExpenseRound({ phases, today, homeHref, rates, offline = null, onAnother }: Props & { onAnother: () => void }) {
-  /** 3.20: keep the expense on the phone (checked with the same rules as the server). */
+  /** Slice 2: the receipt photo to keep on the phone with the expense (set by send() when it cannot be uploaded now). */
+  const photoForPhone = useRef<Blob | null>(null);
+
+  /** 3.20: keep the expense on the phone (checked with the same rules as the server), with its receipt photo if any. */
   async function keepOnPhone(form: FormData): Promise<FormState> {
     const values = readValues(form);
-    const r = queueExpense({ values, clientOpId: String(form.get('clientOpId') ?? ''), userId: offline!.userId, projectId: offline!.projectId }, new Date());
+    const photo = photoForPhone.current;
+    const clientOpId = String(form.get('clientOpId') ?? '');
+    const r = queueExpense({ values, clientOpId, userId: offline!.userId, projectId: offline!.projectId, hasReceipt: photo !== null }, new Date());
     if (!r.ok) {
       const fieldErrors = fieldErrorsOf(r.errors);
       return { fieldErrors, formError: fieldErrors.clientOpId ? expenseFailedAr.rejected : undefined, values };
     }
-    await deviceExpenseQueue.save(r.entry);
+    let entry = r.entry;
+    let receiptNotKept = false;
+    if (photo) {
+      // No room on the phone for the photo: keep the expense without it, and say so (owner's decision of 23 Nov 2026).
+      try {
+        await deviceExpenseQueue.saveReceipt(entry.clientOpId, photo);
+      } catch {
+        entry = { ...entry, hasReceipt: false };
+        receiptNotKept = true;
+      }
+    }
+    await deviceExpenseQueue.save(entry);
     announceChange(offline!.userId, await deviceExpenseQueue.list());
-    return { queued: r.entry };
+    return { queued: entry, receiptNotKept };
   }
   /** Online: the Server Action as before. No signal (or the request itself failed) with the flag on: kept on the phone. */
   async function saveOrKeep(prev: FormState, form: FormData): Promise<FormState> {
-    if (offline && !navigator.onLine) return keepOnPhone(form);
+    if (offline && (!navigator.onLine || form.get('keepOnPhone') === 'yes')) return keepOnPhone(form);
     try {
       return await createExpenseAction(prev, form);
     } catch {
@@ -169,14 +186,23 @@ function ExpenseRound({ phases, today, homeHref, rates, offline = null, onAnothe
       },
       today,
     );
+    photoForPhone.current = null;
     if (receipt && checked.ok) {
-      // 3.20: a receipt photo needs a connection (text only on the phone, owner's decision of 23 Nov 2026).
-      if (offline && !navigator.onLine) {
-        setReceiptError(offlineTextAr.receiptNeedsConnection);
+      // 3.20 slice 2: no signal (or the upload cannot reach the server): the photo is kept on the phone with the expense.
+      const keepWithPhoto = () => {
+        photoForPhone.current = receipt.blob;
+        form.set('keepOnPhone', 'yes');
+        startTransition(() => formAction(form));
+      };
+      if (offline && !navigator.onLine) return keepWithPhoto();
+      setReceiptStep('uploading');
+      const ticket = await prepareReceiptUploadAction().catch(() => null);
+      if (ticket === null) {
+        setReceiptStep('idle');
+        if (offline) return keepWithPhoto();
+        setReceiptError(t.form.receiptUploadFailed);
         return;
       }
-      setReceiptStep('uploading');
-      const ticket = await prepareReceiptUploadAction().catch(() => ({ ok: false as const, message: offline ? offlineTextAr.receiptNeedsConnection : t.form.receiptUploadFailed }));
       if (!ticket.ok) {
         setReceiptStep('idle');
         setReceiptError(ticket.message);
@@ -184,13 +210,17 @@ function ExpenseRound({ phases, today, homeHref, rates, offline = null, onAnothe
       }
       const upload = await createBrowserSupabase()
         .storage.from(PROJECT_FILES_BUCKET)
-        .uploadToSignedUrl(ticket.path, ticket.token, receipt.blob, { contentType: 'image/jpeg' });
+        .uploadToSignedUrl(ticket.path, ticket.token, receipt.blob, { contentType: 'image/jpeg' })
+        .catch(() => ({ error: new Error('no connection') }));
       setReceiptStep('idle');
       if (upload.error) {
+        if (offline) return keepWithPhoto();
         setReceiptError(t.form.receiptUploadFailed);
         return;
       }
       form.set('receiptPath', ticket.path);
+      // If the save itself then fails for lack of a connection, the photo goes to the phone with the expense.
+      if (offline) photoForPhone.current = receipt.blob;
     }
     // After an await this is no longer inside the form's transition: start one, so `pending` stays true while saving.
     startTransition(() => formAction(form));
@@ -198,7 +228,7 @@ function ExpenseRound({ phases, today, homeHref, rates, offline = null, onAnothe
   const busy = pending || receiptStep !== 'idle';
 
   if (state.saved) return <Saved expense={state.saved} phases={phases} onAnother={onAnother} />;
-  if (state.queued) return <KeptOnPhone expense={state.queued} onAnother={onAnother} />;
+  if (state.queued) return <KeptOnPhone expense={state.queued} receiptNotKept={state.receiptNotKept === true} onAnother={onAnother} />;
 
   const errors = state.fieldErrors ?? {};
   const values = state.values ?? {};
@@ -380,7 +410,7 @@ function Saved({
 }
 
 /** 3.20: the expense is kept on the phone and will be sent when the signal returns. */
-function KeptOnPhone({ expense, onAnother }: { expense: QueuedExpense; onAnother: () => void }) {
+function KeptOnPhone({ expense, receiptNotKept, onAnother }: { expense: QueuedExpense; receiptNotKept: boolean; onAnother: () => void }) {
   const q = offlineTextAr.queued;
   return (
     <main className={styles.screen}>
@@ -395,9 +425,14 @@ function KeptOnPhone({ expense, onAnother }: { expense: QueuedExpense; onAnother
           <strong>
             <bdi dir="ltr">{expense.values.currency ? expense.values.originalAmount : expense.values.amount}</bdi> {expense.values.currency || t.lyd}
           </strong>
-          <p>{dateAr(expense.values.paidOn)}</p>
+          <p>{[dateAr(expense.values.paidOn), expense.hasReceipt ? q.withReceipt : null].filter(Boolean).join(' · ')}</p>
         </div>
         <p className={styles.info}>{q.note}</p>
+        {receiptNotKept && (
+          <p role="alert" className={styles.errorSummary}>
+            {q.receiptNotKept}
+          </p>
+        )}
       </div>
       <div className={styles.actions}>
         <button type="button" className={styles.primary} onClick={onAnother}>

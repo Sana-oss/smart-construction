@@ -19,6 +19,7 @@ const entry = (p: Partial<QueuedExpense>): QueuedExpense => ({
   status: 'waiting',
   reason: null,
   attempts: 0,
+  hasReceipt: false,
   ...p,
 });
 
@@ -36,8 +37,12 @@ describe('queueExpense (3.20)', () => {
         status: 'waiting',
         reason: null,
         attempts: 0,
+        hasReceipt: false,
       },
     });
+    // slice 2: the receipt is kept with it
+    const withPhoto = queueExpense({ values, clientOpId: OP, userId: USER, projectId: PROJECT, hasReceipt: true }, NOW);
+    expect(withPhoto.ok && withPhoto.entry.hasReceipt).toBe(true);
   });
 
   it('refuses with the same rules as the server, so nothing wrong waits on the phone', () => {
