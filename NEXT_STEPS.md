@@ -18,6 +18,13 @@ the committee documentation.
 - 3.22 trade packs — **blocked on the engineer** (D7, D8); engine (quality checklists) is ready.
 - Engineer review of unreviewed content (D4, D10, rebar coefficient 162, readiness and stop-plan templates) — external.
 
+**After all features (owner's decision of 24 Nov 2026) — a UX polish slice, before or within delivery preparation**
+- Shimmer loading skeletons (`loading.tsx` per main section; none exist yet), staggered list entrances, smooth screen transitions
+  (View Transitions), a toast after saving; all respecting `prefers-reduced-motion`. Mostly plain CSS; a small library only with the
+  owner's approval (e.g. `sonner` for toasts). Check the colleague's Figma design first for drawn loading/motion states.
+- Decided against React Native for v1 (24 Nov): the web app can do these effects; a native app stays future work in the report
+  (the database, RLS and pure domains are reusable; the 75 pages, 109 UI files, 28 Server Action files and 36 e2e specs are not).
+
 **P3 — later (priority 3–4 in the master reference)**
 - The outbox worker (needs the service role, server-only). The worker must skip purchases that already have `expense_ref` (see DECISIONS_LOG).
 - 3.6 AI assistant over approved knowledge-base entries (read-only, user's RLS, never the service role); `knowledge` module empty.
