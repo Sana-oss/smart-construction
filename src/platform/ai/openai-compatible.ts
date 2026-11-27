@@ -1,60 +1,60 @@
-// Calls to an AI provider behind the OpenAI-compatible API (owner's decisions of 27 Nov 2026: free models, e.g. OpenRouter for text and
-// Groq's Whisper for speech). Several models can be chained, tried in order (owner's decision of 27 Nov 2026). SERVER ONLY: the keys are read from server environment variables, never NEXT_PUBLIC_* (rule R8), and are
-// never logged. Which provider and model is configuration, not code: changing AI_CHAT_* or AI_STT_* switches provider without a change
-// here. No library: two plain HTTP requests. A missing key means «not configured» and the feature is simply not offered.
+// Calls to AI providers behind the OpenAI-compatible API (owner's decisions of 27 Nov 2026: free models from several providers, for the
+// whole project). The chain's rules (order per task, limit per user, total wait, resting models) live in chain.ts and are unit-tested;
+// this file only wires them to fetch and to the environment. SERVER ONLY: the keys are read from server environment variables, never
+// NEXT_PUBLIC_* (rule R8), and are never logged. Which provider and model is configuration, not code. No library: plain HTTP requests.
+// A missing key means «not configured»: each feature then uses its own fallback (the voice: the local reader).
 
-export type AiFailure = 'not_configured' | 'quota' | 'unavailable';
-export type AiResult = { ok: true; text: string } | { ok: false; reason: AiFailure };
+import {
+  DEFAULT_TOTAL_WAIT_MS,
+  DEFAULT_USER_HOURLY_LIMIT,
+  UserLimiter,
+  isValidEndpoint,
+  orderForTask,
+  orderVariable,
+  positiveInt,
+  readProviders,
+  runChain,
+  type AiFailure,
+  type AiTask,
+  type AttemptResult,
+  type Endpoint,
+} from './chain';
 
-interface Endpoint {
-  baseUrl: string;
-  model: string;
-  key: string;
-}
+export type { AiFailure, AiTask } from './chain';
+export type AiResult = AttemptResult;
 
 const clean = (v: string | undefined) => v?.trim() ?? '';
-const valid = (e: Endpoint) => e.baseUrl !== '' && e.model !== '' && e.key !== '' && /^https:\/\//.test(e.baseUrl);
 
-/**
- * The chain of text models, in order (owner's decision of 27 Nov 2026: «never stop the experience»):
- *   AI_CHAT_BASE_URL + AI_CHAT_API_KEY with AI_CHAT_MODELS (a comma-separated list, e.g. several free OpenRouter models) or AI_CHAT_MODEL;
- *   then AI_CHAT_2_*, AI_CHAT_3_* (BASE_URL, API_KEY, MODELS or MODEL): other providers, if any are configured.
- */
-function chatChain(): Endpoint[] {
-  const chain: Endpoint[] = [];
-  for (const prefix of ['AI_CHAT', 'AI_CHAT_2', 'AI_CHAT_3']) {
-    const baseUrl = clean(process.env[`${prefix}_BASE_URL`]).replace(/\/+$/, '');
-    const key = clean(process.env[`${prefix}_API_KEY`]);
-    const models = clean(process.env[`${prefix}_MODELS`] || process.env[`${prefix}_MODEL`]).split(',').map((m) => m.trim()).filter(Boolean);
-    for (const model of models) {
-      const e = { baseUrl, model, key };
-      if (valid(e)) chain.push(e);
-    }
-  }
-  return chain;
-}
-
-function sttEndpoint(): Endpoint | null {
+function sttEndpoint() {
   const e = { baseUrl: clean(process.env.AI_STT_BASE_URL).replace(/\/+$/, ''), model: clean(process.env.AI_STT_MODEL), key: clean(process.env.AI_STT_API_KEY) };
-  return valid(e) ? e : null;
+  return isValidEndpoint(e) ? e : null;
 }
 
-/** Is at least one text model configured? (Without one, the voice fill-in uses only the local reader.) */
-export const isAiChatConfigured = (): boolean => chatChain().length > 0;
+/** Is at least one text model configured? */
+export const isAiChatConfigured = (): boolean => readProviders(process.env).length > 0;
 /** Is the speech-to-text backup configured? (Without it, only the browser's own recognition is used.) */
 export const isAiSpeechConfigured = (): boolean => sttEndpoint() !== null;
 
 const failureOf = (status: number): AiFailure => (status === 429 ? 'quota' : status === 401 || status === 403 ? 'not_configured' : 'unavailable');
 
-/**
- * A model that just failed is skipped for a while, so the owner does not wait for it on every try: 10 minutes after «quota used up»,
- * 1 minute after no answer. Kept in this server instance's memory only (a new instance simply tries again).
- */
-const restingUntil = new Map<string, number>();
-const REST_MS: Record<AiFailure, number> = { quota: 10 * 60_000, unavailable: 60_000, not_configured: 10 * 60_000 };
-const idOf = (e: Endpoint) => `${e.baseUrl}|${e.model}`;
+// Kept in this server instance's memory only (a new instance simply starts fresh).
+const resting = new Map<string, number>();
+let limiter: UserLimiter | null = null;
+let limiterSize = 0;
 
-async function chatOnce(e: Endpoint, system: string, user: string): Promise<AiResult> {
+/** One request counted for this user; false when the user's hourly limit is reached. */
+function withinUserLimit(userId: string, task: AiTask): boolean {
+  const limit = positiveInt(process.env.AI_USER_HOURLY_LIMIT, DEFAULT_USER_HOURLY_LIMIT);
+  if (!limiter || limiterSize !== limit) {
+    limiter = new UserLimiter(limit);
+    limiterSize = limit;
+  }
+  if (limiter.take(userId, Date.now())) return true;
+  console.warn(`[ai] ${task}: a user reached the hourly limit (${limit})`);
+  return false;
+}
+
+async function chatOnce(e: Endpoint, system: string, user: string, timeoutMs: number): Promise<AttemptResult> {
   try {
     const res = await fetch(`${e.baseUrl}/chat/completions`, {
       method: 'POST',
@@ -68,11 +68,10 @@ async function chatOnce(e: Endpoint, system: string, user: string): Promise<AiRe
           { role: 'user', content: user },
         ],
       }),
-      // Short: if this model is slow, the next one (or the local reader) answers instead.
-      signal: AbortSignal.timeout(12_000),
+      signal: AbortSignal.timeout(timeoutMs),
     });
     if (!res.ok) {
-      // Why a model did not answer, for the server log: the model's name and the HTTP status only (never the key or the sentence).
+      // Why a model did not answer, for the server log: the model's name and the HTTP status only (never the key or the text).
       console.warn(`[ai] ${e.model} answered HTTP ${res.status}`);
       return { ok: false, reason: failureOf(res.status) };
     }
@@ -87,34 +86,47 @@ async function chatOnce(e: Endpoint, system: string, user: string): Promise<AiRe
   }
 }
 
-/**
- * One chat completion from the first model of the chain that answers; temperature 0 (copy, don't invent). Every model failing gives
- * the last reason (the caller then uses the local reader). `accept` lets the caller refuse an answer it cannot use (no JSON), so the
- * next model is tried.
- */
-export async function aiChat(system: string, user: string, accept: (text: string) => boolean = () => true): Promise<AiResult> {
-  const chain = chatChain();
-  if (chain.length === 0) return { ok: false, reason: 'not_configured' };
-  let last: AiFailure = 'unavailable';
-  for (const e of chain) {
-    if ((restingUntil.get(idOf(e)) ?? 0) > Date.now()) continue;
-    const r = await chatOnce(e, system, user);
-    if (r.ok && accept(r.text)) return r;
-    last = r.ok ? 'unavailable' : r.reason;
-    restingUntil.set(idOf(e), Date.now() + REST_MS[last]);
-  }
-  return { ok: false, reason: last };
+export interface AiChatRequest {
+  /** Which feature asks: decides the providers' order (AI_ORDER_<TASK>) and names the request in the log. */
+  task: AiTask;
+  /** The signed-in user (for the hourly limit). Never logged. */
+  userId: string;
+  system: string;
+  user: string;
+  /** Whether an answer is usable (e.g. it holds JSON); an unusable one makes the chain try its next model. */
+  accept?: (text: string) => boolean;
 }
 
-/** Speech to text (Whisper). `language` is an ISO 639-1 code ("ar"). Times out after 30 seconds. */
-export async function aiTranscribe(audio: Blob, language: string): Promise<AiResult> {
+/**
+ * One chat completion from the first model of the task's chain that answers usably; temperature 0 (copy, don't invent). Fails with
+ * 'quota' when the user's hourly limit is reached, and with the last model's reason when none answered in time: the caller then uses
+ * its own fallback.
+ */
+export async function aiChat(req: AiChatRequest): Promise<AiResult> {
+  const chain = orderForTask(readProviders(process.env), process.env[orderVariable(req.task)]);
+  if (chain.length === 0) return { ok: false, reason: 'not_configured' };
+  if (!withinUserLimit(req.userId, req.task)) return { ok: false, reason: 'quota' };
+  return runChain(chain, {
+    attempt: (e, timeoutMs) => chatOnce(e, req.system, req.user, timeoutMs),
+    accept: req.accept ?? (() => true),
+    resting,
+    totalWaitMs: positiveInt(process.env.AI_TOTAL_WAIT_MS, DEFAULT_TOTAL_WAIT_MS),
+    now: Date.now,
+    // Usage log: which feature, which model, the outcome and the time (no user, no text, no key).
+    onTry: (e, outcome, ms) => console.info(`[ai] ${req.task}: provider ${e.provider} ${e.model} -> ${outcome} in ${ms} ms`),
+  });
+}
+
+/** Speech to text (Whisper). `language` is an ISO 639-1 code ("ar"). Counts toward the user's hourly limit. Times out after 30 s. */
+export async function aiTranscribe(req: { task: AiTask; userId: string; audio: Blob; language: string }): Promise<AiResult> {
   const e = sttEndpoint();
   if (!e) return { ok: false, reason: 'not_configured' };
+  if (!withinUserLimit(req.userId, req.task)) return { ok: false, reason: 'quota' };
   try {
     const form = new FormData();
-    form.append('file', audio, 'speech.webm');
+    form.append('file', req.audio, 'speech.webm');
     form.append('model', e.model);
-    form.append('language', language);
+    form.append('language', req.language);
     form.append('response_format', 'json');
     const res = await fetch(`${e.baseUrl}/audio/transcriptions`, {
       method: 'POST',
@@ -122,10 +134,14 @@ export async function aiTranscribe(audio: Blob, language: string): Promise<AiRes
       body: form,
       signal: AbortSignal.timeout(30_000),
     });
-    if (!res.ok) return { ok: false, reason: failureOf(res.status) };
+    if (!res.ok) {
+      console.warn(`[ai] ${req.task}: speech-to-text ${e.model} answered HTTP ${res.status}`);
+      return { ok: false, reason: failureOf(res.status) };
+    }
     const body = (await res.json()) as { text?: unknown };
     return typeof body.text === 'string' && body.text.trim() !== '' ? { ok: true, text: body.text } : { ok: false, reason: 'unavailable' };
-  } catch {
+  } catch (error) {
+    console.warn(`[ai] ${req.task}: speech-to-text gave no answer (${error instanceof Error ? error.name : 'error'})`);
     return { ok: false, reason: 'unavailable' };
   }
 }

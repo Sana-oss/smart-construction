@@ -93,6 +93,13 @@ read-only share link); hard-blocking phase closure or work start; WhatsApp, supp
   recording as backup; a chain of free OpenRouter models (more providers by config: `AI_CHAT_2_*`, `AI_CHAT_3_*`), a failed model rests
   (10 min after quota, 1 min after no answer), then a LOCAL rule reader so it never stops; only untouched fields are filled, every value
   through the form's rules, phases only by the project's ids, no computing (R5), nothing saved until the owner saves (R7). Flag `voice`.
+- **The model chain serves the whole project (27 Nov):** `platform/ai/chain.ts`, shared by every AI feature. Up to nine providers
+  (`AI_CHAT_*`, `AI_CHAT_2_*` … `AI_CHAT_9_*`); an order per feature (`AI_ORDER_<TASK>`, e.g. `AI_ORDER_VOICE=2,1`), the providers it does
+  not name follow so the fallback stays shared; a limit per user per hour across features (`AI_USER_HOURLY_LIMIT`, default 60; in memory, so
+  approximate: it protects the free quota, it is not security); a total wait per request (`AI_TOTAL_WAIT_MS`, default 25 s); a usage log
+  (feature, provider, model, outcome, time; never the user, the text or the key). Free providers checked: Groq, Gemini, Mistral, OpenRouter
+  (only 50 requests/day for all its free models), NVIDIA NIM, Cloudflare Workers AI, AxForge. Each new AI feature adds its name to `AiTask`
+  and keeps its own fallback; the AI still only proposes (R7).
 - **S05/S06 share report (23 Nov), reverses «the link never shows money» (21 Nov):** money is an opt-in section per link, off by default,
   confirmed by the owner, TOTALS only (budget, spent = before + recorded via `totalSpent`, % via `spentShareOfBudget`, spent in the period);
   materials = quantities only (no prices, no suppliers); no photos; a one-month period (fixed once made) limits the ACTIVITY shown (checklists,
