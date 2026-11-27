@@ -25,7 +25,9 @@ describe('checkVoiceProposal (voice fill-in, 27 Nov 2026)', () => {
       ctx,
     );
     expect(p.values).toEqual({});
-    expect(p.dropped.sort()).toEqual(['amount', 'expenseType', 'paidOn', 'payee', 'phaseId', 'title']);
+    // A future date is not filled either; since 28 Nov 2026 it is returned apart (futureDate), not as «not understood».
+    expect(p.dropped.sort()).toEqual(['amount', 'expenseType', 'payee', 'phaseId', 'title']);
+    expect(p.futureDate).toBe('2026-11-28');
     expect(checkVoiceProposal({ amount: '12.3456' }, ctx).dropped).toEqual(['amount']); // more than 3 decimals
     expect(checkVoiceProposal({ paidOn: '27/11/2026' }, ctx).dropped).toEqual(['paidOn']);
   });
@@ -50,5 +52,17 @@ describe('fillUntouched', () => {
     const p = checkVoiceProposal({ title: 'حديد', amount: '4000', expenseType: 'materials', paidOn: '2026-11-26' }, ctx);
     expect(fillUntouched(p, ['amount'])).toEqual({ title: 'حديد', expenseType: 'materials', paidOn: '2026-11-26' });
     expect(fillUntouched(p, ['title', 'amount', 'expenseType', 'paidOn'])).toEqual({});
+  });
+});
+
+describe('a date said after today (owner\'s report of 28 Nov 2026)', () => {
+  it('is not filled and not «not understood»: it is returned apart, so the owner is told why', () => {
+    const raw = { title: 'حوائط', amount: '1000', paidOn: '2027-01-01' };
+    const p = checkVoiceProposal(raw, { phaseIds: [], today: '2026-11-28' });
+    expect(p.values).toEqual({ title: 'حوائط', amount: '1000' });
+    expect(p.dropped).toEqual([]);
+    expect(p.futureDate).toBe('2027-01-01');
+    expect(raw.paidOn).toBe('2027-01-01'); // the model's answer is not changed
+    expect(checkVoiceProposal({ paidOn: '2026-11-28' }, { phaseIds: [], today: '2026-11-28' })).toEqual({ values: { paidOn: '2026-11-28' }, dropped: [] });
   });
 });

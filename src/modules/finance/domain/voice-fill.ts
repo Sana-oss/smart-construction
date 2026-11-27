@@ -28,6 +28,11 @@ export interface VoiceProposal {
   values: Partial<Record<VoiceField, string>>;
   /** Fields the model gave but that failed the rules (dropped, never shown as filled). */
   dropped: VoiceField[];
+  /**
+   * A date that was said and understood but is after today («1/1/2027»): not filled (an expense is recorded on the day it was paid,
+   * as on the form), and said apart from «not understood» so the owner knows why (owner's report of 28 Nov 2026).
+   */
+  futureDate?: string;
 }
 
 const clean = (v: unknown): string | null => {
@@ -54,7 +59,7 @@ export function checkVoiceProposal(raw: unknown, ctx: VoiceContext): VoicePropos
   const values: Partial<Record<VoiceField, string>> = {};
   const dropped: VoiceField[] = [];
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return { values, dropped };
-  const r = raw as Record<string, unknown>;
+  const r = { ...(raw as Record<string, unknown>) };
   const take = (field: VoiceField, check: (s: string) => string | null) => {
     const s = clean(r[field]);
     if (s === null) return;
@@ -70,6 +75,12 @@ export function checkVoiceProposal(raw: unknown, ctx: VoiceContext): VoicePropos
     return isUuid(id) && ctx.phaseIds.includes(id) ? id : null;
   });
   take('payee', (s) => (length(s) <= EXPENSE_PAYEE_MAX ? s : null));
+  let futureDate: string | undefined;
+  const said = clean(r.paidOn);
+  if (said !== null && isIsoDate(said) && said > ctx.today) {
+    futureDate = said;
+    delete r.paidOn;
+  }
   take('paidOn', (s) => (isIsoDate(s) && s <= ctx.today ? s : null));
   take('currency', (s) => (isCurrency(s.toUpperCase()) ? s.toUpperCase() : null));
   take('originalAmount', (s) => amountOf(s));
@@ -82,7 +93,7 @@ export function checkVoiceProposal(raw: unknown, ctx: VoiceContext): VoicePropos
   } else {
     delete values.originalAmount;
   }
-  return { values, dropped };
+  return futureDate ? { values, dropped, futureDate } : { values, dropped };
 }
 
 /**

@@ -152,13 +152,22 @@ export function readExpenseLocally(said: string, ctx: LocalReadContext): Record<
     }
   }
 
-  // The phase: the longest phase name said.
+  // The phase: the longest phase name said in full; else a distinctive word of one name («المباني» for «المباني والتأسيسات»), when
+  // it points to exactly one phase (owner's report of 28 Nov 2026: the phase never changed).
   const said_ = ` ${text} `;
-  const phase = ctx.phases
-    .map((p) => ({ p, n: normalizeArabic(p.name) }))
-    .filter(({ n }) => n !== '' && said_.includes(` ${n} `))
-    .sort((a, b) => b.n.length - a.n.length)[0];
+  const named = ctx.phases.map((p) => ({ p, n: normalizeArabic(p.name) }));
+  const phase = named.filter(({ n }) => n !== '' && said_.includes(` ${n} `)).sort((a, b) => b.n.length - a.n.length)[0];
   if (phase) out.phaseId = phase.p.id;
+  else {
+    const saidWords = new Set(tokens.map((t) => t.norm.replace(/^و(?=ال)/, '')));
+    const byWord = named.filter(({ n }) =>
+      n
+        .split(' ')
+        .map((w) => w.replace(/^و(?=ال)/, ''))
+        .some((w) => [...w].length >= 5 && saidWords.has(w)),
+    );
+    if (byWord.length === 1) out.phaseId = byWord[0].p.id;
+  }
 
   const isStop = (t: Token) => STOP_AFTER_TITLE.has(t.norm) || numberWord(t.norm) !== null || CURRENCY_WORDS.has(t.norm);
 
