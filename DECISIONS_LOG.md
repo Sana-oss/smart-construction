@@ -89,6 +89,10 @@ read-only share link); hard-blocking phase closure or work start; WhatsApp, supp
   `phase_closing_checks` (+ audit) in the same transaction; written only by `update_phase_schedule` (9th param `p_handover_gaps`: null = flag
   off, [] = complete). Weekly mail: phases finished this week without full handover, materials consumed over by latest count.
   `phase.closing_requested` is not emitted: the app composes quality + materials, as for readiness and defects.
+- **Voice fill-in of the quick expense (27 Nov, FR-FIN-13; «the most important feature», before 3.6):** browser speech first, Whisper
+  recording as backup; a chain of free OpenRouter models (more providers by config: `AI_CHAT_2_*`, `AI_CHAT_3_*`), a failed model rests
+  (10 min after quota, 1 min after no answer), then a LOCAL rule reader so it never stops; only untouched fields are filled, every value
+  through the form's rules, phases only by the project's ids, no computing (R5), nothing saved until the owner saves (R7). Flag `voice`.
 - **S05/S06 share report (23 Nov), reverses «the link never shows money» (21 Nov):** money is an opt-in section per link, off by default,
   confirmed by the owner, TOTALS only (budget, spent = before + recorded via `totalSpent`, % via `spentShareOfBudget`, spent in the period);
   materials = quantities only (no prices, no suppliers); no photos; a one-month period (fixed once made) limits the ACTIVITY shown (checklists,

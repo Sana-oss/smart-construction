@@ -496,3 +496,14 @@ ul.list {
     break-inside: avoid;
   }
 }
+
+/* Voice fill-in (27 Nov 2026): the button and its notes, above the fields. */
+.voiceBox {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  margin-block-end: var(--space-3);
+  border: 1px dashed var(--color-border, currentColor);
+  border-radius: 12px;
+}

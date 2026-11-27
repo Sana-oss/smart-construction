@@ -2,8 +2,9 @@
 
 ## 1. Immediate next action
 
-**Merge PR #61: it now holds 3.20 slice 2 (receipt photo offline) AND the S05/S06 share report (0040, 0041 applied to staging).** Then ask
-the owner what is next: 3.6 knowledge base and assistant, or delivery preparation. Keep the weekly update of `Arefak-Uni/P12`.
+**Open and merge the pull request of the voice fill-in (FR-FIN-13, branch `feat/voice-fill`, no migration).** The owner then creates a NEW
+free OpenRouter key (the one pasted in the chat must be deleted) and sets `AI_CHAT_BASE_URL`, `AI_CHAT_MODELS`, `AI_CHAT_API_KEY` in Vercel;
+then pick two or three free models with good Arabic and try them. Next: 3.6 knowledge base, then the UX polish slice, then delivery.
 
 With about six weeks to the 1 January 2027 delivery, prefer small, bounded items and keep the last weeks for review, testing and
 the committee documentation.
@@ -17,6 +18,13 @@ the committee documentation.
 - Review the expenses report screen (and its print) and the share-link screens (`/share`, `/share/[token]`) with the designer: no design screen existed for them.
 - 3.22 trade packs — **blocked on the engineer** (D7, D8); engine (quality checklists) is ready.
 - Engineer review of unreviewed content (D4, D10, rebar coefficient 162, readiness and stop-plan templates) — external.
+
+**After all features (owner's decision of 24 Nov 2026) — a UX polish slice, before or within delivery preparation**
+- Shimmer loading skeletons (`loading.tsx` per main section; none exist yet), staggered list entrances, smooth screen transitions
+  (View Transitions), a toast after saving; all respecting `prefers-reduced-motion`. Mostly plain CSS; a small library only with the
+  owner's approval (e.g. `sonner` for toasts). Check the colleague's Figma design first for drawn loading/motion states.
+- Decided against React Native for v1 (24 Nov): the web app can do these effects; a native app stays future work in the report
+  (the database, RLS and pure domains are reusable; the 75 pages, 109 UI files, 28 Server Action files and 36 e2e specs are not).
 
 **P3 — later (priority 3–4 in the master reference)**
 - The outbox worker (needs the service role, server-only). The worker must skip purchases that already have `expense_ref` (see DECISIONS_LOG).

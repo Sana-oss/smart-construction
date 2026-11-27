@@ -11,6 +11,8 @@
 // With no signal (3.20, while the feature flag 'offline' is on): the expense is checked with the same rules and kept on the phone
 // with its client_op_id, then sent by the sync when the signal returns (OfflineSync). Slice 2: the receipt photo is kept with it
 // and uploaded just before it is sent; if the phone has no room for the photo, the expense is kept without it and the screen says so.
+// Voice fill-in (27 Nov 2026): «قل المصروف» proposes values for the fields the owner has not touched; the form is rebuilt with them
+// (the same way as after a refusal), says which it filled, and the owner reviews and saves. Nothing is saved by the voice.
 
 import Link from 'next/link';
 import { startTransition, useActionState, useEffect, useRef, useState } from 'react';
@@ -22,6 +24,7 @@ import { PROJECT_FILES_BUCKET } from '@/platform/supabase/storage';
 import type { SavedExpense } from '../application/create-expense';
 import { validateNewExpense, type ExpenseError } from '../domain/expense';
 import { queueExpense, type QueuedExpense } from '../domain/offline-expense';
+import { fillUntouched, VOICE_FIELDS, type VoiceField } from '../domain/voice-fill';
 import { deviceExpenseQueue } from '../infra/device-expense-queue';
 import { createExpenseAction, prepareReceiptUploadAction, type ExpenseFormState } from './actions';
 import { EXPENSE_VALUE_FIELDS, type ExpenseValueField } from './expense-form-values';
@@ -29,7 +32,9 @@ import { announceChange, OFFLINE_CHANGED_EVENT } from './offline-sync';
 import { ExpenseFields, type LatestRates } from './ExpenseFields';
 import { BackIcon } from './icons';
 import { ForeignNote } from './ForeignNote';
-import { currencyTextAr, expenseErrorsAr, expenseFailedAr, expenseTextAr as t, expenseTypeAr, offlineTextAr, type ExpenseFieldErrors } from './messages.ar';
+import { currencyTextAr, expenseErrorsAr, expenseFailedAr, expenseTextAr as t, expenseTypeAr, offlineTextAr, voiceTextAr, type ExpenseFieldErrors } from './messages.ar';
+import { VoiceFill, type VoiceOutcome } from './VoiceFill';
+import type { ExpenseFormValues } from './expense-form-values';
 import { EXPENSES_PATH, SYNC_PATH } from './routes';
 import styles from './expense.module.css';
 
@@ -50,6 +55,8 @@ interface Props {
   rates: LatestRates;
   /** 3.20: with the feature flag 'offline' on, who is typing and for which project (a waiting expense keeps both). */
   offline?: { userId: string; projectId: string } | null;
+  /** Voice fill-in, when a model is configured (and whether the server has the speech-to-text backup); null = no button. */
+  voice?: { backup: boolean } | null;
 }
 
 /** The form's state: the server's answer, or (3.20) the expense kept on the phone. */
@@ -81,7 +88,7 @@ export function QuickExpenseForm(props: Props) {
   return <ExpenseRound key={round} {...props} onAnother={() => setRound((r) => r + 1)} />;
 }
 
-function ExpenseRound({ phases, today, homeHref, rates, offline = null, onAnother }: Props & { onAnother: () => void }) {
+function ExpenseRound({ phases, today, homeHref, rates, offline = null, voice = null, onAnother }: Props & { onAnother: () => void }) {
   /** Slice 2: the receipt photo to keep on the phone with the expense (set by send() when it cannot be uploaded now). */
   const photoForPhone = useRef<Blob | null>(null);
 
@@ -121,6 +128,44 @@ function ExpenseRound({ phases, today, homeHref, rates, offline = null, onAnothe
     }
   }
   const [state, formAction, pending] = useActionState(saveOrKeep, initialState);
+
+  // What the form is rebuilt with: the server's values after a refusal, or (voice) the current values plus the proposal.
+  const [shown, setShown] = useState<ExpenseFormValues | undefined>(undefined);
+  useEffect(() => {
+    if (state.values) setShown(state.values);
+  }, [state.values]);
+  const formRef = useRef<HTMLFormElement>(null);
+  /** Fields the owner typed in or changed: the voice never changes them. */
+  const touched = useRef(new Set<string>());
+  const [voiceNote, setVoiceNote] = useState<{ lines: string[]; error: boolean } | null>(null);
+  const markTouched = (e: { target: EventTarget }) => {
+    const name = e.target instanceof Element ? e.target.getAttribute('name') : null;
+    if (name) touched.current.add(name);
+  };
+
+  function applyVoice(result: VoiceOutcome) {
+    if (!result.ok) {
+      setVoiceNote({ lines: [voiceTextAr.failed[result.reason]], error: true });
+      return;
+    }
+    const current = formRef.current ? readValues(new FormData(formRef.current)) : ({} as Record<string, string>);
+    const fill = fillUntouched({ values: result.values, dropped: result.dropped }, VOICE_FIELDS.filter((f) => touched.current.has(f)));
+    const next: ExpenseFormValues = { ...current, ...fill };
+    // A currency chosen by voice starts with the owner's latest rate, as choosing it by hand does (never a rate from the model).
+    if (fill.currency && !current.rate) next.rate = rates[fill.currency as keyof typeof rates]?.lydPerUnit.replace(/\.?0+$/, '') ?? '';
+    const filled = (Object.keys(fill) as VoiceField[]).map((f) => voiceTextAr.fields[f]);
+    const dropped = result.dropped.map((f) => voiceTextAr.fields[f]);
+    setShown(next);
+    setVoiceNote({
+      error: false,
+      lines: [
+        voiceTextAr.heard(result.heard),
+        filled.length > 0 ? voiceTextAr.filled(filled.join('، ')) : voiceTextAr.nothingFilled,
+        ...(dropped.length > 0 ? [voiceTextAr.notUnderstood(dropped.join('، '))] : []),
+        ...(result.source === 'local' ? [voiceTextAr.localNote] : []),
+      ],
+    });
+  }
 
   // 3.20: how many expenses wait on this phone (shown as a hint above the form).
   const [waiting, setWaiting] = useState(0);
@@ -232,7 +277,7 @@ function ExpenseRound({ phases, today, homeHref, rates, offline = null, onAnothe
   if (state.queued) return <KeptOnPhone expense={state.queued} receiptNotKept={state.receiptNotKept === true} onAnother={onAnother} />;
 
   const errors = state.fieldErrors ?? {};
-  const values = state.values ?? {};
+  const values = shown ?? {};
 
   return (
     <main className={styles.screen}>
@@ -259,7 +304,10 @@ function ExpenseRound({ phases, today, homeHref, rates, offline = null, onAnothe
             void send(new FormData(e.currentTarget));
           }}
           noValidate
-          key={JSON.stringify(state.values ?? {})}
+          key={JSON.stringify(shown ?? {})}
+          ref={formRef}
+          onInput={markTouched}
+          onChange={markTouched}
         >
           {state.formError && (
             <p role="alert" className={styles.errorSummary}>
@@ -270,6 +318,14 @@ function ExpenseRound({ phases, today, homeHref, rates, offline = null, onAnothe
             <p className={styles.info}>
               <Link href={SYNC_PATH}>{offlineTextAr.waitingHint(waiting)}</Link>
             </p>
+          )}
+          {voice && <VoiceFill backup={voice.backup} onResult={applyVoice} disabled={busy} />}
+          {voiceNote && (
+            <div role="status" className={voiceNote.error ? styles.errorSummary : styles.info}>
+              {voiceNote.lines.map((l) => (
+                <p key={l}>{l}</p>
+              ))}
+            </div>
           )}
           <p className={styles.hint}>{t.requiredHint}</p>
           <input type="hidden" name="clientOpId" value={clientOpId} />
