@@ -5,6 +5,7 @@
 // everything again. The project and its phases come from the session, never from the browser.
 
 import { todayInTripoli } from '@/shared-kernel';
+import { getSignedInUserId } from '@/modules/identity';
 import { getMyProject } from '@/modules/projects';
 import { proposeExpenseFromAudio, proposeExpenseFromText, type VoiceFailure } from '../application/voice-fill';
 import type { VoiceField } from '../domain/voice-fill';
@@ -18,11 +19,13 @@ export type VoiceActionResult =
 const AUDIO_MAX_BYTES = 900_000;
 
 async function context() {
-  const project = await getMyProject();
+  const [userId, project] = await Promise.all([getSignedInUserId(), getMyProject()]);
   // The quick expense is for those who write money (the owner, the old editor): the same check as its page.
-  if (!project || !project.access.canWriteMoney) return null;
+  if (!userId || !project || !project.access.canWriteMoney) return null;
   const now = new Date();
   return {
+    // For the AI's hourly limit per user (platform/ai): never sent to a model or logged.
+    userId,
     phases: project.phases.map((p) => ({ id: p.id, name: p.name })),
     today: todayInTripoli(now),
     yesterday: todayInTripoli(new Date(now.getTime() - 24 * 60 * 60 * 1000)),
@@ -33,7 +36,7 @@ async function context() {
 export async function proposeFromSpeechAction(said: string): Promise<VoiceActionResult> {
   const ctx = await context();
   if (!ctx) return { ok: false, reason: 'not_allowed' };
-  const r = await proposeExpenseFromText(aiTextModel, typeof said === 'string' ? said : '', ctx);
+  const r = await proposeExpenseFromText(aiTextModel(ctx.userId), typeof said === 'string' ? said : '', ctx);
   return r.ok ? { ok: true, heard: r.heard, values: r.proposal.values, dropped: r.proposal.dropped, source: r.source } : r;
 }
 
@@ -45,6 +48,6 @@ export async function proposeFromRecordingAction(form: FormData): Promise<VoiceA
   if (!(audio instanceof Blob) || audio.size === 0 || audio.size > AUDIO_MAX_BYTES || !audio.type.startsWith('audio/')) {
     return { ok: false, reason: 'nothing_said' };
   }
-  const r = await proposeExpenseFromAudio(aiSpeechToText, aiTextModel, audio, ctx);
+  const r = await proposeExpenseFromAudio(aiSpeechToText(ctx.userId), aiTextModel(ctx.userId), audio, ctx);
   return r.ok ? { ok: true, heard: r.heard, values: r.proposal.values, dropped: r.proposal.dropped, source: r.source } : r;
 }
