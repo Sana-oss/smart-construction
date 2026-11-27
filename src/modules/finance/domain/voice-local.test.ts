@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { checkVoiceProposal } from './voice-fill';
-import { normalizeArabic, readExpenseLocally } from './voice-local';
+import { normalizeArabic, readExpenseLocally, stripInvisible } from './voice-local';
 
 const STRUCT = '7f1c0d2e-5b8a-4c3d-9e6f-1a2b3c4d5e6f';
 const FOUND = '8a2d1e3f-6c9b-4d4e-8f70-2b3c4d5e6f70';
@@ -62,5 +62,20 @@ describe('readExpenseLocally (the last resort, 27 Nov 2026)', () => {
     expect(p.values).toEqual({ title: 'حديد', amount: '4000', expenseType: 'materials', payee: 'مورد الأمل', paidOn: '2026-11-27' });
     // a one-letter «title» is dropped by the check, as a typed one would be
     expect(checkVoiceProposal(read('ب ألف دينار'), { phaseIds: [], today: ctx.today }).values.title).toBeUndefined();
+  });
+});
+
+describe('what a real phone said (27 Nov 2026)', () => {
+  it('direction marks and Latin digits with a comma: «‏10,000 دينار قيمة المشتريات»', () => {
+    const said = '\u200F10,000 دينار قيمة المشتريات';
+    expect(stripInvisible(said)).toBe('10,000 دينار قيمة المشتريات');
+    expect(read(said)).toEqual({ amount: '10000', title: 'المشتريات', expenseType: 'materials' });
+  });
+  it('invisible marks anywhere do not break words, numbers or names', () => {
+    expect(read('اشتريت\u200F حديد\u200E بـ\u200F 4000 من\u200F مورد الأمل').payee).toBe('مورد الأمل');
+    expect(read('\u202B2,500.5\u202C دينار نقل').amount).toBe('2500.5');
+  });
+  it('filler words before the thing paid for are skipped', () => {
+    expect(read('دفعت ثمن حديد بألفين').title).toBe('حديد');
   });
 });

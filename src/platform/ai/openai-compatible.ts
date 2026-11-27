@@ -71,11 +71,18 @@ async function chatOnce(e: Endpoint, system: string, user: string): Promise<AiRe
       // Short: if this model is slow, the next one (or the local reader) answers instead.
       signal: AbortSignal.timeout(12_000),
     });
-    if (!res.ok) return { ok: false, reason: failureOf(res.status) };
+    if (!res.ok) {
+      // Why a model did not answer, for the server log: the model's name and the HTTP status only (never the key or the sentence).
+      console.warn(`[ai] ${e.model} answered HTTP ${res.status}`);
+      return { ok: false, reason: failureOf(res.status) };
+    }
     const body = (await res.json()) as { choices?: { message?: { content?: unknown } }[] };
     const text = body.choices?.[0]?.message?.content;
-    return typeof text === 'string' && text.trim() !== '' ? { ok: true, text } : { ok: false, reason: 'unavailable' };
-  } catch {
+    if (typeof text === 'string' && text.trim() !== '') return { ok: true, text };
+    console.warn(`[ai] ${e.model} answered with no text`);
+    return { ok: false, reason: 'unavailable' };
+  } catch (error) {
+    console.warn(`[ai] ${e.model} gave no answer (${error instanceof Error ? error.name : 'error'})`);
     return { ok: false, reason: 'unavailable' };
   }
 }
