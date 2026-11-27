@@ -7,9 +7,14 @@ import { toAsciiDigits } from '@/shared-kernel';
 // (it only knows the words below) but it never fails; what it cannot read stays empty for the owner to type.
 // The keyword lists say what a word usually means on a Libyan site; they are a reading aid, not engineering content.
 
+/** Invisible marks a speech engine puts around text: direction marks (RLM, LRM, embeddings, isolates), zero-width spaces, BOM. */
+const INVISIBLE = /[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g;
+/** The sentence without those marks («‏10,000» said by the browser carries a RLM that broke the number). */
+export const stripInvisible = (s: string): string => s.replace(INVISIBLE, '');
+
 /** Letters written differently for the same sound -> one form, diacritics and tatweel removed, digits to ASCII. */
 export function normalizeArabic(s: string): string {
-  return toAsciiDigits(s)
+  return toAsciiDigits(stripInvisible(s))
     .replace(/[ً-ْـ]/g, '')
     .replace(/[أإآ]/g, 'ا')
     .replace(/ة/g, 'ه')
@@ -35,10 +40,12 @@ const MILLION = new Set(['مليون', 'ملايين']);
 const CURRENCY_WORDS = new Set(['دينار', 'دنانير', 'ليبي', 'د.ل', 'دل']);
 const BUY_VERBS = new Set(['اشتريت', 'اشترينا', 'شريت', 'شرينا', 'دفعت', 'دفعنا', 'خلصت', 'خلصنا', 'جبت', 'جبنا', 'صرفت', 'صرفنا']);
 const STOP_AFTER_TITLE = new Set(['من', 'ب', 'في', 'على', 'اليوم', 'امس', 'دينار', 'لل', 'حق']);
+/** Words that only introduce the thing paid for («قيمة المشتريات» -> المشتريات, «ثمن حديد» -> حديد). */
+const TITLE_FILLER = new Set(['قيمه', 'ثمن', 'مبلغ', 'سعر', 'تكلفه', 'كلفه', 'دفعه']);
 
 /** What a word usually means (decided by the owner's examples; easy to extend). */
 const TYPE_WORDS: Record<'materials' | 'labor' | 'services', string[]> = {
-  materials: ['حديد', 'اسمنت', 'سمنت', 'بلوك', 'طوب', 'رمل', 'حصى', 'حصمه', 'خشب', 'سيراميك', 'بلاط', 'دهان', 'مواسير', 'اسلاك', 'جبس', 'مواد'],
+  materials: ['مشتريات', 'حديد', 'اسمنت', 'سمنت', 'بلوك', 'طوب', 'رمل', 'حصى', 'حصمه', 'خشب', 'سيراميك', 'بلاط', 'دهان', 'مواسير', 'اسلاك', 'جبس', 'مواد'],
   labor: ['عمال', 'عامل', 'يوميه', 'يوميات', 'بناي', 'بناء', 'سباك', 'كهربائي', 'نجار', 'حداد', 'مقاول', 'اجره عامل', 'عماله'],
   services: ['نقل', 'شحن', 'ايجار', 'كري', 'كراء', 'رسوم', 'تصميم', 'خدمه', 'خدمات'],
 };
@@ -124,7 +131,7 @@ export interface LocalReadContext {
 
 /** The sentence -> the raw fields (same keys as the model's answer). Pass the result to checkVoiceProposal. */
 export function readExpenseLocally(said: string, ctx: LocalReadContext): Record<string, string> {
-  const rawWords = said.trim().split(/\s+/).filter(Boolean);
+  const rawWords = stripInvisible(said).trim().split(/\s+/).filter(Boolean);
   const tokens: Token[] = rawWords.map((raw) => ({ raw, norm: normalizeArabic(raw).replace(/[.!؟?]+$/, '') }));
   const text = tokens.map((t) => t.norm).join(' ');
   const out: Record<string, string> = {};
@@ -166,12 +173,23 @@ export function readExpenseLocally(said: string, ctx: LocalReadContext): Record<
     if (words.length > 0) out.payee = words.join(' ');
   }
 
-  // What was paid for: the words after a buying verb (or from the start), until a stop word, at most four.
+  // What was paid for: the words after a buying verb (or from the start), until a stop word, at most four. When the sentence starts
+  // with the amount («10,000 دينار قيمة المشتريات»), the words after the amount are taken instead.
   const verbAt = tokens.findIndex((t) => BUY_VERBS.has(t.norm));
-  const titleWords: string[] = [];
-  for (const t of tokens.slice(verbAt >= 0 ? verbAt + 1 : 0)) {
-    if (isStop(t) || BUY_VERBS.has(t.norm) || titleWords.length === 4) break;
-    titleWords.push(t.raw);
+  const collect = (from: Token[]) => {
+    const words: string[] = [];
+    for (const t of from) {
+      if (words.length === 0 && TITLE_FILLER.has(t.norm)) continue;
+      if (isStop(t) || BUY_VERBS.has(t.norm) || words.length === 4) break;
+      words.push(t.raw);
+    }
+    return words;
+  };
+  let titleWords = collect(tokens.slice(verbAt >= 0 ? verbAt + 1 : 0));
+  if (titleWords.length === 0 && amount) {
+    const after = tokens.slice(amount.end);
+    const skipCurrency = after.findIndex((t) => !CURRENCY_WORDS.has(t.norm));
+    titleWords = collect(skipCurrency >= 0 ? after.slice(skipCurrency) : []);
   }
   if (titleWords.length > 0) out.title = titleWords.join(' ');
   return out;

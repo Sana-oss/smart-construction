@@ -1,7 +1,7 @@
 import { CURRENCIES } from '../domain/currency';
 import { EXPENSE_TYPES } from '../domain/expense';
 import { checkVoiceProposal, type VoiceProposal } from '../domain/voice-fill';
-import { readExpenseLocally } from '../domain/voice-local';
+import { readExpenseLocally, stripInvisible } from '../domain/voice-local';
 
 // Use case: from what the owner said to a PROPOSAL for the quick-expense form (owner's decisions of 27 Nov 2026). Runs on the
 // SERVER (the model's key never reaches the browser, rule R8). The model only copies what was said into fields; it never computes
@@ -85,7 +85,7 @@ export type ProposeResult = { ok: true; proposal: VoiceProposal; heard: string; 
 
 /** From the words to a checked proposal. `phaseIds` of the context are the only phases a proposal may name. */
 export async function proposeExpenseFromText(model: TextModel, said: string, ctx: VoicePromptContext): Promise<ProposeResult> {
-  const heard = said.trim().replace(/\s+/g, ' ');
+  const heard = stripInvisible(said).trim().replace(/\s+/g, ' ');
   if (heard === '' || [...heard].length > VOICE_TEXT_MAX) return { ok: false, reason: 'nothing_said' };
   const check = { phaseIds: ctx.phases.map((p) => p.id.toLowerCase()), today: ctx.today };
   const answer = await model.complete(buildVoicePrompt(ctx), heard, (text) => extractJsonObject(text) !== null);
