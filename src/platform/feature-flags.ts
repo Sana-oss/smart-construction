@@ -7,7 +7,8 @@ import { createServerSupabase } from './supabase/server';
 // Read with the signed-in user's client (any signed-in user may read the flags). A missing row means ON (the column's
 // default); a read error means OFF, so a broken read never shows a half-working part.
 
-export type FeatureFlag = 'offline' | 'handover';
+// 'voice' (27 Nov 2026): voice fill-in of the quick expense. No row is needed (missing = on); insert ('voice', false) to switch it off.
+export type FeatureFlag = 'offline' | 'handover' | 'voice';
 
 export const isFeatureEnabled = cache(async (flag: FeatureFlag): Promise<boolean> => {
   const supabase = await createServerSupabase();

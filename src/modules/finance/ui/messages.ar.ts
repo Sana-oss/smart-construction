@@ -781,3 +781,36 @@ export const offlineTextAr = {
   context: 'تُرسل التغييرات تلقائيًا بعد عودة الاتصال، وتظهر نتيجة كل منها هنا.',
   attempts: (n: number) => (n === 0 ? '' : `محاولات: ${n}`),
 } as const;
+
+// Voice fill-in of the quick expense (owner's decisions of 27 Nov 2026). The system proposes; the owner reviews and saves.
+export const voiceTextAr = {
+  button: 'قل المصروف',
+  buttonNote: 'تكلّم وسنملأ الحقول الفارغة لتراجعها',
+  listening: 'أستمع… تكلّم الآن',
+  recording: 'أسجّل… اضغط للإيقاف',
+  stop: 'إيقاف',
+  thinking: 'جارٍ فهم ما قلته…',
+  privacy: 'يُرسل ما تقوله إلى خدمة ذكاء اصطناعي خارجية لفهمه. لا يُحفظ شيء حتى تضغط «حفظ المصروف».',
+  heard: (text: string) => `سمعت: «${text}»`,
+  filled: (fields: string) => `ملأتُ: ${fields}. راجعها قبل الحفظ.`,
+  nothingFilled: 'لم أجد ما أملؤه في الحقول الفارغة. اكتب الحقول بنفسك أو أعد المحاولة.',
+  notUnderstood: (fields: string) => `لم أفهم: ${fields}، فتركتها كما هي.`,
+  fields: {
+    title: 'اسم المصروف',
+    amount: 'المبلغ',
+    expenseType: 'النوع',
+    phaseId: 'المرحلة',
+    payee: 'المورد',
+    paidOn: 'التاريخ',
+    currency: 'العملة',
+    originalAmount: 'المبلغ بالعملة الأخرى',
+  },
+  failed: {
+    not_configured: 'الإدخال بالصوت غير متاح الآن.',
+    quota: 'نفدت الحصة المجانية للإدخال بالصوت مؤقتًا. اكتب الحقول بنفسك وأعد المحاولة لاحقًا.',
+    unavailable: 'تعذّر فهم الصوت الآن. تحقق من الاتصال وأعد المحاولة، أو اكتب الحقول بنفسك.',
+    nothing_said: 'لم أسمع شيئًا واضحًا. أعد المحاولة وتكلّم قرب الهاتف.',
+    no_microphone: 'لم يُسمح باستعمال الميكروفون. اسمح به من إعدادات المتصفح، أو اكتب الحقول بنفسك.',
+    not_allowed: 'الإدخال بالصوت لمن يسجّل المصروفات في هذا المشروع.',
+  },
+} as const;

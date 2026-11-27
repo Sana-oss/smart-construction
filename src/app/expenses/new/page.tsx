@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation';
 import { todayInTripoli } from '@/shared-kernel';
 import { expenseTextAr as t, getLatestRates, QuickExpenseForm } from '@/modules/finance';
 import { getSignedInUserId, SIGN_IN_PATH } from '@/modules/identity';
+import { isAiChatConfigured, isAiSpeechConfigured } from '@/platform/ai/openai-compatible';
 import { isFeatureEnabled } from '@/platform/feature-flags';
 import { currentPhaseOf, getMyProject, PROJECT_HOME_PATH, SETUP_DETAILS_PATH } from '@/modules/projects';
 
@@ -25,6 +26,8 @@ export default async function NewExpensePage() {
       rates={await getLatestRates(project.id)}
       // 3.20: with no signal the expense waits on the phone for this user and project (feature flag 'offline').
       offline={(await isFeatureEnabled('offline')) ? { userId, projectId: project.id } : null}
+      // Voice fill-in: offered only when a model is configured on the server and the flag 'voice' is on.
+      voice={isAiChatConfigured() && (await isFeatureEnabled('voice')) ? { backup: isAiSpeechConfigured() } : null}
     />
   );
 }
