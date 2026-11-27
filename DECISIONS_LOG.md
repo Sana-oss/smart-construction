@@ -100,6 +100,11 @@ read-only share link); hard-blocking phase closure or work start; WhatsApp, supp
   (feature, provider, model, outcome, time; never the user, the text or the key). Free providers checked: Groq, Gemini, Mistral, OpenRouter
   (only 50 requests/day for all its free models), NVIDIA NIM, Cloudflare Workers AI, AxForge. Each new AI feature adds its name to `AiTask`
   and keeps its own fallback; the AI still only proposes (R7).
+- **Voice fixes after the owner's phone test (28 Nov):** a date said and understood but after today is not filled (as on the form)
+  and is explained apart («لم يأتِ بعد»), never as «not understood»; the phase may be named by part of its name or by a work clearly
+  in it, left empty when ambiguous; the local reader matches a distinctive word of one phase name; answers get 1500 tokens (thinking
+  models gave no text in 400); HTTP 402 rests like a used-up quota. Providers tried live: Groq, Gemini (3.5-flash-lite), Cloudflare
+  work; OpenRouter slow and unreliable; Mistral needs its free plan activated; NVIDIA needs a non-thinking model.
 - **S05/S06 share report (23 Nov), reverses «the link never shows money» (21 Nov):** money is an opt-in section per link, off by default,
   confirmed by the owner, TOTALS only (budget, spent = before + recorded via `totalSpent`, % via `spentShareOfBudget`, spent in the period);
   materials = quantities only (no prices, no suppliers); no photos; a one-month period (fixed once made) limits the ACTIVITY shown (checklists,

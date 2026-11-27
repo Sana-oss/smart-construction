@@ -162,6 +162,7 @@ function ExpenseRound({ phases, today, homeHref, rates, offline = null, voice = 
         voiceTextAr.heard(result.heard),
         filled.length > 0 ? voiceTextAr.filled(filled.join('، ')) : voiceTextAr.nothingFilled,
         ...(dropped.length > 0 ? [voiceTextAr.notUnderstood(dropped.join('، '))] : []),
+        ...(result.futureDate ? [voiceTextAr.futureDate(result.futureDate)] : []),
         ...(result.source === 'local' ? [voiceTextAr.localNote] : []),
       ],
     });

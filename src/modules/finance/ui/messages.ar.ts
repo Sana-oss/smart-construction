@@ -795,6 +795,9 @@ export const voiceTextAr = {
   filled: (fields: string) => `ملأتُ: ${fields}. راجعها قبل الحفظ.`,
   nothingFilled: 'لم أجد ما أملؤه في الحقول الفارغة. اكتب الحقول بنفسك أو أعد المحاولة.',
   notUnderstood: (fields: string) => `لم أفهم: ${fields}، فتركتها كما هي.`,
+  // A date said but after today: the expense is recorded on the day it was paid (28 Nov 2026). "YYYY-MM-DD" shown as dd/mm/yyyy.
+  futureDate: (iso: string) =>
+    `التاريخ الذي قلته (${iso.split('-').reverse().join('/')}) لم يأتِ بعد، والمصروف يُسجَّل بيوم دفعه، فتركتُ التاريخ كما هو. غيّره إن دُفع في يوم آخر.`,
   localNote: 'الخدمة الذكية غير متاحة الآن، ففُهم كلامك بطريقة مبسّطة. راجع الحقول جيدًا.',
   fields: {
     title: 'اسم المصروف',

@@ -12,7 +12,15 @@ import type { VoiceField } from '../domain/voice-fill';
 import { aiSpeechToText, aiTextModel } from '../infra/ai-voice';
 
 export type VoiceActionResult =
-  | { ok: true; heard: string; values: Partial<Record<VoiceField, string>>; dropped: VoiceField[]; source: 'ai' | 'local' }
+  | {
+      ok: true;
+      heard: string;
+      values: Partial<Record<VoiceField, string>>;
+      dropped: VoiceField[];
+      /** A date said but after today: not filled, explained to the owner. */
+      futureDate?: string;
+      source: 'ai' | 'local';
+    }
   | { ok: false; reason: VoiceFailure | 'not_allowed' };
 
 /** At most this much audio (a few seconds of compressed speech is a few dozen KB). */
@@ -37,7 +45,7 @@ export async function proposeFromSpeechAction(said: string): Promise<VoiceAction
   const ctx = await context();
   if (!ctx) return { ok: false, reason: 'not_allowed' };
   const r = await proposeExpenseFromText(aiTextModel(ctx.userId), typeof said === 'string' ? said : '', ctx);
-  return r.ok ? { ok: true, heard: r.heard, values: r.proposal.values, dropped: r.proposal.dropped, source: r.source } : r;
+  return r.ok ? { ok: true, heard: r.heard, values: r.proposal.values, dropped: r.proposal.dropped, futureDate: r.proposal.futureDate, source: r.source } : r;
 }
 
 /** The backup: the browser could not transcribe, so it sends the recording (Whisper, then the same proposal). */
@@ -49,5 +57,5 @@ export async function proposeFromRecordingAction(form: FormData): Promise<VoiceA
     return { ok: false, reason: 'nothing_said' };
   }
   const r = await proposeExpenseFromAudio(aiSpeechToText(ctx.userId), aiTextModel(ctx.userId), audio, ctx);
-  return r.ok ? { ok: true, heard: r.heard, values: r.proposal.values, dropped: r.proposal.dropped, source: r.source } : r;
+  return r.ok ? { ok: true, heard: r.heard, values: r.proposal.values, dropped: r.proposal.dropped, futureDate: r.proposal.futureDate, source: r.source } : r;
 }

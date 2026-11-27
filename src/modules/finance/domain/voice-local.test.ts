@@ -51,7 +51,8 @@ describe('readExpenseLocally (the last resort, 27 Nov 2026)', () => {
     expect(read('ايجار خلاطة خمسمية دينار').expenseType).toBe('services');
     expect(read('دفعت حديد امس').paidOn).toBe('2026-11-26');
     expect(read('دفعت حديد اول امس').paidOn).toBeUndefined();
-    expect(read('حديد للهيكل الخرساني بألفين').phaseId).toBeUndefined(); // «للهيكل» is not the name said as a whole
+    // «للهيكل» is not the name said as a whole, but «الخرساني» is a distinctive word of only that phase (28 Nov 2026)
+    expect(read('حديد للهيكل الخرساني بألفين').phaseId).toBe(STRUCT);
     expect(read('حديد الهيكل الخرساني بألفين').phaseId).toBe(STRUCT);
     expect(read('حفر الاساسات بألف').phaseId).toBe(FOUND);
   });
@@ -62,6 +63,22 @@ describe('readExpenseLocally (the last resort, 27 Nov 2026)', () => {
     expect(p.values).toEqual({ title: 'حديد', amount: '4000', expenseType: 'materials', payee: 'مورد الأمل', paidOn: '2026-11-27' });
     // a one-letter «title» is dropped by the check, as a typed one would be
     expect(checkVoiceProposal(read('ب ألف دينار'), { phaseIds: [], today: ctx.today }).values.title).toBeUndefined();
+  });
+});
+
+describe('the owner\'s report of 28 Nov 2026', () => {
+  const ctx2 = {
+    ...ctx,
+    phases: [
+      { id: FOUND, name: 'الحفر والأساسات' },
+      { id: STRUCT, name: 'المباني والتأسيسات' },
+    ],
+  };
+  it('a phase is found by a distinctive word of its name, when only one phase has it', () => {
+    expect(readExpenseLocally('طوب للمباني بألفين', ctx2).phaseId).toBeUndefined(); // «للمباني» is not the word as said
+    expect(readExpenseLocally('طوب المباني بألفين', ctx2).phaseId).toBe(STRUCT);
+    expect(readExpenseLocally('حديد الأساسات بألفين', ctx2).phaseId).toBe(FOUND); // «والأساسات» in the name
+    expect(readExpenseLocally('حديد بألفين', ctx2).phaseId).toBeUndefined();
   });
 });
 

@@ -35,7 +35,9 @@ export const isAiChatConfigured = (): boolean => readProviders(process.env).leng
 /** Is the speech-to-text backup configured? (Without it, only the browser's own recognition is used.) */
 export const isAiSpeechConfigured = (): boolean => sttEndpoint() !== null;
 
-const failureOf = (status: number): AiFailure => (status === 429 ? 'quota' : status === 401 || status === 403 ? 'not_configured' : 'unavailable');
+// 402 «payment required» (e.g. a free plan not activated yet, seen with Mistral on 27 Nov 2026) rests like a used-up quota.
+const failureOf = (status: number): AiFailure =>
+  status === 429 || status === 402 ? 'quota' : status === 401 || status === 403 ? 'not_configured' : 'unavailable';
 
 // Kept in this server instance's memory only (a new instance simply starts fresh).
 const resting = new Map<string, number>();
@@ -62,7 +64,8 @@ async function chatOnce(e: Endpoint, system: string, user: string, timeoutMs: nu
       body: JSON.stringify({
         model: e.model,
         temperature: 0,
-        max_tokens: 400,
+        // Room for «thinking» models (Gemini 3, Nemotron): with 400 their thinking used it all and no answer came (27 Nov 2026).
+        max_tokens: 1500,
         messages: [
           { role: 'system', content: system },
           { role: 'user', content: user },
