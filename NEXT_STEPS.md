@@ -2,8 +2,9 @@
 
 ## 1. Immediate next action
 
-**Merge PR #61: it now holds 3.20 slice 2 (receipt photo offline) AND the S05/S06 share report (0040, 0041 applied to staging).** Then ask
-the owner what is next: 3.6 knowledge base and assistant, or delivery preparation. Keep the weekly update of `Arefak-Uni/P12`.
+**Open and merge the pull request of the voice fill-in (FR-FIN-13, branch `feat/voice-fill`, no migration).** The owner then creates a NEW
+free OpenRouter key (the one pasted in the chat must be deleted) and sets `AI_CHAT_BASE_URL`, `AI_CHAT_MODELS`, `AI_CHAT_API_KEY` in Vercel;
+then pick two or three free models with good Arabic and try them. Next: 3.6 knowledge base, then the UX polish slice, then delivery.
 
 With about six weeks to the 1 January 2027 delivery, prefer small, bounded items and keep the last weeks for review, testing and
 the committee documentation.

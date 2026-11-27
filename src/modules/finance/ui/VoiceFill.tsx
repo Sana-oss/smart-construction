@@ -3,7 +3,8 @@
 // «قل المصروف»: the owner speaks and the quick-expense form gets a PROPOSAL for its empty fields (owner's decisions of 27 Nov 2026).
 // 1. The phone's own speech recognition (free, no key) turns the words into text; when the browser cannot (no support, refused, or
 //    no service), and the server has a speech-to-text backup, a short recording is sent instead (Whisper).
-// 2. The server asks the language model for the fields and checks its answer (voice-actions.ts). Nothing is saved here: the form
+// 2. The server asks the model chain (or, when none answers, the local reader) for the fields and checks the answer (voice-actions.ts).
+//    Nothing is saved here: the form
 //    fills only the fields the owner has not touched, says which, and the owner reviews and saves.
 
 import { useRef, useState } from 'react';

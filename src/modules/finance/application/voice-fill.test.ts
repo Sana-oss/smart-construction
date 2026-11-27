@@ -31,10 +31,14 @@ describe('proposeExpenseFromText', () => {
     const r = await proposeExpenseFromText(m, '  اشتريت حديد   بأربعة آلاف من مورد الأمل اليوم ', ctx);
     expect(r).toEqual({
       ok: true,
+      source: 'ai',
       heard: 'اشتريت حديد بأربعة آلاف من مورد الأمل اليوم',
       proposal: { values: { title: 'حديد تسليح', amount: '4000', expenseType: 'materials', phaseId: PHASE, payee: 'مورد الأمل', paidOn: '2026-11-27' }, dropped: [] },
     });
-    expect(m.complete).toHaveBeenCalledWith(buildVoicePrompt(ctx), 'اشتريت حديد بأربعة آلاف من مورد الأمل اليوم');
+    expect(m.complete).toHaveBeenCalledWith(buildVoicePrompt(ctx), 'اشتريت حديد بأربعة آلاف من مورد الأمل اليوم', expect.any(Function));
+    // the chain is told to skip a model whose answer holds no JSON
+    const accept = (m.complete as ReturnType<typeof vi.fn>).mock.calls[0][2] as (t: string) => boolean;
+    expect([accept('{"a":1}'), accept('آسف')]).toEqual([true, false]);
   });
 
   it('a phase the model invents is dropped (only the project\'s phases)', async () => {
@@ -49,10 +53,14 @@ describe('proposeExpenseFromText', () => {
     expect(m.complete).not.toHaveBeenCalled();
   });
 
-  it('the provider\'s refusal or an answer without JSON is reported, never guessed', async () => {
-    const quota: TextModel = { complete: async () => ({ ok: false, reason: 'quota' }) };
-    expect(await proposeExpenseFromText(quota, 'حديد', ctx)).toEqual({ ok: false, reason: 'quota' });
-    expect(await proposeExpenseFromText(model('آسف'), 'حديد', ctx)).toEqual({ ok: false, reason: 'unavailable' });
+  it('every model failing, none configured, or an answer without JSON: the local reader answers (the experience never stops)', async () => {
+    const said = 'اشتريت حديد بأربع آلاف من مورد الأمل اليوم';
+    const local = { title: 'حديد', amount: '4000', expenseType: 'materials', payee: 'مورد الأمل', paidOn: '2026-11-27' };
+    for (const reason of ['quota', 'unavailable', 'not_configured'] as const) {
+      const down: TextModel = { complete: async () => ({ ok: false, reason }) };
+      expect(await proposeExpenseFromText(down, said, ctx)).toEqual({ ok: true, source: 'local', heard: said, proposal: { values: local, dropped: [] } });
+    }
+    expect(await proposeExpenseFromText(model('آسف'), said, ctx)).toMatchObject({ ok: true, source: 'local', proposal: { values: local } });
   });
 });
 
@@ -60,7 +68,7 @@ describe('proposeExpenseFromAudio (the backup)', () => {
   it('transcribes in Arabic, then proposes; a failed transcription stops there', async () => {
     const stt: SpeechToText = { transcribe: vi.fn(async () => ({ ok: true as const, text: 'أجرة نقل ميتين دينار' })) };
     const r = await proposeExpenseFromAudio(stt, model('{"title":"أجرة نقل","amount":"200","expenseType":"services"}'), new Blob(['x']), ctx);
-    expect(r).toMatchObject({ ok: true, heard: 'أجرة نقل ميتين دينار', proposal: { values: { title: 'أجرة نقل', amount: '200', expenseType: 'services' } } });
+    expect(r).toMatchObject({ ok: true, source: 'ai', heard: 'أجرة نقل ميتين دينار', proposal: { values: { title: 'أجرة نقل', amount: '200', expenseType: 'services' } } });
     expect(stt.transcribe).toHaveBeenCalledWith(expect.any(Blob), 'ar');
     const down: SpeechToText = { transcribe: async () => ({ ok: false, reason: 'unavailable' }) };
     expect(await proposeExpenseFromAudio(down, model('{}'), new Blob(['x']), ctx)).toEqual({ ok: false, reason: 'unavailable' });

@@ -795,6 +795,7 @@ export const voiceTextAr = {
   filled: (fields: string) => `ملأتُ: ${fields}. راجعها قبل الحفظ.`,
   nothingFilled: 'لم أجد ما أملؤه في الحقول الفارغة. اكتب الحقول بنفسك أو أعد المحاولة.',
   notUnderstood: (fields: string) => `لم أفهم: ${fields}، فتركتها كما هي.`,
+  localNote: 'الخدمة الذكية غير متاحة الآن، ففُهم كلامك بطريقة مبسّطة. راجع الحقول جيدًا.',
   fields: {
     title: 'اسم المصروف',
     amount: 'المبلغ',

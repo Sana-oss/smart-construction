@@ -1,11 +1,14 @@
 import { CURRENCIES } from '../domain/currency';
 import { EXPENSE_TYPES } from '../domain/expense';
 import { checkVoiceProposal, type VoiceProposal } from '../domain/voice-fill';
+import { readExpenseLocally } from '../domain/voice-local';
 
 // Use case: from what the owner said to a PROPOSAL for the quick-expense form (owner's decisions of 27 Nov 2026). Runs on the
 // SERVER (the model's key never reaches the browser, rule R8). The model only copies what was said into fields; it never computes
 // and never saves (R5, R7): the proposal is checked by the domain (checkVoiceProposal) and the owner reviews and saves.
 // Speech-to-text runs in the browser first; a recording reaches the server only when the browser cannot transcribe (backup).
+// «Never stop the experience» (27 Nov 2026): the model chain (platform/ai) tries each configured model in turn; when none answers
+// usably, the LOCAL reader (domain/voice-local.ts) reads the sentence by rules. The owner always gets a proposal for what was said.
 
 export type VoiceFailure =
   /** No model is configured (its key or address is missing): the button is not offered. */
@@ -19,7 +22,12 @@ export type VoiceFailure =
 
 /** Port: a chat model behind an OpenAI-compatible API (platform/ai). Tests use a fake. */
 export interface TextModel {
-  complete(system: string, user: string): Promise<{ ok: true; text: string } | { ok: false; reason: Exclude<VoiceFailure, 'nothing_said'> }>;
+  /** `accept`: whether an answer is usable; an unusable one makes the chain try its next model. */
+  complete(
+    system: string,
+    user: string,
+    accept: (text: string) => boolean,
+  ): Promise<{ ok: true; text: string } | { ok: false; reason: Exclude<VoiceFailure, 'nothing_said'> }>;
 }
 
 /** Port: speech-to-text (Whisper behind an OpenAI-compatible API), the backup when the browser cannot transcribe. */
@@ -72,17 +80,21 @@ export function extractJsonObject(text: string): unknown {
   }
 }
 
-export type ProposeResult = { ok: true; proposal: VoiceProposal; heard: string } | { ok: false; reason: VoiceFailure };
+/** source: 'ai' = a model read it; 'local' = the local reader did (every model failed or none is configured). */
+export type ProposeResult = { ok: true; proposal: VoiceProposal; heard: string; source: 'ai' | 'local' } | { ok: false; reason: VoiceFailure };
 
 /** From the words to a checked proposal. `phaseIds` of the context are the only phases a proposal may name. */
 export async function proposeExpenseFromText(model: TextModel, said: string, ctx: VoicePromptContext): Promise<ProposeResult> {
   const heard = said.trim().replace(/\s+/g, ' ');
   if (heard === '' || [...heard].length > VOICE_TEXT_MAX) return { ok: false, reason: 'nothing_said' };
-  const answer = await model.complete(buildVoicePrompt(ctx), heard);
-  if (!answer.ok) return { ok: false, reason: answer.reason };
-  const raw = extractJsonObject(answer.text);
-  if (raw === null) return { ok: false, reason: 'unavailable' };
-  return { ok: true, heard, proposal: checkVoiceProposal(raw, { phaseIds: ctx.phases.map((p) => p.id.toLowerCase()), today: ctx.today }) };
+  const check = { phaseIds: ctx.phases.map((p) => p.id.toLowerCase()), today: ctx.today };
+  const answer = await model.complete(buildVoicePrompt(ctx), heard, (text) => extractJsonObject(text) !== null);
+  if (answer.ok) {
+    const raw = extractJsonObject(answer.text);
+    if (raw !== null) return { ok: true, heard, source: 'ai', proposal: checkVoiceProposal(raw, check) };
+  }
+  // Every model failed, or none is configured: the local reader, checked the same way.
+  return { ok: true, heard, source: 'local', proposal: checkVoiceProposal(readExpenseLocally(heard, ctx), check) };
 }
 
 /** The backup path: a recording the browser could not transcribe -> text (Whisper) -> the same proposal. */
