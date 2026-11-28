@@ -3,10 +3,12 @@ import {
   buildAssistantPrompt,
   checkAnswer,
   checkQuestion,
+  ENGINEER_LINE_AR,
   ENTRIES_MAX,
   numbersIn,
   unknownNumbers,
   usableEntries,
+  withEngineerLine,
   withoutListMarkers,
   type FactLine,
 } from './assistant';
@@ -117,7 +119,7 @@ describe('checkAnswer', () => {
     const r = checkAnswer('افحص هذا [K1]. وهذا أيضًا [ K1 ].', facts, [entry()], 'ماذا أفحص؟');
     expect(r).toEqual({
       ok: true,
-      answer: 'افحص هذا. وهذا أيضًا.',
+      answer: `افحص هذا. وهذا أيضًا. ${ENGINEER_LINE_AR}`,
       cited: [{ entryId: 'e1', title: 'عنوان تجريبي', citation: { reviewedBy: 'م. مراجع', reviewedOn: '2026-11-28', source: 'مصدر تجريبي' } }],
     });
   });
@@ -135,5 +137,35 @@ describe('checkAnswer', () => {
     expect(checkAnswer('  ', facts, [], 'س؟')).toEqual({ ok: false, error: 'empty' });
     expect(checkAnswer('[K1]', facts, [entry()], 'س؟')).toEqual({ ok: false, error: 'empty' });
     expect(checkAnswer('ا'.repeat(1201), facts, [], 'س؟')).toEqual({ ok: false, error: 'too_long' });
+  });
+});
+
+describe('withEngineerLine (live test of 28 Nov 2026: the model added it to money and phase answers)', () => {
+  it('takes the sentence off an answer that cites no entry', () => {
+    expect(withEngineerLine('المصروف الكلي على المشروع هو 0 د.ل. لا يحل محل المهندس المسؤول.', false)).toBe('المصروف الكلي على المشروع هو 0 د.ل.');
+    expect(withEngineerLine('المرحلة الحالية هي الحفر والأساسات وحالتها قيد التنفيذ. لا يحل محل المهندس المسؤول.', false)).toBe(
+      'المرحلة الحالية هي الحفر والأساسات وحالتها قيد التنفيذ.',
+    );
+    expect(withEngineerLine('النص. وهذا لا يحل محل مهندس.', false)).toBe('النص.');
+  });
+
+  it('ends an answer that cites an entry with the sentence, once', () => {
+    expect(withEngineerLine('افحص هذا.', true)).toBe(`افحص هذا. ${ENGINEER_LINE_AR}`);
+    expect(withEngineerLine(`افحص هذا. ${ENGINEER_LINE_AR}`, true)).toBe(`افحص هذا. ${ENGINEER_LINE_AR}`);
+  });
+
+  it('leaves an answer without the sentence as it is', () => {
+    expect(withEngineerLine('المصروف 125,000 د.ل.', false)).toBe('المصروف 125,000 د.ل.');
+  });
+});
+
+describe('checkAnswer and the engineer line', () => {
+  it('drops the line from a money answer and adds it to a cited one', () => {
+    expect(checkAnswer('المصروف 125,000 د.ل. لا يحل محل المهندس المسؤول.', facts, [], 'كم؟')).toMatchObject({ ok: true, answer: 'المصروف 125,000 د.ل.' });
+    expect(checkAnswer('افحص هذا [K1].', facts, [entry()], 'ماذا أفحص؟')).toMatchObject({ ok: true, answer: `افحص هذا. ${ENGINEER_LINE_AR}` });
+  });
+
+  it('refuses an answer that is only the engineer line', () => {
+    expect(checkAnswer('لا يحل محل المهندس المسؤول.', facts, [], 'س؟')).toEqual({ ok: false, error: 'empty' });
   });
 });
