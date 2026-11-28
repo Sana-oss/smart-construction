@@ -24,7 +24,9 @@ parse. Staging test accounts cleaned after the run.
 
 **3.6 slice 1 (28 Nov, branch `docs/ai-provider-results`, migrations 0042 + 0043 applied to staging and checked there):** «دليل المرحلة» on each phase page from approved `kb_entries` only, `assistant_logs` table, flag `assistant`. 831 unit tests, build OK; `rls_0042` not yet run on a throwaway DB (no Postgres on this machine); its rules were checked on staging in a rolled-back block. No entries exist yet.
 
-**Not built:** 3.22 trade packs (waits for engineer D7/D8); the outbox worker (3.21's report does not need it); Telegram; 3.6 assistant/knowledge base;
+**3.6 slice 2 (28 Nov, branch `feat/assistant-chat`, no migration):** «مساعد ركيزة» (`/assistant`, S32.1/S32.2): fixed facts sheet + approved entries, number guard, fallback to the facts, `assistant_logs`. 862 unit tests, build OK. e2e `assistant.spec.ts` passed on staging against a production build (2/2; accounts cleaned). Playwright browsers live in `E:\smart-construction-browsers` (set `PLAYWRIGHT_BROWSERS_PATH`); `next dev` on E: timed out, use a production build (`.claude/launch.json` «prod», port 3100). Not tried with a real model yet.
+
+**Not built:** 3.22 trade packs (waits for engineer D7/D8); the outbox worker (3.21's report does not need it); Telegram; 3.6 entries themselves (need an engineer);
 3.20 for other forms (only the quick expense works offline); 3.23 extras (payment link, material receiving: excluded by the owner); the terms and privacy pages (owner's decision: not now).
 
 **Waiting on people:** the engineer has not answered the confirmation file → templates for pre-pour (D4), readiness, stop

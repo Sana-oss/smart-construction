@@ -1,0 +1,139 @@
+import { describe, expect, it } from 'vitest';
+import {
+  buildAssistantPrompt,
+  checkAnswer,
+  checkQuestion,
+  ENTRIES_MAX,
+  numbersIn,
+  unknownNumbers,
+  usableEntries,
+  withoutListMarkers,
+  type FactLine,
+} from './assistant';
+import type { KbEntry } from './phase-guide';
+
+// Placeholders only: no engineering content (CLAUDE.md).
+const entry = (over: Partial<KbEntry> = {}): KbEntry => ({
+  id: 'e1',
+  phasePosition: 2,
+  kind: 'what_to_check',
+  title: 'عنوان تجريبي',
+  content: 'نص تجريبي',
+  source: 'مصدر تجريبي',
+  status: 'approved',
+  reviewedBy: 'م. مراجع',
+  reviewedOn: '2026-11-28',
+  position: 1,
+  ...over,
+});
+const facts: FactLine[] = [
+  { label: 'الميزانية الكلية', value: '450,000.000 د.ل' },
+  { label: 'المصروف الكلي', value: '125,000.000 د.ل' },
+  { label: 'نسبة المصروف من الميزانية', value: '27%' },
+];
+
+describe('checkQuestion', () => {
+  it('trims and joins spaces', () => {
+    expect(checkQuestion('  كم   صرفنا؟ ')).toEqual({ ok: true, question: 'كم صرفنا؟' });
+  });
+  it('refuses a question too short or too long', () => {
+    expect(checkQuestion(' ؟')).toEqual({ ok: false, error: 'too_short' });
+    expect(checkQuestion('س'.repeat(301))).toEqual({ ok: false, error: 'too_long' });
+  });
+});
+
+describe('numbersIn', () => {
+  it('reads Latin, Arabic-Indic and Persian digits the same', () => {
+    expect(numbersIn('125000 و ١٢٥٠٠٠ و ۱۲۵۰۰۰')).toEqual(['125000', '125000', '125000']);
+  });
+  it('drops thousands separators and trailing decimal zeros', () => {
+    expect(numbersIn('125,000.000 و ١٢٥٬٠٠٠ و 12.50')).toEqual(['125000', '125000', '12.5']);
+  });
+  it('reads the Arabic decimal mark and drops leading zeros', () => {
+    expect(numbersIn('٢٫٥ و 07')).toEqual(['2.5', '7']);
+  });
+  it('does not join two numbers separated by a plain space', () => {
+    expect(numbersIn('سنة 2026 125 كيس')).toEqual(['2026', '125']);
+  });
+});
+
+describe('unknownNumbers', () => {
+  it('accepts numbers copied in another form', () => {
+    expect(unknownNumbers('صرفت ١٢٥٬٠٠٠ د.ل أي 27%', ['المصروف 125,000.000', 'النسبة 27%'])).toEqual([]);
+  });
+  it('finds an invented number', () => {
+    expect(unknownNumbers('المتبقي 325000 د.ل', ['الميزانية 450,000', 'المصروف 125,000'])).toEqual(['325000']);
+  });
+  it('ignores numbered-list markers at the start of a line', () => {
+    expect(withoutListMarkers('1. أولًا\n٢) ثانيًا\n3- ثالثًا')).toBe('أولًا\nثانيًا\nثالثًا');
+    expect(unknownNumbers('1. المصروف 125000', ['125000'])).toEqual([]);
+  });
+});
+
+describe('usableEntries', () => {
+  it('keeps approved, cited entries only and numbers them K1, K2 …', () => {
+    const u = usableEntries([entry({ id: 'a' }), entry({ id: 'd', status: 'draft' }), entry({ id: 'b', source: null }), entry({ id: 'c' })]);
+    expect(u.map((x) => [x.marker, x.entry.id])).toEqual([
+      ['K1', 'a'],
+      ['K2', 'c'],
+    ]);
+  });
+  it('sends at most ENTRIES_MAX entries', () => {
+    expect(usableEntries(Array.from({ length: ENTRIES_MAX + 5 }, (_, i) => entry({ id: `e${i}` })))).toHaveLength(ENTRIES_MAX);
+  });
+});
+
+describe('buildAssistantPrompt', () => {
+  it('puts the facts, the usable entries and the fenced question in the user message', () => {
+    const { system, user } = buildAssistantPrompt(facts, [entry(), entry({ id: 'd', title: 'مسودة', status: 'draft' })], 'كم صرفنا؟');
+    expect(user).toContain('- المصروف الكلي: 125,000.000 د.ل');
+    expect(user).toContain('[K1] عنوان تجريبي: نص تجريبي');
+    expect(user).not.toContain('مسودة');
+    expect(user).toContain('<<<كم صرفنا؟>>>');
+    expect(system).toContain('لا تحسب');
+  });
+  it('says plainly when there are no facts and no entries', () => {
+    const { user } = buildAssistantPrompt([], [], 'سؤال');
+    expect(user).toContain('- لا توجد بيانات.');
+    expect(user).toContain('- لا توجد معلومات معتمدة بعد.');
+  });
+});
+
+describe('checkAnswer', () => {
+  it('accepts an answer whose numbers all come from the facts', () => {
+    const r = checkAnswer('المصروف المسجل ١٢٥٬٠٠٠ د.ل من ميزانية 450,000 د.ل، أي 27%.', facts, [], 'كم صرفنا؟');
+    expect(r).toEqual({ ok: true, answer: 'المصروف المسجل ١٢٥٬٠٠٠ د.ل من ميزانية 450,000 د.ل، أي 27%.', cited: [] });
+  });
+
+  it('refuses an answer that computes a number not given (e.g. the remaining amount)', () => {
+    expect(checkAnswer('المتبقي 325,000 د.ل.', facts, [], 'كم بقي؟')).toEqual({ ok: false, error: 'unknown_number' });
+  });
+
+  it('allows a number the owner wrote in the question', () => {
+    expect(checkAnswer('لا توجد هذه المعلومة عن سنة 2025.', facts, [], 'كم صرفنا في 2025؟').ok).toBe(true);
+  });
+
+  it('takes out [K1] markers and returns their citations once each', () => {
+    const r = checkAnswer('افحص هذا [K1]. وهذا أيضًا [ K1 ].', facts, [entry()], 'ماذا أفحص؟');
+    expect(r).toEqual({
+      ok: true,
+      answer: 'افحص هذا. وهذا أيضًا.',
+      cited: [{ entryId: 'e1', title: 'عنوان تجريبي', citation: { reviewedBy: 'م. مراجع', reviewedOn: '2026-11-28', source: 'مصدر تجريبي' } }],
+    });
+  });
+
+  it('refuses a citation of an entry that was not given (or was a draft)', () => {
+    expect(checkAnswer('معلومة [K2].', facts, [entry()], 'س؟')).toEqual({ ok: false, error: 'unknown_citation' });
+    expect(checkAnswer('معلومة [K1].', facts, [entry({ status: 'draft' })], 'س؟')).toEqual({ ok: false, error: 'unknown_citation' });
+  });
+
+  it('accepts numbers that come from a cited entry', () => {
+    expect(checkAnswer('القيمة 40 [K1].', facts, [entry({ content: 'نص فيه 40' })], 'س؟').ok).toBe(true);
+  });
+
+  it('refuses an empty or too long answer', () => {
+    expect(checkAnswer('  ', facts, [], 'س؟')).toEqual({ ok: false, error: 'empty' });
+    expect(checkAnswer('[K1]', facts, [entry()], 'س؟')).toEqual({ ok: false, error: 'empty' });
+    expect(checkAnswer('ا'.repeat(1201), facts, [], 'س؟')).toEqual({ ok: false, error: 'too_long' });
+  });
+});

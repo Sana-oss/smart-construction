@@ -1,0 +1,89 @@
+// Use case: one question to the assistant (3.6 slice 2; FR-KNW-03, FR-KNW-05). The facts sheet comes from the caller (the app composes
+// it from the dashboard: rule R2, knowledge may not read finance or materials). The model only proposes text; checkAnswer decides
+// whether it may be shown. Every question is logged in assistant_logs (owner's decision of 28 Nov 2026), whatever the outcome.
+
+import {
+  buildAssistantPrompt,
+  checkAnswer,
+  checkQuestion,
+  NO_DATA_AR,
+  OUT_OF_SCOPE_AR,
+  type FactLine,
+} from '../domain/assistant';
+import type { Citation, KbEntry } from '../domain/phase-guide';
+
+export type ModelResult = { ok: true; text: string; provider?: number; model?: string } | { ok: false; reason: 'quota' | 'unavailable' | 'not_configured' };
+
+export type LogOutcome = 'answered' | 'no_approved_info' | 'refused' | 'unavailable' | 'limited';
+
+export interface AssistantLogRow {
+  projectId: string;
+  question: string;
+  answer: string | null;
+  kbEntryIds: string[];
+  provider: number | null;
+  model: string | null;
+  outcome: LogOutcome;
+}
+
+export interface AssistantDeps {
+  /** The approved entries the user may read (RLS). */
+  listApproved(): Promise<KbEntry[]>;
+  /** One answer from the model chain; `accept` refuses an unusable answer so the next model is tried. */
+  ask(prompt: { system: string; user: string }, accept: (text: string) => boolean): Promise<ModelResult>;
+  /** Writes the review log (best effort: a failed log never hides the answer). */
+  log(row: AssistantLogRow): Promise<void>;
+}
+
+export type AssistantReply =
+  | { kind: 'invalid'; error: 'too_short' | 'too_long' }
+  | { kind: 'answered'; question: string; answer: string; cited: { entryId: string; title: string; citation: Citation }[] }
+  /** No model gave a usable answer: the screen says so and shows the facts sheet plainly (owner's decision). */
+  | { kind: 'unavailable'; question: string; reason: 'limited' | 'unavailable'; facts: FactLine[] };
+
+export async function askAssistant(
+  deps: AssistantDeps,
+  input: { projectId: string; question: string; facts: FactLine[] },
+): Promise<AssistantReply> {
+  const q = checkQuestion(input.question);
+  if (!q.ok) return { kind: 'invalid', error: q.error };
+  const question = q.question;
+
+  let entries: KbEntry[] = [];
+  try {
+    entries = await deps.listApproved();
+  } catch {
+    entries = []; // the facts alone can still answer a money or phase question
+  }
+
+  const prompt = buildAssistantPrompt(input.facts, entries, question);
+  const r = await deps.ask(prompt, (text) => checkAnswer(text, input.facts, entries, question).ok);
+  const checked = r.ok ? checkAnswer(r.text, input.facts, entries, question) : null;
+
+  let reply: AssistantReply;
+  let row: AssistantLogRow;
+  if (r.ok && checked?.ok) {
+    const outcome: LogOutcome = checked.answer.includes(OUT_OF_SCOPE_AR) ? 'refused' : checked.answer.includes(NO_DATA_AR) ? 'no_approved_info' : 'answered';
+    reply = { kind: 'answered', question, answer: checked.answer, cited: checked.cited };
+    row = {
+      projectId: input.projectId,
+      question,
+      answer: checked.answer,
+      kbEntryIds: checked.cited.map((c) => c.entryId),
+      provider: r.provider ?? null,
+      model: r.model ?? null,
+      outcome,
+    };
+  } else {
+    const reason = !r.ok && r.reason === 'quota' ? 'limited' : 'unavailable';
+    reply = { kind: 'unavailable', question, reason, facts: input.facts };
+    row = { projectId: input.projectId, question, answer: null, kbEntryIds: [], provider: null, model: null, outcome: reason };
+  }
+
+  try {
+    await deps.log(row);
+  } catch {
+    // FR-KNW-05 is a review record; the owner still gets the answer. The infra logs the failure (without the text).
+  }
+  return reply;
+}

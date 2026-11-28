@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { DOCUMENTS_PATH, PHOTOS_PATH } from '@/modules/documents';
 import { DECISION_PATH } from '@/modules/decisions';
+import { ASSISTANT_PATH } from '@/modules/knowledge';
 import { BUDGET_PATH, CASHFLOW_PATH, RATES_PATH, SYNC_PATH } from '@/modules/finance';
 import { PRICES_PATH } from '@/modules/materials';
 import { getSignedInUserId, MEMBERS_PATH, SETTINGS_PATH, SHARE_PATH, SIGN_IN_PATH, SignOutButton } from '@/modules/identity';
@@ -23,6 +24,8 @@ export default async function MorePage() {
   const { access } = project;
   // 3.20: quick expenses kept on this phone with no signal (those who record expenses; feature flag 'offline').
   const showSync = access.canWriteMoney && (await isFeatureEnabled('offline'));
+  // 3.6: the assistant, for every member (feature flag 'assistant').
+  const showAssistant = await isFeatureEnabled('assistant');
 
   const row = (href: string, title: string, note: string) => (
     <Link href={href} className={`${styles.row} ${styles.link}`}>
@@ -52,6 +55,7 @@ export default async function MorePage() {
             {row(PHOTOS_PATH, t.photos, t.photosNote)}
             {access.isOwner && row(SHARE_PATH, t.share, t.shareNote)}
             {access.isOwner && row(WEEKLY_REPORT_PATH, t.weeklyReport, t.weeklyReportNote)}
+            {showAssistant && row(ASSISTANT_PATH, t.assistant, t.assistantNote)}
             {showSync && row(SYNC_PATH, t.sync, t.syncNote)}
             {row(SETTINGS_PATH, t.settings, t.settingsNote)}
           </div>

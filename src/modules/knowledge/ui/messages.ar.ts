@@ -23,3 +23,43 @@ export const knowledgeTextAr = {
     count: (n: number) => (n === 1 ? 'معلومة واحدة معتمدة' : n === 2 ? 'معلومتان معتمدتان' : n <= 10 ? `${n} معلومات معتمدة` : `${n} معلومة معتمدة`),
   },
 };
+
+// The assistant. Wording from the design S32.1 «مساعد ركيزة» and S32.2 «محادثة المساعد»; the design's «هذا رد تصميمي ثابت» note is
+// replaced by what the answer really is (an automatic explanation, not an engineering recommendation: FR-SYS-05).
+export const assistantTextAr = {
+  back: 'رجوع',
+  title: 'مساعد ركيزة',
+  subtitle: 'استكشف بيانات المشروع المسجلة',
+  cardSmall: 'كيف أساعدك؟',
+  cardTitle: 'اسأل عن مشروعك',
+  cardBody: 'مصروفاتك ومراحلك وموادك في ملخص واضح',
+  cardBodyNoMoney: 'مراحلك وعيوبك المفتوحة في ملخص واضح',
+  questionLabel: 'اكتب سؤالك',
+  placeholder: 'كم صرفنا على المشروع؟',
+  /** Quick questions (S32.1 «Quick links»): the design's first, then others the facts sheet can answer. */
+  suggestions: ['كم صرفنا على المشروع؟', 'ما المرحلة الحالية وما حالتها؟', 'هل تجاوزت أي مادة الكمية المسموحة؟'],
+  suggestionsNoMoney: ['ما المرحلة الحالية وما حالتها؟', 'كم عيبًا مفتوحًا في المشروع؟'],
+  ask: 'اسأل',
+  asking: 'جارٍ تجهيز الإجابة…',
+  privacy: 'يُرسل سؤالك مع ملخص أرقام مشروعك ومراحله (بلا أسماء ولا هواتف ولا ملاحظات) إلى خدمة ذكاء اصطناعي خارجية. يُحفظ السؤال والإجابة في سجل مراجعة لا يراه غيرك.',
+  errors: {
+    too_short: 'اكتب سؤالك أولًا.',
+    too_long: 'السؤال طويل. اختصره في جملة أو جملتين (300 حرف على الأكثر).',
+    not_allowed: 'سجّل الدخول وافتح مشروعك أولًا.',
+  },
+
+  answerTitle: 'محادثة المساعد',
+  answerSubtitle: 'إجابة توضيحية من بيانات المشروع',
+  you: 'أنت',
+  yourQuestion: 'سؤالك',
+  rakeeza: 'ركيزة',
+  rakeezaAnswer: 'إجابة ركيزة',
+  sourceTitle: 'مصدر الملخص',
+  sourceFacts: 'بيانات المشروع المسجلة في التطبيق',
+  sourceEntry: (title: string, citation: string) => `${title} — ${citation}`,
+  answerNote: 'إجابة آلية من بيانات مشروعك، وليست توصية هندسية ولا تحل محل المهندس المسؤول.',
+  again: 'طرح سؤال آخر',
+
+  unavailable: 'المساعد غير متاح مؤقتًا. هذه بيانات مشروعك كما هي مسجلة:',
+  limited: 'بلغت حد الأسئلة لهذه الساعة. حاول بعد قليل. هذه بيانات مشروعك كما هي مسجلة:',
+};

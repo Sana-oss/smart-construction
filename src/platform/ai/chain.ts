@@ -12,7 +12,8 @@
 export type AiFailure = 'not_configured' | 'quota' | 'unavailable';
 
 /** The AI features. A new feature adds its name here (its order variable is AI_ORDER_<NAME in capitals>). */
-export type AiTask = 'voice';
+// 'assistant' (28 Nov 2026): the assistant's answers (3.6 slice 2, FR-KNW-03); its order is AI_ORDER_ASSISTANT.
+export type AiTask = 'voice' | 'assistant';
 
 export interface Endpoint {
   /** 1 for AI_CHAT_*, 2 for AI_CHAT_2_*, … */
