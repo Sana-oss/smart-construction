@@ -104,6 +104,14 @@ export const OUT_OF_SCOPE_AR = 'أجيب فقط عن مشروع البناء ه�
  */
 export const ENGINEER_LINE_AR = 'لا يحل محل المهندس المسؤول.';
 
+/** The text without short bracket tags on one line («[بيانات المشروع]», «[المصدر]»): the model's own labels, not content. */
+export function withoutBracketTags(text: string): string {
+  return text
+    .replace(/[ \t]*\[[^[\]\n]{1,40}\]/g, '')
+    .replace(/[ \t]+([.،,؟!])/g, '$1')
+    .trim();
+}
+
 /** The answer without any «لا يحل محل المهندس» sentence the model wrote, then with ENGINEER_LINE_AR when it cites an approved entry. */
 export function withEngineerLine(answer: string, citesEntry: boolean): string {
   const bare = answer
@@ -157,7 +165,9 @@ export function checkAnswer(raw: string, facts: readonly FactLine[], entries: re
     if (!u) return { ok: false, error: 'unknown_citation' };
     if (!cited.some((c) => c.entryId === u.entry.id)) cited.push({ entryId: u.entry.id, title: u.entry.title, citation: u.citation });
   }
-  const answer = text.replace(/\s*\[\s*K\s*\d+\s*\]/gi, '').trim();
+  // The [K1] markers become citations; any other short bracket tag the model invents («[بيانات المشروع]», live test of 28 Nov 2026)
+  // is taken out too, before the number check, so the owner sees plain sentences only.
+  const answer = withoutBracketTags(text.replace(/\s*\[\s*K\s*\d+\s*\]/gi, ''));
 
   const given = [...facts.map((f) => `${f.label} ${f.value}`), ...usable.map((u) => `${u.entry.title} ${u.entry.content}`), question];
   if (unknownNumbers(answer, given).length > 0) return { ok: false, error: 'unknown_number' };

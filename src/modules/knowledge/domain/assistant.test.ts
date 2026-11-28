@@ -9,6 +9,7 @@ import {
   unknownNumbers,
   usableEntries,
   withEngineerLine,
+  withoutBracketTags,
   withoutListMarkers,
   type FactLine,
 } from './assistant';
@@ -167,5 +168,35 @@ describe('checkAnswer and the engineer line', () => {
 
   it('refuses an answer that is only the engineer line', () => {
     expect(checkAnswer('لا يحل محل المهندس المسؤول.', facts, [], 'س؟')).toEqual({ ok: false, error: 'empty' });
+  });
+});
+
+describe('withoutBracketTags (live test of 28 Nov 2026: the model added «[بيانات المشروع]»)', () => {
+  it('takes the model own labels off', () => {
+    expect(withoutBracketTags('المرحلة الحالية هي الحفر والأساسات وحالتها قيد التنفيذ. [بيانات المشروع]')).toBe(
+      'المرحلة الحالية هي الحفر والأساسات وحالتها قيد التنفيذ.',
+    );
+    expect(withoutBracketTags('المصروف 0 د.ل [المصدر: الورقة].')).toBe('المصروف 0 د.ل.');
+  });
+
+  it('leaves text without brackets, and long bracketed text, as they are', () => {
+    expect(withoutBracketTags('المصروف 0 د.ل.')).toBe('المصروف 0 د.ل.');
+    const long = `[${'ن'.repeat(41)}]`;
+    expect(withoutBracketTags(long)).toBe(long);
+  });
+});
+
+describe('checkAnswer and bracket tags', () => {
+  it('shows the live answer without the tag, still citing [K1] entries', () => {
+    expect(checkAnswer('المرحلة الحالية هي الحفر والأساسات. [بيانات المشروع]', facts, [], 'ما المرحلة؟')).toMatchObject({
+      ok: true,
+      answer: 'المرحلة الحالية هي الحفر والأساسات.',
+    });
+    expect(checkAnswer('افحص هذا [K1] [بيانات المشروع].', facts, [entry()], 'س؟')).toMatchObject({ ok: true, cited: [{ entryId: 'e1' }] });
+  });
+
+  it('does not count a number inside a removed tag, and refuses an answer that was only a tag', () => {
+    expect(checkAnswer('المصروف 125,000 د.ل. [المصدر 7]', facts, [], 'كم؟')).toMatchObject({ ok: true, answer: 'المصروف 125,000 د.ل.' });
+    expect(checkAnswer('[بيانات المشروع]', facts, [], 'س؟')).toEqual({ ok: false, error: 'empty' });
   });
 });

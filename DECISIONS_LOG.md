@@ -132,7 +132,8 @@ read-only share link); hard-blocking phase closure or work start; WhatsApp, supp
   Live test 28 Nov: Groq `openai/gpt-oss-120b` answered 4/4 correctly in under 1 s (money, phase, a calculation refused as «no data»,
   an instruction override refused as out of scope); no answer was rejected by the guard. It ended money and phase answers with
   «لا يحل محل المهندس المسؤول», so the domain now owns that line (`withEngineerLine`): removed from answers citing no entry,
-  added once to answers citing an approved entry; the prompt no longer asks for it.
+  added once to answers citing an approved entry; the prompt no longer asks for it. Any other short bracket tag the model adds
+  («[بيانات المشروع]») is removed by `withoutBracketTags` before the number check.
 - **S05/S06 share report (23 Nov), reverses «the link never shows money» (21 Nov):** money is an opt-in section per link, off by default,
   confirmed by the owner, TOTALS only (budget, spent = before + recorded via `totalSpent`, % via `spentShareOfBudget`, spent in the period);
   materials = quantities only (no prices, no suppliers); no photos; a one-month period (fixed once made) limits the ACTIVITY shown (checklists,
