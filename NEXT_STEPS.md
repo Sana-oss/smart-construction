@@ -1,6 +1,16 @@
-# NEXT_STEPS.md — prioritized (21 Nov 2026)
+# NEXT_STEPS.md — prioritized (28 Nov 2026)
 
 ## 1. Immediate next action
+
+**(28 Nov, end of day)** 3.6 is done and merged (PRs #66–#72), tried live with Groq. Now:
+1. **The owner removes the Vercel–Supabase integration** in the Vercel dashboard (Project rakeeza → Settings → Integrations, or the
+   team's Integrations page → Supabase → Remove). Then check that its 17 variables are gone and the site still signs in.
+2. **Send `docs/engineer_review_request.md` to the engineer.** It lists every `unreviewed` item (phase templates, the four checklist
+   templates, the rebar coefficient 162) and what is still missing (phase-guide entries, trade packs D7/D8, waste ranges D10).
+   On the answer: one migration that sets `status`, `reviewed_by`, `reviewed_on` (and `source`) per item, and the change register.
+3. **The UX polish slice** (see «After all features» below), then delivery preparation.
+
+The items under «(28 Nov, later)» and «(28 Nov)» below are done.
 
 **(28 Nov, later)** 3.6 slice 2 (chat) built on `feat/assistant-chat`: e2e passed on staging; `AI_ORDER_ASSISTANT=1,2` is set in
 Vercel (production, 28 Nov); after merging PR #68, try real questions on the site and read the `[ai] assistant` log lines. Then the UX polish slice.
@@ -24,11 +34,14 @@ the committee documentation.
 
 **P0 — blockers**
 - Stabilize the dev environment: repo on USB `E:` disconnects (crashes e2e) when worked on locally. Move to an internal disk or fix USB (owner's call).
+  Workaround of 28 Nov: run e2e against a production build (`.claude/launch.json` «prod», port 3100) with
+  `PLAYWRIGHT_BROWSERS_PATH=E:\smart-construction-browsers`; `next dev` on E: timed out.
 
 **P2 — normal**
 - Review the expenses report screen (and its print) and the share-link screens (`/share`, `/share/[token]`) with the designer: no design screen existed for them.
 - 3.22 trade packs — **blocked on the engineer** (D7, D8); engine (quality checklists) is ready.
-- Engineer review of unreviewed content (D4, D10, rebar coefficient 162, readiness and stop-plan templates) — external.
+- Engineer review of unreviewed content (D4, D10, rebar coefficient 162, readiness, stop-plan and handover templates, phase templates)
+  and the first phase-guide entries — external; the request is `docs/engineer_review_request.md` (28 Nov).
 
 **After all features (owner's decision of 24 Nov 2026) — a UX polish slice, before or within delivery preparation**
 - Shimmer loading skeletons (`loading.tsx` per main section; none exist yet), staggered list entrances, smooth screen transitions
@@ -39,7 +52,6 @@ the committee documentation.
 
 **P3 — later (priority 3–4 in the master reference)**
 - The outbox worker (needs the service role, server-only). The worker must skip purchases that already have `expense_ref` (see DECISIONS_LOG).
-- 3.6 AI assistant over approved knowledge-base entries (read-only, user's RLS, never the service role); `knowledge` module empty.
 - 3.20 for other forms if wanted. Add a numbered FR for 3.20 when the docs are reviewed. Adding a receipt to an existing expense (edit) is not built.
 - Engineer review of the handover list items (3.23, `unreviewed`).
 - Editing a concrete pour; multiple photos per defect; non-app notifications for reminders.
