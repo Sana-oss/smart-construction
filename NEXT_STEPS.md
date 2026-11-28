@@ -2,8 +2,8 @@
 
 ## 1. Immediate next action
 
-**(28 Nov, later)** 3.6 slice 2 (chat) built on `feat/assistant-chat`: e2e passed on staging; set `AI_ORDER_ASSISTANT=1,2` in
-Vercel, try real questions on the site and read the `[ai] assistant` log lines. Then the UX polish slice.
+**(28 Nov, later)** 3.6 slice 2 (chat) built on `feat/assistant-chat`: e2e passed on staging; `AI_ORDER_ASSISTANT=1,2` is set in
+Vercel (production, 28 Nov); after merging PR #68, try real questions on the site and read the `[ai] assistant` log lines. Then the UX polish slice.
 
 **(28 Nov)** 0042 and 0043 are on staging. Run `npm run test:db` on a throwaway Postgres (rls_0042 not yet run there) and check `/guide`
 in the app. Then 3.6 slice 2: the chat (S32.1/S32.2) on `platform/ai/chain.ts` with a new `AiTask` `assistant` and
