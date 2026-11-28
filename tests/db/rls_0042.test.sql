@@ -1,11 +1,11 @@
 -- Tests for 0042: the knowledge base (3.6 slice 1; FR-KNW-01, FR-KNW-02, FR-KNW-05). Uses Owner One (...a1) and Owner Two (...a2)
--- from rls_0006.test.sql. Its own people: d1 engineer of Owner One's first project, d2 stranger.
+-- from rls_0006.test.sql. Its own people: ...42a1 engineer of Owner One's first project, ...42a2 stranger.
 -- The entries are placeholders, not engineering content.
 reset role;
 
 insert into auth.users(id, email, raw_user_meta_data) values
-  ('00000000-0000-0000-0000-0000000000d1', '2189420000001@phone.rakeeza.invalid', '{"full_name":"م. المعرفة","nationality":"libyan","national_id":"119942000001"}'),
-  ('00000000-0000-0000-0000-0000000000d2', '2189420000002@phone.rakeeza.invalid', '{"full_name":"غريب المعرفة","nationality":"libyan","national_id":"119942000002"}');
+  ('00000000-0000-0000-0000-0000000042a1', '2189420000001@phone.rakeeza.invalid', '{"full_name":"م. المعرفة","nationality":"libyan","national_id":"119942000001"}'),
+  ('00000000-0000-0000-0000-0000000042a2', '2189420000002@phone.rakeeza.invalid', '{"full_name":"غريب المعرفة","nationality":"libyan","national_id":"119942000002"}');
 
 do $$
 declare v_project uuid;
@@ -47,7 +47,7 @@ set app.uid = '00000000-0000-0000-0000-0000000000a1';
 select add_project_member(current_setting('test.project')::uuid, '2189420000001@phone.rakeeza.invalid', 'engineer');
 
 -- 2. A signed-in user (even a stranger) reads approved entries only; no one writes through the API
-set app.uid = '00000000-0000-0000-0000-0000000000d2';
+set app.uid = '00000000-0000-0000-0000-0000000042a2';
 do $$ begin
   if exists (select 1 from kb_entries where status <> 'approved') then raise exception 'LEAK: a draft entry is readable'; end if;
   if not exists (select 1 from kb_entries where title = 'مدخل معتمد تجريبي') then raise exception 'FAIL: the approved entry is not readable'; end if;
@@ -80,14 +80,14 @@ reset role;
 
 -- 3. assistant_logs: a member logs their own question; who and when are the database's; nobody changes or deletes a row
 set role authenticated;
-set app.uid = '00000000-0000-0000-0000-0000000000d1';
+set app.uid = '00000000-0000-0000-0000-0000000042a1';
 do $$
 declare v_project uuid := current_setting('test.project')::uuid; r record;
 begin
   insert into assistant_logs (project_id, user_id, task, question, answer, outcome, created_at)
     values (v_project, '00000000-0000-0000-0000-0000000000a1', 'assistant', 'سؤال تجريبي', 'إجابة تجريبية', 'answered', '2020-01-01')
     returning * into r;
-  if r.user_id <> '00000000-0000-0000-0000-0000000000d1' then raise exception 'FAIL: a log was signed for someone else'; end if;
+  if r.user_id <> '00000000-0000-0000-0000-0000000042a1' then raise exception 'FAIL: a log was signed for someone else'; end if;
   if r.created_at < now() - interval '1 minute' then raise exception 'FAIL: a log was back-dated'; end if;
   perform set_config('test.log', r.id::text, false);
   raise notice 'OK: the member logs their own question, stamped by the database';
@@ -113,7 +113,7 @@ do $$ begin
 end $$;
 
 -- 5. Stranger test: no read, and no write into a project they are not a member of
-set app.uid = '00000000-0000-0000-0000-0000000000d2';
+set app.uid = '00000000-0000-0000-0000-0000000042a2';
 do $$ begin
   if exists (select 1 from assistant_logs) then raise exception 'LEAK: a stranger reads assistant logs'; end if;
   begin
