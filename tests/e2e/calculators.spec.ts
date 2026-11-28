@@ -49,7 +49,7 @@ test.describe.serial('quantity calculators (3.3)', () => {
     await page.getByLabel(/نسبة الهدر/).fill('5');
     await page.getByLabel(/سعر الطن/).fill('4,000');
     await page.getByRole('button', { name: 'احسب الوزن التقريبي' }).click();
-    await expect(page.getByText('الوزن التقريبي · مع هدر 5%')).toBeVisible();
+    await expect(page.getByText('الوزن النظري التقديري · مع هدر 5%')).toBeVisible();
     await expect(page.getByText('996 كجم', { exact: true })).toBeVisible();
     await expect(rows.filter({ hasText: 'الوزن دون هدر' })).toContainText('948 كجم');
     await expect(rows.filter({ hasText: 'التكلفة التقديرية' })).toContainText('3,982.222 د.ل');

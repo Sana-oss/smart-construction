@@ -66,7 +66,12 @@ function complete<T>(rows: T[] | null, count: number | null, what: string): T[] 
 export function supabaseChecklistStore(supabase: SupabaseClient): ChecklistStore {
   return {
     async listTemplates() {
-      const { data, error } = await supabase.from('checklist_templates').select('id, kind, title, items, status, source').returns<TemplateRow[]>();
+      // By title: the general pre-pour list «فحص ما قبل الصب» comes before the element lists «فحص ما قبل صب …» (0044), so it is the default.
+      const { data, error } = await supabase
+        .from('checklist_templates')
+        .select('id, kind, title, items, status, source')
+        .order('title')
+        .returns<TemplateRow[]>();
       if (error) throw new Error(`checklist templates unavailable: ${error.message}`);
       return (data ?? []).map((r): TemplateRecord => ({ id: r.id, kind: r.kind, title: r.title, itemCount: r.items.length, status: r.status, source: r.source }));
     },

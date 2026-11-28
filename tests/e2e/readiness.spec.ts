@@ -1,7 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import { createFirstProjectThroughUi, expectNoSidewaysScroll, newTestAccount, signedInClient, signUpThroughUi } from './helpers';
 
-// The readiness gate (3.15; FR-PRJ-05). Runs against the staging project at phone size, and needs migration 0027 there.
+// The readiness gate (3.15; FR-PRJ-05). Runs against the staging project at phone size, and needs migrations 0027 and 0044 there
+// (ten items since the engineering review: nine for a new build).
 // - One readiness list per project, from the unreviewed template (a new-build project has no structural-assessment item).
 // - Starting a phase with gaps shows them and asks; nothing is saved until the owner confirms; the confirmation and
 //   the gaps are logged. With no gaps, a phase starts without the question (decision D2: warn, never block).
@@ -36,14 +37,14 @@ test.describe.serial('readiness gate (3.15)', () => {
     await expect(page.getByText('لم تُنشأ قائمة الجاهزية بعد')).toBeVisible();
     await page.getByRole('button', { name: 'إنشاء قائمة الجاهزية' }).click();
 
-    // Five items for a new build (the structural assessment is for adding a floor), none reviewed.
+    // Nine items for a new build (the structural assessment is for adding a floor), none reviewed.
     const items = page.getByRole('list', { name: 'جاهزية المشروع' }).getByRole('listitem');
-    await expect(items).toHaveCount(5);
+    await expect(items).toHaveCount(9);
     await expect(items.first()).toContainText('فحص التربة');
     await expect(items.first()).toContainText('لم يُراجَع');
     await expect(page.getByText('تقييم إنشائي')).toHaveCount(0);
     await expect(page.getByText('قالب غير مراجَع من مهندس')).toBeVisible();
-    await expect(page.getByText('5 بنود ناقصة أو لم تُراجَع.')).toBeVisible();
+    await expect(page.getByText('9 بنود ناقصة أو لم تُراجَع.')).toBeVisible();
     await expectNoSidewaysScroll(page);
 
     // Starting «المباني والتأسيسات» with every item unreviewed: the form lists the gaps and saves nothing.
@@ -60,14 +61,14 @@ test.describe.serial('readiness gate (3.15)', () => {
     const asOwner = await signedInClient(owner);
     expect((await asOwner.from('phases').select('status').eq('id', ids['المباني والتأسيسات']).single()).data?.status).toBe('not_started');
 
-    // Confirming starts it, and the confirmation is logged with the five gaps.
+    // Confirming starts it, and the confirmation is logged with the nine gaps.
     await page.getByLabel(/أؤكد بدء المرحلة رغم النقص/).check();
     await page.getByRole('button', { name: 'حفظ' }).click();
     await expect(page).toHaveURL(new RegExp(`/phases/${ids['المباني والتأسيسات']}$`));
     expect((await asOwner.from('phases').select('status').eq('id', ids['المباني والتأسيسات']).single()).data?.status).toBe('in_progress');
     const { data: logged } = await asOwner.from('audit_log').select('detail').eq('action', 'start_confirmed_with_gaps');
     expect(logged).toHaveLength(1);
-    expect(logged![0].detail.gaps).toHaveLength(5);
+    expect(logged![0].detail.gaps).toHaveLength(9);
     expect(logged![0].detail.gaps).toContain('ترخيص البناء (لم يُراجَع)');
 
     // The owner completes the list: one item missing.
@@ -76,7 +77,11 @@ test.describe.serial('readiness gate (3.15)', () => {
     await setReadiness(page, 'مخططات إنشائية ومعمارية معتمدة', 'متوفر');
     await setReadiness(page, 'ترخيص البناء', 'ناقص', 'قيد الإصدار من البلدية');
     await setReadiness(page, 'مهندس مشرف', 'متوفر');
-    await setReadiness(page, 'عقد مقاول', 'لا ينطبق');
+    await setReadiness(page, 'عقد مقاول مكتوب يحدد نطاق الأعمال والكميات والمواصفات والمسؤوليات وطريقة الدفع وآلية معالجة الأعمال الإضافية', 'لا ينطبق');
+    await setReadiness(page, 'التحقق من حدود الملكية وموقع البناء', 'متوفر');
+    await setReadiness(page, 'تحديد مصادر المياه والكهرباء والصرف', 'متوفر');
+    await setReadiness(page, 'خطة تنفيذ وجدول زمني مبدئي', 'متوفر');
+    await setReadiness(page, 'خطة سلامة الموقع وحماية الجوار', 'لا ينطبق');
     await expect(page.getByText('بند واحد ناقص أو لم يُراجَع.')).toBeVisible();
     await expect(items.filter({ hasText: 'ترخيص البناء' })).toContainText('ناقص');
     await page.goto('/');
@@ -86,10 +91,10 @@ test.describe.serial('readiness gate (3.15)', () => {
     await page.goto('/readiness');
     await setReadiness(page, 'ترخيص البناء', 'متوفر');
     await expect(page.getByText('كل البنود متوفرة أو لا تنطبق.')).toBeVisible();
-    await page.goto(`/phases/${ids['التشطيب والتسليم']}/schedule`);
+    await page.goto(`/phases/${ids['العزل وأعمال التشطيب']}/schedule`);
     await page.getByLabel('حالة المرحلة').selectOption({ label: 'قيد التنفيذ' });
     await page.getByRole('button', { name: 'حفظ' }).click();
-    await expect(page).toHaveURL(new RegExp(`/phases/${ids['التشطيب والتسليم']}$`));
+    await expect(page).toHaveURL(new RegExp(`/phases/${ids['العزل وأعمال التشطيب']}$`));
     const { data: after } = await asOwner.from('audit_log').select('detail').eq('action', 'start_confirmed_with_gaps');
     await asOwner.auth.signOut();
     expect(after).toHaveLength(1);

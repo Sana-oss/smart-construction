@@ -25,8 +25,8 @@ begin
   update stock_counts set counted_at = now() - interval '3 days' where quantity_item_id = v_item; -- the older count
   alter table stock_counts enable trigger user;
   insert into stock_counts (project_id, quantity_item_id, remaining_qty) values (v_project, v_item, 40); -- the newest
-  perform create_checklist(v_project, (select id from phases where project_id = v_project order by position limit 1), 'قائمة هذا الشهر 0040', (select id from checklist_templates where kind = 'hold_point'));
-  perform create_checklist(v_project, (select id from phases where project_id = v_project order by position limit 1), 'قائمة قديمة 0040', (select id from checklist_templates where kind = 'hold_point'));
+  perform create_checklist(v_project, (select id from phases where project_id = v_project order by position limit 1), 'قائمة هذا الشهر 0040', (select id from checklist_templates where kind = 'hold_point' and title = 'فحص ما قبل الصب'));
+  perform create_checklist(v_project, (select id from phases where project_id = v_project order by position limit 1), 'قائمة قديمة 0040', (select id from checklist_templates where kind = 'hold_point' and title = 'فحص ما قبل الصب'));
   alter table checklists disable trigger user;
   update checklists set created_at = v_old::timestamp at time zone 'Africa/Tripoli' where title = 'قائمة قديمة 0040';
   alter table checklists enable trigger user;
@@ -120,7 +120,7 @@ begin
   if exists (select 1 from share_phases_v) then raise exception 'LEAK: phases shown for a link without them'; end if;
   if not exists (select 1 from share_checklists_v where title = 'قائمة هذا الشهر 0040') then raise exception 'FAIL: this month''s checklist missing'; end if;
   if exists (select 1 from share_checklists_v where title = 'قائمة قديمة 0040') then raise exception 'FAIL: a checklist from outside the period is shown'; end if;
-  if (select count(*) from share_checklist_items_v i join share_checklists_v c on c.id = i.checklist_id where c.title = 'قائمة هذا الشهر 0040') <> 4 then raise exception 'FAIL: the checklist is not shown whole'; end if;
+  if (select count(*) from share_checklist_items_v i join share_checklists_v c on c.id = i.checklist_id where c.title = 'قائمة هذا الشهر 0040') <> 11 then raise exception 'FAIL: the checklist is not shown whole'; end if;
   if exists (select 1 from share_checklist_items_v where checklist_id = current_setting('test.old_list')::uuid) then raise exception 'FAIL: items of a checklist outside the period'; end if;
   raise notice 'OK: the month link shows totals, quantities and this month''s activity only';
 end $$;

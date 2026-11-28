@@ -120,24 +120,25 @@ test.describe.serial('defects list (3.17)', () => {
     await page.getByRole('link', { name: /المباني والتأسيسات/ }).first().click();
     await page.getByRole('link', { name: /قوائم الفحص/ }).click();
     await page.getByRole('link', { name: 'إضافة قائمة فحص' }).click();
+    // The general pre-pour list is the first template offered (0044); its formwork item is used here.
     await page.getByLabel(/اسم القائمة/).fill('فحص الجدران');
     await page.getByRole('button', { name: 'إنشاء القائمة' }).click();
-    await page.getByRole('link', { name: 'فحص: فحص الشدة والدعامات' }).click();
+    await page.getByRole('link', { name: 'فحص: فحص استقامة الشدة وثباتها والدعامات والتربيط' }).click();
     await page.getByLabel('توجد ملاحظة').check();
     await page.getByLabel(/^ملاحظة/).fill('دعامة مائلة');
     await page.getByRole('button', { name: 'حفظ والعودة للقائمة' }).click();
     await expect(page.getByRole('status').filter({ hasText: 'حُفظت نتيجة البند.' })).toBeVisible();
 
-    await page.getByRole('link', { name: 'فحص: فحص الشدة والدعامات' }).click();
+    await page.getByRole('link', { name: 'فحص: فحص استقامة الشدة وثباتها والدعامات والتربيط' }).click();
     await page.getByRole('link', { name: /تسجيل عيب مرتبط/ }).click();
-    await expect(page.getByText('من بند الفحص «فحص الشدة والدعامات»')).toBeVisible();
-    await expect(page.getByLabel(/عنوان الملاحظة/)).toHaveValue('فحص الشدة والدعامات');
+    await expect(page.getByText('من بند الفحص «فحص استقامة الشدة وثباتها والدعامات والتربيط»')).toBeVisible();
+    await expect(page.getByLabel(/عنوان الملاحظة/)).toHaveValue('فحص استقامة الشدة وثباتها والدعامات والتربيط');
     await expect(page.getByLabel(/^الوصف/)).toHaveValue('دعامة مائلة');
     await page.getByRole('button', { name: 'حفظ الملاحظة' }).click();
     await expect(page.getByRole('status').filter({ hasText: 'سُجّل العيب.' })).toBeVisible();
 
     const asOwner = await signedInClient(owner);
-    const { data } = await asOwner.from('issues').select('checklist_id, title').eq('title', 'فحص الشدة والدعامات');
+    const { data } = await asOwner.from('issues').select('checklist_id, title').eq('title', 'فحص استقامة الشدة وثباتها والدعامات والتربيط');
     await asOwner.auth.signOut();
     expect(data).toHaveLength(1);
     expect(data![0].checklist_id).not.toBeNull();

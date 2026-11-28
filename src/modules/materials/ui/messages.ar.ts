@@ -130,7 +130,8 @@ export const calcTextAr = {
     pageTitle: 'نتيجة وزن الحديد',
     title: 'نتيجة وزن الحديد',
     subtitle: (d: string, l: string, n: string) => `قطر ${d} مم · طول ${l} م · ${n} سيخًا`,
-    weight: 'الوزن التقريبي',
+    // Engineering review §1.6 (28 Nov 2026): «الوزن النظري التقديري», and what it does not include.
+    weight: 'الوزن النظري التقديري',
     kg: 'كجم',
     tons: (t: string) => `حوالي ${t} طن`,
     withWaste: (pct: string) => `مع هدر ${pct}%`,
@@ -148,7 +149,8 @@ export const calcTextAr = {
     approvedShort: 'معتمد',
     unreviewed: 'المعامل غير مراجَع من مهندس بعد',
     reviewed: (by: string, on: string) => `اعتمد المعامل ${by} في ${on}`,
-    disclaimer: 'نتيجة توضيحية لتقدير الشراء. يُراجع الوزن الفعلي ومواصفات المورد قبل الاعتماد.',
+    disclaimer:
+      'وزن نظري تقديري لتقدير الشراء: لا يشمل الهالك أو التراكبات أو اختلاف الوزن الفعلي حسب المنتج، ولا يغني عن جدول حصر الحديد الإنشائي.',
     edit: 'تعديل المدخلات',
     backToMaterials: 'العودة للمواد',
   },

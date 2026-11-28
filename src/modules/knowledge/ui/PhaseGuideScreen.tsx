@@ -45,7 +45,8 @@ export function PhaseGuideScreen({ phaseName, guide, backHref }: Props) {
                 {section.items.map((item) => (
                   <li key={item.id} className={styles.item}>
                     <strong>{item.title}</strong>
-                    <p>{item.content}</p>
+                    {/* A common mistake is one line: its content repeats its title (0044), so it is shown once. */}
+                    {item.content.trim() !== item.title.trim() && <p>{item.content}</p>}
                     <small>{t.citation(item.citation.reviewedBy, dateAr(item.citation.reviewedOn), item.citation.source)}</small>
                   </li>
                 ))}

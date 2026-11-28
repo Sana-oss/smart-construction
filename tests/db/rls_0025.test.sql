@@ -2,14 +2,15 @@
 -- from rls_0006.test.sql, one project each.
 reset role;
 
--- 1. The template: one unreviewed hold-point template with the design's four items, read-only for users
+-- 1. The template: the general unreviewed pre-pour template (four items from the design in 0025; eleven from the engineering
+--    review since 0044), read-only for users
 set role authenticated;
 set app.uid = '00000000-0000-0000-0000-0000000000a1';
 do $$ begin
-  -- Which items require a photo changed in 0026 (rls_0026 tests it); 0025 seeded four unreviewed items.
-  if not exists (select 1 from checklist_templates where kind = 'hold_point' and status = 'unreviewed'
-                 and jsonb_array_length(items) = 4 and items -> 2 ->> 'text' = 'فحص التسليح') then
-    raise exception 'FAIL: expected the unreviewed pre-pour template with four items';
+  -- Which items require a photo changed in 0026 and 0044 (rls_0026 and rls_0044 test it).
+  if not exists (select 1 from checklist_templates where kind = 'hold_point' and title = 'فحص ما قبل الصب' and status = 'unreviewed'
+                 and jsonb_array_length(items) = 11 and items -> 3 ->> 'text' = 'فحص أقطار وعدد ومواقع قضبان التسليح') then
+    raise exception 'FAIL: expected the unreviewed general pre-pour template with eleven items';
   end if;
   begin
     update checklist_templates set status = 'approved', reviewed_by = 'me', reviewed_on = current_date;
@@ -25,14 +26,14 @@ declare v_project uuid; v_phase uuid; v_template uuid; v_id uuid;
 begin
   select id into v_project from projects where owner_id = '00000000-0000-0000-0000-0000000000a1';
   select id into v_phase from phases where project_id = v_project and position = 2;
-  select id into v_template from checklist_templates where kind = 'hold_point';
+  select id into v_template from checklist_templates where kind = 'hold_point' and title = 'فحص ما قبل الصب';
   v_id := create_checklist(v_project, v_phase, ' صب سقف الدور الأرضي ', v_template);
   if not exists (select 1 from checklists where id = v_id and title = 'صب سقف الدور الأرضي' and status = 'open'
                  and template_status = 'unreviewed' and kind = 'hold_point' and phase_id = v_phase) then
     raise exception 'FAIL: checklist not stored as expected';
   end if;
-  if (select count(*) from checklist_items where checklist_id = v_id and result is null) <> 4
-     or (select text from checklist_items where checklist_id = v_id and position = 1) <> 'مراجعة المخطط المعتمد' then
+  if (select count(*) from checklist_items where checklist_id = v_id and result is null) <> 11
+     or (select text from checklist_items where checklist_id = v_id and position = 1) <> 'مطابقة العنصر للمخططات الإنشائية المعتمدة وآخر تعديل' then
     raise exception 'FAIL: the items were not copied in order';
   end if;
   perform set_config('test.list', v_id::text, false);
@@ -136,11 +137,11 @@ declare v_list uuid := current_setting('test.list')::uuid;
 begin
   update checklist_items set result = 'ok' where checklist_id = v_list and position in (1, 2);
   if (select status from checklists where id = v_list) <> 'open' then raise exception 'FAIL: completed too early'; end if;
-  update checklist_items set result = 'na' where checklist_id = v_list and position = 4;
+  update checklist_items set result = 'na' where checklist_id = v_list and position between 4 and 11;
   if not exists (select 1 from checklists where id = v_list and status = 'completed' and completed_at is not null) then
     raise exception 'FAIL: the checklist was not completed';
   end if;
-  -- Position 3 («فحص التسليح») requires a photo since 0026, so it is changed to «لا ينطبق», not «سليم».
+  -- Position 3 requires a photo (formwork stability, 0044), so it is changed to «لا ينطبق», not «سليم».
   update checklist_items set result = 'na', note = 'عولجت' where checklist_id = v_list and position = 3;
   if (select status from checklists where id = v_list) <> 'completed' then raise exception 'FAIL: completion was undone'; end if;
   raise notice 'OK: the checklist completes with its last result';

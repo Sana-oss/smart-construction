@@ -10,10 +10,11 @@ insert into auth.users(id, raw_user_meta_data) values
 set role authenticated;
 set app.uid = '00000000-0000-0000-0000-0000000000a1';
 do $$ begin
-  if (select count(*) from phase_templates where status = 'unreviewed') <> 4 then
-    raise exception 'FAIL: expected 4 unreviewed template phases';
+  -- four phases in 0006; five since 0044 (the engineering review, owner's decision of 28 Nov 2026)
+  if (select count(*) from phase_templates where status = 'unreviewed') <> 5 then
+    raise exception 'FAIL: expected 5 unreviewed template phases';
   end if;
-  raise notice 'OK: phase template has 4 unreviewed phases, readable';
+  raise notice 'OK: phase template has 5 unreviewed phases, readable';
 end $$;
 do $$ begin
   insert into phase_templates(position, name) values (9, 'Fake');

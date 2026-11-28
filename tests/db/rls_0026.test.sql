@@ -2,17 +2,18 @@
 -- rls_0006.test.sql, and the template of 0025.
 reset role;
 
--- 1. The template: «فحص التسليح» requires a photo, the others do not; still unreviewed, and the source says why
+-- 1. The template: the items the pour hides require a photo (one item in 0026, five since 0044: formwork stability, bars, laps,
+--    cover, stirrups); still unreviewed, and the source says the photo rule is the owner's decision
 set role authenticated;
 set app.uid = '00000000-0000-0000-0000-0000000000a1';
 do $$ begin
-  if not exists (select 1 from checklist_templates where kind = 'hold_point' and status = 'unreviewed'
-                 and (items -> 2 ->> 'requires_photo')::boolean and items -> 2 ->> 'text' = 'فحص التسليح'
-                 and (select count(*) from jsonb_array_elements(items) e where (e ->> 'requires_photo')::boolean) = 1
-                 and source like '%قرار المالك 20 نوفمبر 2026، لا اعتماد هندسي%') then
-    raise exception 'FAIL: expected only «فحص التسليح» to require a photo, unreviewed, with the owner''s decision in the source';
+  if not exists (select 1 from checklist_templates where kind = 'hold_point' and title = 'فحص ما قبل الصب' and status = 'unreviewed'
+                 and (items -> 2 ->> 'requires_photo')::boolean and not (items -> 0 ->> 'requires_photo')::boolean
+                 and (select count(*) from jsonb_array_elements(items) e where (e ->> 'requires_photo')::boolean) = 5
+                 and source like '%بقرار المالك%') then
+    raise exception 'FAIL: expected the five hidden-by-the-pour items to require a photo, unreviewed, with the owner''s decision in the source';
   end if;
-  raise notice 'OK: the rebar item requires a photo; the template stays unreviewed';
+  raise notice 'OK: the items the pour hides require a photo; the template stays unreviewed';
 end $$;
 
 -- 2. A new checklist copies the rule; «سليم» needs the photo, a problem or «لا ينطبق» does not
@@ -21,7 +22,7 @@ declare v_project uuid; v_phase uuid; v_list uuid; v_item uuid; v_other uuid;
 begin
   select id into v_project from projects where owner_id = '00000000-0000-0000-0000-0000000000a1';
   select id into v_phase from phases where project_id = v_project and position = 2;
-  v_list := create_checklist(v_project, v_phase, 'صب سقف الدور الأول', (select id from checklist_templates where kind = 'hold_point'));
+  v_list := create_checklist(v_project, v_phase, 'صب سقف الدور الأول', (select id from checklist_templates where kind = 'hold_point' and title = 'فحص ما قبل الصب'));
   select id into v_item from checklist_items where checklist_id = v_list and position = 3 and requires_photo;
   select id into v_other from checklist_items where checklist_id = v_list and position = 1 and not requires_photo;
   if v_item is null or v_other is null then raise exception 'FAIL: the photo rule was not copied'; end if;

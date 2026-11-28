@@ -7,9 +7,10 @@ set role authenticated;
 set app.uid = '00000000-0000-0000-0000-0000000000a1';
 do $$ begin
   if not exists (select 1 from checklist_templates where kind = 'readiness' and status = 'unreviewed'
-                 and jsonb_array_length(items) = 6 and items -> 0 ->> 'text' = 'فحص التربة'
+                 and jsonb_array_length(items) = 10 and items -> 0 ->> 'text' = 'فحص التربة'
                  and items -> 5 ->> 'only_for' = 'add_floor') then
-    raise exception 'FAIL: expected the unreviewed readiness template with six items, the last for adding a floor';
+    -- six items in 0027; ten since 0044 (the engineering review), the sixth still for adding a floor only
+    raise exception 'FAIL: expected the unreviewed readiness template with ten items, the sixth for adding a floor';
   end if;
   raise notice 'OK: the readiness template is in place and unreviewed';
 end $$;
@@ -26,9 +27,9 @@ begin
                  and title = 'جاهزية المشروع' and template_status = 'unreviewed' and status = 'open') then
     raise exception 'FAIL: readiness list not stored as expected';
   end if;
-  if (select count(*) from checklist_items where checklist_id = v_id) <> 5
+  if (select count(*) from checklist_items where checklist_id = v_id) <> 9
      or exists (select 1 from checklist_items where checklist_id = v_id and text like 'تقييم إنشائي%')
-     or (select max(position) from checklist_items where checklist_id = v_id) <> 5 then
+     or (select max(position) from checklist_items where checklist_id = v_id) <> 9 then
     raise exception 'FAIL: a new-build project got the add-floor item, or positions have a gap';
   end if;
   perform set_config('test.r_project', v_project::text, false);
@@ -54,7 +55,7 @@ do $$
 declare v_id uuid;
 begin
   v_id := create_readiness_checklist((select id from projects where owner_id = '00000000-0000-0000-0000-0000000000a2'));
-  if (select count(*) from checklist_items where checklist_id = v_id) <> 6
+  if (select count(*) from checklist_items where checklist_id = v_id) <> 10
      or (select text from checklist_items where checklist_id = v_id and position = 6) <> 'تقييم إنشائي للأساسات والأعمدة والجدران الحالية' then
     raise exception 'FAIL: the add-floor project did not get the structural assessment';
   end if;

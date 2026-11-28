@@ -8,8 +8,10 @@ import {
   signUpThroughUi,
 } from './helpers';
 
-// The checklist item photo (3.12 slice 2; FR-QLT-01). Runs against the staging project at phone size, and needs migration
-// 0026 there: «فحص التسليح» requires a photo to be «سليم» (the owner's decision, the template stays unreviewed).
+// The checklist item photo (3.12 slice 2; FR-QLT-01). Runs against the staging project at phone size, and needs migrations
+// 0026 and 0044 there: in the general pre-pour list the items the pour hides require a photo to be «سليم» (the owner's decision,
+// the template stays unreviewed); this test uses «فحص أقطار وعدد ومواقع قضبان التسليح» (needs one) and
+// «فحص أبعاد ومناسيب الشدة الخشبية» (does not).
 // - «سليم» without the photo is refused, in the page and by the database; a problem is recorded without one.
 // - The photo is compressed, stored in the project's checklists folder, shown again through a signed link, and a new
 //   photo replaces the old file.
@@ -18,6 +20,8 @@ import {
 const owner = newTestAccount();
 const stranger = newTestAccount();
 const BUCKET = 'project-files';
+const REBAR = 'فحص أقطار وعدد ومواقع قضبان التسليح';
+const NO_PHOTO = 'فحص أبعاد ومناسيب الشدة الخشبية';
 
 async function checklistFiles(projectId: string) {
   const asOwner = await signedInClient(owner);
@@ -47,11 +51,11 @@ test.describe.serial('checklist item photo (3.12)', () => {
     await page.getByRole('button', { name: 'إنشاء القائمة' }).click();
 
     // The list marks the item that needs a photo.
-    const rebar = page.getByRole('list', { name: 'بنود الفحص' }).getByRole('listitem').filter({ hasText: 'فحص التسليح' });
+    const rebar = page.getByRole('list', { name: 'بنود الفحص' }).getByRole('listitem').filter({ hasText: REBAR });
     await expect(rebar).toContainText('يتطلب صورة');
 
     // «سليم» without a photo: refused in the page; nothing is uploaded or saved.
-    await page.getByRole('link', { name: 'فحص: فحص التسليح' }).click();
+    await page.getByRole('link', { name: `فحص: ${REBAR}` }).click();
     await expect(page.getByText('مطلوبة لتسجيل «سليم»')).toBeVisible();
     await page.getByRole('radio', { name: 'سليم' }).check();
     await page.getByRole('button', { name: 'حفظ والعودة للقائمة' }).click();
@@ -75,7 +79,7 @@ test.describe.serial('checklist item photo (3.12)', () => {
     const firstName = files[0].name;
 
     // Opening the item again shows the saved photo through a signed link.
-    await page.getByRole('link', { name: 'فحص: فحص التسليح' }).click();
+    await page.getByRole('link', { name: `فحص: ${REBAR}` }).click();
     const saved = page.getByRole('img', { name: 'الصورة المحفوظة' });
     await expect(saved).toBeVisible();
     expect(await saved.getAttribute('src')).toContain('token=');
@@ -92,8 +96,8 @@ test.describe.serial('checklist item photo (3.12)', () => {
     // The database refuses «سليم» without a photo too (a client that skips the page).
     const again = await signedInClient(owner);
     const { data: items } = await again.from('checklist_items').select('id, text');
-    const formwork = items!.find((i) => i.text === 'فحص الشدة والدعامات')!;
-    const rebarRow = items!.find((i) => i.text === 'فحص التسليح')!;
+    const formwork = items!.find((i) => i.text === NO_PHOTO)!;
+    const rebarRow = items!.find((i) => i.text === REBAR)!;
     const ok = await again.from('checklist_items').update({ result: 'ok' }).eq('id', formwork.id).select('id');
     const removed = await again.from('checklist_items').update({ photo_path: null }).eq('id', rebarRow.id).select('id');
     await again.auth.signOut();
