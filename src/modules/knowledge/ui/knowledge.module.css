@@ -133,3 +133,136 @@
   color: var(--color-text-muted);
   text-align: center;
 }
+
+/* The assistant (S32.1, S32.2) */
+.summaryCard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-5);
+  border: 1px solid rgb(144 170 252 / 0.333);
+  border-radius: var(--radius-card);
+  background: var(--color-primary);
+}
+
+.summaryCard small {
+  font-size: 13px;
+}
+
+.summaryCard strong {
+  font-size: 24px;
+  line-height: 32px;
+}
+
+.summaryCard p {
+  font-size: 14px;
+}
+
+.label {
+  display: block;
+  margin-block-end: var(--space-2);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.input {
+  inline-size: 100%;
+  min-block-size: 96px;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-input);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-size: 16px; /* 16px stops iOS from zooming into the field */
+  resize: vertical;
+}
+
+.input[aria-invalid='true'] {
+  border: 2px solid var(--color-accent);
+}
+
+.fieldError {
+  margin-block-start: var(--space-2);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.chip {
+  min-block-size: 44px;
+  padding-block: var(--space-2);
+  padding-inline: var(--space-4);
+  border: 1px solid rgb(182 186 186 / 0.5);
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.info {
+  padding: var(--space-4);
+  border: 1px solid rgb(182 186 186 / 0.333);
+  border-radius: 16px;
+  background: var(--color-bg);
+  font-size: 14px;
+  line-height: 24px;
+}
+
+.actions {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-block: var(--space-3) max(var(--space-6), env(safe-area-inset-bottom));
+  padding-inline: var(--space-5);
+  background: var(--color-surface);
+  border-block-start: 1px solid rgb(255 255 255 / 0.08);
+}
+
+.primary,
+.secondary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 100%;
+  min-block-size: 48px;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid rgb(144 170 252 / 0.4);
+  border-radius: var(--radius-button);
+  background: var(--color-primary);
+  color: var(--color-text);
+  font-size: 16px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.secondary {
+  background: transparent;
+  border-color: rgb(182 186 186 / 0.5);
+  font-weight: 300;
+}
+
+.primary:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.rowTag {
+  display: block;
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0%;
+  min-block-size: 0;
+}

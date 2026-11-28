@@ -28,6 +28,8 @@ export { createFirstProjectAction } from './ui/actions';
 export { ProjectsList } from './ui/ProjectsList';
 export { openProjectAction, archiveProjectAction, restoreProjectAction } from './ui/project-actions';
 export { projectsTextAr } from './ui/messages.ar';
+// The phase status words of S09.1, for other modules that describe phases (the assistant's facts sheet, 3.6).
+export { phaseStatusAr } from './ui/messages.ar';
 export type { MyProjectsView } from './application/my-projects';
 
 // Phases screen (FR-PRJ-03, design S09.1) and one phase's status and dates

@@ -122,6 +122,13 @@ read-only share link); hard-blocking phase closure or work start; WhatsApp, supp
   and reads only their own rows in a project they belong to; never updated or deleted. No engineering content seeded: every
   phase says «لا توجد معلومة معتمدة لهذه المرحلة بعد» until an engineer approves an entry. Flag `assistant` (no row = on).
   0043 drops the old `kb_entries.topic` (NOT NULL since 0001, duplicated `title`, read by nothing). Both applied to staging 28 Nov.
+- **3.6 slice 2, the assistant chat (28 Nov, no migration; S32.1/S32.2):** a FIXED facts sheet instead of tool calling (free models
+  call tools unreliably): the dashboard module (L3) writes numbers the domains already computed; knowledge (L2) builds the prompt and
+  checks the answer; the app's Server Action joins them. One question, one answer, no memory. Totals only leave the server (no person
+  names, phones, suppliers, notes, receipts; no money or material line for a member without money). Every number of an answer must be
+  in the facts, the entries or the question, or the answer is refused and the next model tried; citations [K1] only of entries given.
+  No usable answer → «غير متاح مؤقتًا» + the facts sheet shown plainly. Each question logged in `assistant_logs` with its outcome and
+  the provider/model that answered. Task `assistant`, `AI_ORDER_ASSISTANT`.
 - **S05/S06 share report (23 Nov), reverses «the link never shows money» (21 Nov):** money is an opt-in section per link, off by default,
   confirmed by the owner, TOTALS only (budget, spent = before + recorded via `totalSpent`, % via `spentShareOfBudget`, spent in the period);
   materials = quantities only (no prices, no suppliers); no photos; a one-month period (fixed once made) limits the ACTIVITY shown (checklists,

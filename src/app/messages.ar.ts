@@ -45,6 +45,9 @@ export const morePageTextAr = {
   photosNote: 'سجل مرئي حسب المرحلة والتاريخ',
   share: 'المشاركة مع المهندس',
   shareNote: 'رابط للقراءة فقط بلا حساب',
+  // Design S07.2 «المساعد» (3.6)
+  assistant: 'المساعد',
+  assistantNote: 'أسئلة عن بيانات مشروعك',
   projects: 'مشاريعي',
   projectsNote: 'تبديل المشروع وإضافة مشروع جديد وأرشفة مشروع',
   members: 'أعضاء المشروع',

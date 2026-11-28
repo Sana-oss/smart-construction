@@ -21,7 +21,8 @@ import {
 } from './chain';
 
 export type { AiFailure, AiTask } from './chain';
-export type AiResult = AttemptResult;
+/** On success, also which provider (its number) and model answered: for a feature's own review log (FR-KNW-05). */
+export type AiResult = { ok: true; text: string; provider?: number; model?: string } | { ok: false; reason: AiFailure };
 
 const clean = (v: string | undefined) => v?.trim() ?? '';
 
@@ -109,15 +110,21 @@ export async function aiChat(req: AiChatRequest): Promise<AiResult> {
   const chain = orderForTask(readProviders(process.env), process.env[orderVariable(req.task)]);
   if (chain.length === 0) return { ok: false, reason: 'not_configured' };
   if (!withinUserLimit(req.userId, req.task)) return { ok: false, reason: 'quota' };
-  return runChain(chain, {
+  let answered: Endpoint | null = null;
+  const r = await runChain(chain, {
     attempt: (e, timeoutMs) => chatOnce(e, req.system, req.user, timeoutMs),
     accept: req.accept ?? (() => true),
     resting,
     totalWaitMs: positiveInt(process.env.AI_TOTAL_WAIT_MS, DEFAULT_TOTAL_WAIT_MS),
     now: Date.now,
     // Usage log: which feature, which model, the outcome and the time (no user, no text, no key).
-    onTry: (e, outcome, ms) => console.info(`[ai] ${req.task}: provider ${e.provider} ${e.model} -> ${outcome} in ${ms} ms`),
+    onTry: (e, outcome, ms) => {
+      if (outcome === 'ok') answered = e;
+      console.info(`[ai] ${req.task}: provider ${e.provider} ${e.model} -> ${outcome} in ${ms} ms`);
+    },
   });
+  const by = answered as Endpoint | null;
+  return r.ok && by ? { ...r, provider: by.provider, model: by.model } : r;
 }
 
 /** Speech to text (Whisper). `language` is an ISO 639-1 code ("ar"). Counts toward the user's hourly limit. Times out after 30 s. */

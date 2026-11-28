@@ -48,6 +48,34 @@ export const summaryTextAr = {
   },
 
   overBudget: 'المصروف تجاوز الميزانية الإجمالية.',
+
+  // The facts sheet the assistant answers from (3.6 slice 2). Labels the model reads; values are written by the domains.
+  facts: {
+    project: 'اسم المشروع',
+    today: 'تاريخ اليوم',
+    progress: 'نسبة الإنجاز الكلية',
+    noProgress: 'لا تُقدَّر بعد',
+    current: 'المرحلة الحالية',
+    noCurrent: 'لا مرحلة قيد التنفيذ',
+    phase: (position: number, name: string) => `المرحلة ${position}: ${name}`,
+    phaseValue: (status: string, plannedStart: string, plannedEnd: string, actualStart: string, actualEnd: string) =>
+      `${status} · البداية المخططة ${plannedStart} · النهاية المخططة ${plannedEnd} · البداية الفعلية ${actualStart} · النهاية الفعلية ${actualEnd}`,
+    noDate: 'غير محددة',
+    openIssues: 'العيوب المفتوحة',
+    budget: 'الميزانية الكلية',
+    spent: 'المصروف الكلي',
+    spentValue: (spent: string, before: string, recorded: string) => `${spent} د.ل (منه قبل استعمال التطبيق ${before} د.ل، ومسجل في التطبيق ${recorded} د.ل)`,
+    remaining: 'المتبقي من الميزانية',
+    share: 'نسبة المصروف من الميزانية',
+    contingency: 'الاحتياطي',
+    contingencyValue: (amount: string, pct: string) => `${amount} د.ل (${pct}% من الميزانية)`,
+    overBudget: 'تنبيه الميزانية',
+    lyd: (amount: string) => `${amount} د.ل`,
+    material: (name: string) => `المادة: ${name}`,
+    materialValue: (unit: string, planned: string, allowed: string, purchased: string, remaining: string) =>
+      `المخطط ${planned} ${unit} · المسموح مع الهدر ${allowed} ${unit} · المشترى ${purchased} ${unit} · المتبقي للشراء ${remaining} ${unit}`,
+    materialOver: (overBy: string, unit: string) => ` · فوق المسموح بـ ${overBy} ${unit}`,
+  },
   addExpense: 'إضافة مصروف سريع',
   // FR-PRJ-02. Warning text; to be reviewed by the project's engineer (engineering content).
   addFloorWarning:
