@@ -10,7 +10,7 @@ which stays switched on (Sundays). Scheduled runs checked on 23 Nov: 09:00, 13:0
 `Arefak-Uni/P12` is a mirror of `main`, updated once a week from the owner's computer (this session cannot reach it). Untracked by rule:
 `.claude/`, `AGENTS.md` (never commit). `.env.local` (public staging URL and key) is git-ignored.
 
-**Database:** migrations `0001`–`0041`, all applied to staging `rakeeza-staging`. Next number: **0042**.
+**Database:** migrations `0001`–`0041`, all applied to staging `rakeeza-staging`. Next number: **0044** (0042 knowledge base and 0043 drop `kb_entries.topic` applied 28 Nov).
 
 **Last verified (23 Nov, S05/S06 + 3.20 slice 2):** 783 unit tests; 81 DB test files; build OK; full e2e on staging against a PRODUCTION
 build 108 passed / 1 skipped (HEIC) of 109; after merging 3.20 slice 2 into this branch, a new build re-ran offline, receipt, share-report,
@@ -21,6 +21,8 @@ parse. Staging test accounts cleaned after the run.
 (financial part + contracts and payments: S17.1–S17.3), 3.3 (calculators + quantity table/purchases), 3.12 (+ photos), 3.15,
 3.14, 3.17, 3.13, FR-FIN-05 expenses report (`/expenses/report`, no migration) with a period between two dates, print and CSV
 (`/expenses/report/export`). **3.23 (22 Nov, flag `handover`):** slice 1 the stock count «جرد المتبقي» (S25, 0038, PR #57 merged); slice 2 the handover list, the D2 warning when a phase is finished without handover or count, and two weekly-mail lines (0039, PR #58 merged; live n8n workflow updated and re-published). **3.20 (23 Nov, flag `offline`, no migration):** slice 1 quick expense with no signal, «حالة المزامنة» (S33.1), service worker `public/sw.js` (PR #60 merged); slice 2 its receipt photo offline (PR #61, still open on 23 Nov). **Voice fill-in (27 Nov, FR-FIN-13, branch `feat/voice-fill`, no migration):** «قل المصروف» on the quick expense; model chain + local reader (PR #63 merged: invisible marks, filler words). **Shared model chain (27 Nov, `platform/ai/chain.ts`, no migration):** up to nine free providers, an order per feature, a per-user hourly limit, a 25 s total wait, a usage log; serves every future AI feature. **S05/S06 share report (23 Nov, 0040 + 0041):** materials and opt-in money totals on the share link, a month period (same branch, pushed into PR #61).
+
+**3.6 slice 1 (28 Nov, branch `docs/ai-provider-results`, migrations 0042 + 0043 applied to staging and checked there):** «دليل المرحلة» on each phase page from approved `kb_entries` only, `assistant_logs` table, flag `assistant`. 831 unit tests, build OK; `rls_0042` not yet run on a throwaway DB (no Postgres on this machine); its rules were checked on staging in a rolled-back block. No entries exist yet.
 
 **Not built:** 3.22 trade packs (waits for engineer D7/D8); the outbox worker (3.21's report does not need it); Telegram; 3.6 assistant/knowledge base;
 3.20 for other forms (only the quick expense works offline); 3.23 extras (payment link, material receiving: excluded by the owner); the terms and privacy pages (owner's decision: not now).

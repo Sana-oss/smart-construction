@@ -1,0 +1,135 @@
+/* The phase guide (3.6 slice 1). Same layout and tokens as the other phase screens (quality.module.css): one column,
+   logical properties only (RTL), the bottom navigation's room kept free. */
+
+.screen {
+  display: flex;
+  flex-direction: column;
+  block-size: calc(100dvh - var(--bottom-nav-space, 0px));
+  max-inline-size: 480px;
+  margin-inline: auto;
+  background: var(--color-surface);
+}
+
+.header {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding-block: max(var(--space-3), env(safe-area-inset-top)) var(--space-3);
+  padding-inline: var(--space-5);
+  background: var(--color-bg);
+  border-block-end: 1px solid rgb(255 255 255 / 0.05);
+}
+
+.headerText {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.title {
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.subtitle {
+  margin-block-start: var(--space-1);
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+.iconButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 44px;
+  inline-size: 44px;
+  block-size: 44px;
+  border: 1px solid rgb(255 255 255 / 0.125);
+  border-radius: 12px;
+  color: inherit;
+}
+
+.iconButton svg {
+  inline-size: 22px;
+  block-size: 22px;
+}
+
+.scroll {
+  flex: 1 1 0%;
+  min-block-size: 0;
+  overflow: hidden auto;
+  padding: var(--space-5);
+}
+
+.scroll > * + * {
+  margin-block-start: var(--space-5);
+}
+
+.sectionTitle {
+  font-size: 18px;
+  line-height: 28px;
+  font-weight: 700;
+}
+
+.list {
+  margin-block-start: var(--space-3);
+  border: 1px solid rgb(255 255 255 / 0.094);
+  border-radius: 16px;
+  background: var(--color-card);
+  overflow: hidden;
+}
+
+.item {
+  padding: var(--space-4);
+  line-height: 24px;
+}
+
+.item + .item {
+  border-block-start: 1px solid rgb(255 255 255 / 0.125);
+}
+
+.item strong {
+  display: block;
+  font-size: 16px;
+}
+
+.item p {
+  margin-block-start: var(--space-2);
+  font-size: 14px;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.item small {
+  display: block;
+  margin-block-start: var(--space-2);
+  font-size: 12px;
+  line-height: 20px;
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.empty {
+  padding-block: var(--space-6);
+  text-align: center;
+}
+
+.empty strong {
+  display: block;
+  font-size: 18px;
+}
+
+.empty p {
+  margin-block-start: var(--space-2);
+  font-size: 14px;
+  line-height: 24px;
+  color: var(--color-text-muted);
+}
+
+.hint {
+  font-size: 12px;
+  color: var(--color-text-muted);
+  text-align: center;
+}

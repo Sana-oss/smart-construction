@@ -3,6 +3,8 @@ node_modules
 coverage
 .env
 .env.local
+# Any local file of keys named *.env (e.g. rakeeza-ai.env); .env.example stays tracked
+*.env
 *.tsbuildinfo
 next-env.d.ts
 test-results

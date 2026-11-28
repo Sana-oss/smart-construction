@@ -2,6 +2,13 @@
 
 ## 1. Immediate next action
 
+**(28 Nov)** 0042 and 0043 are on staging. Run `npm run test:db` on a throwaway Postgres (rls_0042 not yet run there) and check `/guide`
+in the app. Then 3.6 slice 2: the chat (S32.1/S32.2) on `platform/ai/chain.ts` with a new `AiTask` `assistant` and
+`AI_ORDER_ASSISTANT=1,2`, logging to `assistant_logs`. Entries need an engineer: ask for the first approved texts (D-list).
+The owner removes the Vercel–Supabase integration in the Vercel dashboard (decided 28 Nov).
+
+**Earlier (21 Nov):**
+
 **Merge the pull request of the shared model chain (platform/ai, no migration), then add free providers in Vercel.** Suggested order:
 Groq (`AI_CHAT_*`), Gemini, Mistral, OpenRouter, Cloudflare, AxForge, NVIDIA (`AI_CHAT_2_*` … ; see `.env.example`), two or three models
 each; Redeploy after any change. Then try the voice sentence again and read the `[ai]` lines in Vercel's runtime logs (which provider answered).
