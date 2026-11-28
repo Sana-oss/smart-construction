@@ -26,13 +26,13 @@ test.describe.serial('owner journey and stranger', () => {
   test('owner signs up, creates the first project and records an expense', async ({ page }) => {
     await signUpThroughUi(page, owner);
     await createFirstProjectThroughUi(page, projectName);
-    // Dashboard S07.1: greeting, overall progress (4 phases, the first finished = 25%), and the next step.
+    // Dashboard S07.1: greeting, overall progress (5 phases since 0044, the first finished = 20%), and the next step.
     await expect(page.getByText(`${projectName} · مرحبًا حساب`)).toBeVisible();
-    await expect(page.getByText('25%', { exact: true })).toBeVisible();
+    await expect(page.getByText('20%', { exact: true })).toBeVisible();
     await expect(page.getByText('المرحلة الحالية: الهيكل الخرساني')).toBeVisible();
     const dashboard = page.getByRole('navigation', { name: 'لوحة المشروع' });
     await expect(dashboard.getByRole('link', { name: /الخطوة التالية/ })).toContainText('سجّل أول مصروف');
-    await expect(dashboard.getByRole('link', { name: /مراحل المشروع/ })).toContainText('2 من 4');
+    await expect(dashboard.getByRole('link', { name: /مراحل المشروع/ })).toContainText('2 من 5');
     await expectNoSidewaysScroll(page);
 
     // Bottom navigation: on the dashboard with «الرئيسية» current; «المواد» is a tab since the calculators (3.3).
@@ -92,7 +92,7 @@ test.describe.serial('owner journey and stranger', () => {
 
     // The wizard made phase 1 finished and phase 2 current (createFirstProjectThroughUi). No dates yet: no delay.
     const rows = page.getByRole('listitem');
-    await expect(rows).toHaveCount(4);
+    await expect(rows).toHaveCount(5);
     await expect(rows.nth(1)).toContainText('قيد التنفيذ · المرحلة الحالية');
     await expect(rows.nth(1)).toContainText('بلا تواريخ مخططة');
 
@@ -153,11 +153,11 @@ test.describe.serial('owner journey and stranger', () => {
     await expect(page.getByText('مرحلة واحدة متأخرة')).toBeVisible();
 
     // Back on the dashboard: the next step points at the late phase (rule 2), and the overall progress counts the
-    // phase's tasks: (100 + 33 + 0 + 0) / 4 -> 33%.
+    // phase's tasks: (100 + 33 + 0 + 0 + 0) / 5 -> 26% (five phases since 0044; rounded down).
     await navTab(page, 'الرئيسية').click();
     const board = page.getByRole('navigation', { name: 'لوحة المشروع' });
     await expect(board.getByRole('link', { name: /الخطوة التالية/ })).toContainText('راجع تأخر مرحلة «الهيكل الخرساني»');
-    await expect(page.getByText('33%', { exact: true })).toBeVisible();
+    await expect(page.getByText('26%', { exact: true })).toBeVisible();
   });
 
   test('a stranger cannot see or change that project', async ({ page }) => {

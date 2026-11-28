@@ -29,6 +29,10 @@ create temporary table e2e_projects on commit drop as
   select id from public.projects where owner_id in (select id from e2e_users);
 
 delete from public.shared_reports where project_id in (select id from e2e_projects);
+-- Project members (0034/0035) point at the profile of the owner who invited them (invited_by) without a cascade, so a test owner's
+-- profile could not be deleted (found on 28 Nov 2026). Their rows go first, the same way.
+delete from public.project_members where project_id in (select id from e2e_projects)
+  or user_id in (select id from e2e_users) or invited_by in (select id from e2e_users);
 set local session_replication_role = origin;
 delete from public.outbox_events where project_id in (select id from e2e_projects);
 delete from public.audit_log where project_id in (select id from e2e_projects) or actor_id in (select id from e2e_users);

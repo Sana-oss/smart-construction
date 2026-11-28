@@ -2,7 +2,8 @@ import { expect, test, type Page } from '@playwright/test';
 import { createFirstProjectThroughUi, expectNoSidewaysScroll, newTestAccount, signedInClient, signUpThroughUi, type TestAccount } from './helpers';
 
 // The phase handover (3.23 slice 2; FR-PRJ-06; master reference §3.23 a; owner's decisions of 22 Nov 2026). Runs against the
-// staging project at phone size and needs migrations 0038 and 0039 there. Finishing a phase without a complete handover list or
+// staging project at phone size and needs migrations 0038, 0039 and 0044 there (ten items since the engineering review, eight needing
+// a photo to be «تم»: the test answers those «لا ينطبق»). Finishing a phase without a complete handover list or
 // with a line never counted asks first and is logged (decision D2: never blocks); a complete one finishes without a question.
 // The owner and the engineer create and tick the list; the contractor reads it.
 
@@ -60,21 +61,21 @@ test.describe.serial('phase handover (3.23)', () => {
     await expect(page.getByRole('heading', { name: 'تسليم المرحلة' })).toBeVisible();
     await page.getByRole('button', { name: 'إنشاء قائمة التسليم' }).click();
     const items = page.getByRole('list', { name: 'تسليم المرحلة' }).getByRole('listitem');
-    await expect(items).toHaveCount(5);
-    await expect(items.first()).toContainText('إزالة المخلفات من الموقع');
+    await expect(items).toHaveCount(10);
+    await expect(items.first()).toContainText('إزالة مخلفات الموقع');
     await expect(items.first()).toContainText('لم يتم');
     await expect(page.getByText('قالب غير مراجَع من مهندس')).toBeVisible();
     await expectNoSidewaysScroll(page);
     // one item done, through the usual check screen
-    await page.getByRole('link', { name: 'فحص: إزالة المخلفات من الموقع' }).click();
-    await page.getByLabel('تم').check();
+    await page.getByRole('link', { name: 'فحص: إزالة مخلفات الموقع' }).click();
+    await page.getByLabel('تم', { exact: true }).check(); // exact: «تسجيل الأعمال التي لم تكتمل» contains «تم» (0044)
     await page.getByRole('button', { name: 'حفظ والعودة للقائمة' }).click();
     await expect(page.getByRole('status').filter({ hasText: 'حُفظ البند.' })).toBeVisible();
-    await expect(page.getByText('1 من 5 بندًا')).toBeVisible();
+    await expect(page.getByText('1 من 10 بندًا')).toBeVisible();
 
     await finishPhase(page, phases[0]);
     const warning = page.getByRole('alert').filter({ hasText: 'تسليم المرحلة لم يكتمل' });
-    await expect(warning).toContainText('قائمة التسليم لم تكتمل (1 من 5)');
+    await expect(warning).toContainText('قائمة التسليم لم تكتمل (1 من 10)');
     await expect(warning).toContainText('لم يُجرد: رمل');
     await expect(warning.getByRole('link', { name: 'فتح قائمة التسليم' })).toBeVisible();
     await expectNoSidewaysScroll(page);
@@ -85,7 +86,7 @@ test.describe.serial('phase handover (3.23)', () => {
     await page.getByRole('button', { name: 'حفظ' }).click();
     await expect(page).toHaveURL(new RegExp(`/phases/${phases[0]}$`));
     const check = (await db.from('phase_closing_checks').select('result, confirmed_by_owner, gaps').eq('phase_id', phases[0])).data!;
-    expect(check).toEqual([{ result: 'incomplete_confirmed', confirmed_by_owner: true, gaps: ['قائمة التسليم لم تكتمل (1 من 5)', 'لم يُجرد: رمل'] }]);
+    expect(check).toEqual([{ result: 'incomplete_confirmed', confirmed_by_owner: true, gaps: ['قائمة التسليم لم تكتمل (1 من 10)', 'لم يُجرد: رمل'] }]);
     const { data: logged } = await db.from('audit_log').select('detail').eq('action', 'close_confirmed_without_handover');
     expect(logged).toHaveLength(1);
   });
@@ -95,14 +96,19 @@ test.describe.serial('phase handover (3.23)', () => {
     await page.goto(`/handover?phase=${phases[1]}`);
     await page.getByRole('button', { name: 'إنشاء قائمة التسليم' }).click();
     for (const [text, result] of [
-      ['إزالة المخلفات من الموقع', 'تم'],
+      ['إزالة مخلفات الموقع', 'تم'],
       ['تنظيف الأرضيات والأسطح', 'تم'],
-      ['تجميع المواد المتبقية في مكان آمن', 'لا ينطبق'],
-      ['حماية الأعمال المنجزة (أرضيات، زجاج، أبواب)', 'تم'],
-      ['صور «بعد» من زوايا محددة', 'لا ينطبق'],
+      ['تخزين المواد المتبقية بطريقة آمنة', 'لا ينطبق'],
+      ['حماية الأعمال المنجزة', 'لا ينطبق'],
+      ['صور بعد التنفيذ من زوايا محددة', 'لا ينطبق'],
+      ['مطابقة الأعمال للمخططات والمواصفات', 'لا ينطبق'],
+      ['تسجيل العيوب والملاحظات', 'لا ينطبق'],
+      ['توثيق الاختبارات المطلوبة ونتائجها', 'لا ينطبق'],
+      ['تسجيل الأعمال التي لم تكتمل', 'لا ينطبق'],
+      ['موافقة المهندس المشرف على المرحلة', 'لا ينطبق'],
     ] as const) {
       await page.getByRole('link', { name: `فحص: ${text}` }).click();
-      await page.getByLabel(result).check();
+      await page.getByLabel(result, { exact: true }).check();
       await page.getByRole('button', { name: 'حفظ والعودة للقائمة' }).click();
       await expect(page.getByRole('status').filter({ hasText: 'حُفظ البند.' })).toBeVisible();
     }
@@ -110,7 +116,7 @@ test.describe.serial('phase handover (3.23)', () => {
 
     await signIn(page, owner);
     await page.goto(`/phases/${phases[1]}`);
-    await expect(page.getByRole('link', { name: /قائمة التسليم/ })).toContainText('5 من 5 بندًا');
+    await expect(page.getByRole('link', { name: /قائمة التسليم/ })).toContainText('10 من 10 بندًا');
     await finishPhase(page, phases[1]);
     await expect(page).toHaveURL(new RegExp(`/phases/${phases[1]}$`));
     const db = await signedInClient(owner);

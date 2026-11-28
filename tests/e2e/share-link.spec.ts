@@ -38,7 +38,7 @@ test.describe.serial('the share link for the engineer', () => {
     const asOwner = await signedInClient(owner);
     const project = (await asOwner.from('projects').select('id').single()).data!;
     const phase = (await asOwner.from('phases').select('id').order('position').limit(1).single()).data!;
-    const template = (await asOwner.from('checklist_templates').select('id').eq('kind', 'hold_point').single()).data!;
+    const template = (await asOwner.from('checklist_templates').select('id').eq('kind', 'hold_point').eq('title', 'فحص ما قبل الصب').single()).data!; // four pre-pour templates since 0044
     const seeds = [
       await asOwner.from('tasks').insert({ project_id: project.id, phase_id: phase.id, title: 'تجهيز الشدة' }),
       await asOwner.rpc('create_checklist', { p_project_id: project.id, p_phase_id: phase.id, p_title: 'فحص صب سقف المشاركة', p_template_id: template.id }),
@@ -113,12 +113,12 @@ test.describe.serial('the share link for the engineer', () => {
     await expect(page.getByRole('list', { name: 'المراحل' })).toContainText('الهيكل الخرساني');
     await expect(page.getByRole('list', { name: 'المراحل' })).toContainText('0 من 1 مهام منجزة');
     await expect(page.getByText('التقدم العام')).toBeVisible();
-    // The pre-pour checklist: four items not checked yet, said to come from an unreviewed template; photos are not shown.
+    // The pre-pour checklist: eleven items (0044) not checked yet, said to come from an unreviewed template; photos are not shown.
     const lists = page.getByRole('list', { name: 'قوائم الفحص' });
     await expect(lists).toContainText('فحص صب سقف المشاركة');
     await expect(lists).toContainText('قالب غير مراجَع من مهندس');
-    await expect(lists.getByText('لم يُفحص بعد')).toHaveCount(4);
-    await expect(lists).toContainText('مراجعة المخطط المعتمد');
+    await expect(lists.getByText('لم يُفحص بعد')).toHaveCount(11);
+    await expect(lists).toContainText('مطابقة العنصر للمخططات الإنشائية المعتمدة وآخر تعديل');
     await expect(page.getByRole('list', { name: 'العيوب' })).toContainText('شرخ في العمود');
     await expect(page.getByRole('list', { name: 'العيوب' })).toContainText('متوسطة');
     await expect(page.getByRole('list', { name: 'سجل الخرسانة' })).toContainText('سقف الدور الأول');
