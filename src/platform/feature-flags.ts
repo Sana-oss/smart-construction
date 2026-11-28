@@ -8,7 +8,8 @@ import { createServerSupabase } from './supabase/server';
 // default); a read error means OFF, so a broken read never shows a half-working part.
 
 // 'voice' (27 Nov 2026): voice fill-in of the quick expense. No row is needed (missing = on); insert ('voice', false) to switch it off.
-export type FeatureFlag = 'offline' | 'handover' | 'voice';
+// 'assistant' (28 Nov 2026, FR-KNW-05): the knowledge base and the assistant (3.6). Same rule: no row = on; ('assistant', false) = off.
+export type FeatureFlag = 'offline' | 'handover' | 'voice' | 'assistant';
 
 export const isFeatureEnabled = cache(async (flag: FeatureFlag): Promise<boolean> => {
   const supabase = await createServerSupabase();

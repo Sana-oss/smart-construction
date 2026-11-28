@@ -105,6 +105,23 @@ read-only share link); hard-blocking phase closure or work start; WhatsApp, supp
   in it, left empty when ambiguous; the local reader matches a distinctive word of one phase name; answers get 1500 tokens (thinking
   models gave no text in 400); HTTP 402 rests like a used-up quota. Providers tried live: Groq, Gemini (3.5-flash-lite), Cloudflare
   work; OpenRouter slow and unreliable; Mistral needs its free plan activated; NVIDIA needs a non-thinking model.
+- **Live provider results (28 Nov, later the same day; config only, no code):** each provider tried alone on the site. Groq (1) and
+  Gemini (2, `gemini-3.5-flash-lite`) answer in under a second; Cloudflare (5) in about 3.5 s; NVIDIA (7) works with
+  `nvidia/nemotron-3-ultra-550b-a55b` in 3–7 s once answers got 1500 tokens (so the thinking model is kept, not replaced);
+  OpenRouter (4) slow and unreliable; Mistral (3) answers 402 (free plan not activated); Gonka Broker (6,
+  `https://proxy.gonkabroker.com/v1`) added but gives no answer within 12 s (its dashboard shows «Last Used: --»). Vercel now has
+  `AI_ORDER_VOICE=1,2`: the fast two first, the rest follow in number order as the shared fallback.
+- **Housekeeping (28 Nov, owner's decisions):** the Vercel–Supabase integration is removed (its variables, among them
+  `SUPABASE_SERVICE_ROLE_KEY` and `POSTGRES_URL`, are read by nothing: the app reads only the two `NEXT_PUBLIC_SUPABASE_*`);
+  `*.env` is git-ignored (a local key file was not); staging e2e accounts cleaned with `scripts/e2e-cleanup.sql`.
+- **3.6 slice 1, the phase guide (28 Nov, migration 0042):** the explanation inside each phase comes first, the chat second
+  (slice 2, task `assistant` on the shared chain). `kb_entries` gets `phase_position` (the phase-template position phases are
+  created with: a weak reference), `kind` (what to check / common mistakes / questions for the contractor), title, order and
+  source (required once approved); users read APPROVED only, anon nothing, nobody writes through the API (admin adds and
+  approves, UC-30). `assistant_logs` keeps the question and answer text (owner's choice for FR-KNW-05), RLS: each user writes
+  and reads only their own rows in a project they belong to; never updated or deleted. No engineering content seeded: every
+  phase says «لا توجد معلومة معتمدة لهذه المرحلة بعد» until an engineer approves an entry. Flag `assistant` (no row = on).
+  0043 drops the old `kb_entries.topic` (NOT NULL since 0001, duplicated `title`, read by nothing). Both applied to staging 28 Nov.
 - **S05/S06 share report (23 Nov), reverses «the link never shows money» (21 Nov):** money is an opt-in section per link, off by default,
   confirmed by the owner, TOTALS only (budget, spent = before + recorded via `totalSpent`, % via `spentShareOfBudget`, spent in the period);
   materials = quantities only (no prices, no suppliers); no photos; a one-month period (fixed once made) limits the ACTIVITY shown (checklists,

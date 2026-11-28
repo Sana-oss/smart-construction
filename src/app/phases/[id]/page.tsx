@@ -2,6 +2,7 @@ import { notFound, redirect } from 'next/navigation';
 import { todayInTripoli } from '@/shared-kernel';
 import { getSignedInUserId, SIGN_IN_PATH } from '@/modules/identity';
 import { documentsOfPhasePath, documentsTextAr, filesCountAr, getProjectDocuments } from '@/modules/documents';
+import { getPhaseGuideView, knowledgeTextAr, phaseGuidePath } from '@/modules/knowledge';
 import { getMyProject, getProjectTasks, PhaseDetail, PHASES_PATH, SETUP_DETAILS_PATH } from '@/modules/projects';
 import {
   checklistTextAr,
@@ -37,7 +38,7 @@ export default async function PhasePage({ params }: { params: Promise<{ id: stri
   const phase = project.phases.find((p) => p.id === id);
   if (!phase) notFound();
 
-  const [allTasks, documents, checklists, stopPlans, issues, concrete, handoverOn, handovers] = await Promise.all([
+  const [allTasks, documents, checklists, stopPlans, issues, concrete, handoverOn, handovers, guideOn] = await Promise.all([
     getProjectTasks(project.id),
     getProjectDocuments(project.id),
     getChecklistCountsView(project.id),
@@ -46,13 +47,25 @@ export default async function PhasePage({ params }: { params: Promise<{ id: stri
     getConcreteLogView(project.id, id),
     isFeatureEnabled('handover'),
     getHandoverProgress(project.id),
+    isFeatureEnabled('assistant'),
   ]);
+  // 3.6 (FR-KNW-02): the phase guide, from the knowledge module, while the flag 'assistant' is on.
+  const guide = guideOn ? await getPhaseGuideView(phase.position) : null;
   const tasks = allTasks.filter((t) => t.phaseId === phase.id);
   // Design S10.4: the phase's documents, from the documents module (projects may not import it).
   const phaseDocs = documents.filter((d) => d.phaseId === phase.id).length;
   // Design S10.1 «قائمة الفحص»: the phase's pre-pour checklists, from the quality module (3.12).
   const lists = checklists[phase.id];
   const links = [
+    ...(guide
+      ? [
+          {
+            label: knowledgeTextAr.phaseLink.title,
+            note: guide.count > 0 ? knowledgeTextAr.phaseLink.count(guide.count) : knowledgeTextAr.phaseLink.none,
+            href: phaseGuidePath(phase.id),
+          },
+        ]
+      : []),
     {
       label: checklistTextAr.phaseLink.title,
       note: lists ? checklistTextAr.phaseLink.count(lists.count, lists.open) : checklistTextAr.phaseLink.none,
