@@ -29,17 +29,18 @@ do $$ begin
 end $$;
 reset role;
 
--- 1. The template: five items from the master reference, unreviewed, only the photos item needs a photo; read-only for users
+-- 1. The template: unreviewed; five items from the master reference in 0039, ten from the engineering review since 0044, eight of
+--    them needing a photo (the fifth is still the «after» photos); read-only for users
 do $$
 declare t record;
 begin
   select * into t from checklist_templates where kind = 'closing';
-  if t.id is null or t.status <> 'unreviewed' or t.reviewed_by is not null or jsonb_array_length(t.items) <> 5 then
-    raise exception 'FAIL: the handover template is not five unreviewed items';
+  if t.id is null or t.status <> 'unreviewed' or t.reviewed_by is not null or jsonb_array_length(t.items) <> 10 then
+    raise exception 'FAIL: the handover template is not ten unreviewed items';
   end if;
-  if (select count(*) from jsonb_array_elements(t.items) e where (e ->> 'requires_photo')::boolean) <> 1
+  if (select count(*) from jsonb_array_elements(t.items) e where (e ->> 'requires_photo')::boolean) <> 8
      or not (t.items -> 4 ->> 'requires_photo')::boolean then
-    raise exception 'FAIL: only the photos item (the fifth) needs a photo';
+    raise exception 'FAIL: eight items, the fifth among them, need a photo';
   end if;
   if (select count(*) from checklist_templates where kind = 'closing') <> 1 then raise exception 'FAIL: not exactly one handover template'; end if;
   begin
@@ -66,8 +67,8 @@ begin
   v_id := create_handover_checklist(current_setting('test.project')::uuid, current_setting('test.ph1')::uuid);
   v_again := create_handover_checklist(current_setting('test.project')::uuid, current_setting('test.ph1')::uuid);
   if v_id is null or v_id <> v_again then raise exception 'FAIL: a second call made a second handover list'; end if;
-  if (select count(*) from checklist_items where checklist_id = v_id) <> 5
-     or (select count(*) from checklist_items where checklist_id = v_id and requires_photo) <> 1 then
+  if (select count(*) from checklist_items where checklist_id = v_id) <> 10
+     or (select count(*) from checklist_items where checklist_id = v_id and requires_photo) <> 8 then
     raise exception 'FAIL: the list is not a copy of the template';
   end if;
   if not exists (select 1 from checklists where id = v_id and kind = 'closing' and status = 'open' and template_status = 'unreviewed'

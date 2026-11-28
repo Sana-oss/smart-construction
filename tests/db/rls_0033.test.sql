@@ -16,7 +16,7 @@ declare v_project uuid; v_phase uuid; v_template uuid;
 begin
   select id into v_project from projects where owner_id = '00000000-0000-0000-0000-0000000000a1';
   select id into v_phase from phases where project_id = v_project and position = 2;
-  select id into v_template from checklist_templates where kind = 'hold_point';
+  select id into v_template from checklist_templates where kind = 'hold_point' and title = 'فحص ما قبل الصب';
   perform create_checklist(v_project, v_phase, 'فحص صب سقف المشاركة', v_template);
   perform create_readiness_checklist(v_project);
   begin perform create_stop_plan(v_project, v_phase); exception when others then null; end;
@@ -82,7 +82,7 @@ begin
   if (select count(*) from share_phases_v) < 2 then raise exception 'FAIL: phases not shown'; end if;
   if not exists (select 1 from share_tasks_v where title = 'مهمة المشاركة') then raise exception 'FAIL: tasks not shown'; end if;
   if not exists (select 1 from share_checklists_v where title = 'فحص صب سقف المشاركة' and phase_name is not null) then raise exception 'FAIL: the checklist is not shown with its phase'; end if;
-  if (select count(*) from share_checklist_items_v i join share_checklists_v c on c.id = i.checklist_id where c.title = 'فحص صب سقف المشاركة') <> 4 then raise exception 'FAIL: the checklist items are not shown'; end if;
+  if (select count(*) from share_checklist_items_v i join share_checklists_v c on c.id = i.checklist_id where c.title = 'فحص صب سقف المشاركة') <> 11 then raise exception 'FAIL: the checklist items are not shown'; end if;
   if not exists (select 1 from share_issues_v where title = 'عيب المشاركة' and severity = 'major') then raise exception 'FAIL: the defect is not shown'; end if;
   if not exists (select 1 from share_pours_v where supplier = 'مصنع الخرسانة' and qty_m3 = 30) then raise exception 'FAIL: the pour is not shown'; end if;
   raise notice 'OK: a valid link shows every section it includes';

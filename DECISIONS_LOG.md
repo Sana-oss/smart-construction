@@ -134,6 +134,12 @@ read-only share link); hard-blocking phase closure or work start; WhatsApp, supp
   «لا يحل محل المهندس المسؤول», so the domain now owns that line (`withEngineerLine`): removed from answers citing no entry,
   added once to answers citing an approved entry; the prompt no longer asks for it. Any other short bracket tag the model adds
   («[بيانات المشروع]») is removed by `withoutBracketTags` before the number check.
+- **The engineering review (28 Nov, migration 0044):** an engineer the owner knows answered `docs/engineer_review_request.md` with a
+  file that says it was prepared with AI and is not approved by a licensed engineer. Owner's decisions: build on it now with
+  EVERYTHING unreviewed (templates `unreviewed`, 50 phase-guide entries `draft`), approve item by item in a later migration once the
+  engineer confirms in writing (his name, the date; source «prepared with AI assistance, reviewed by Eng. X»); five phases (existing
+  projects keep four); the review's «mandatory stop point» is the strongest D2 warning (confirm + log), never a block; pre-pour
+  photos only for what the pour hides. Texts copied from the file; no engineering number added; its code references not used as sources.
 - **S05/S06 share report (23 Nov), reverses «the link never shows money» (21 Nov):** money is an opt-in section per link, off by default,
   confirmed by the owner, TOTALS only (budget, spent = before + recorded via `totalSpent`, % via `spentShareOfBudget`, spent in the period);
   materials = quantities only (no prices, no suppliers); no photos; a one-month period (fixed once made) limits the ACTIVITY shown (checklists,

@@ -134,6 +134,6 @@ do $$ begin
 end $$;
 reset role;
 
--- Leave the fixture as other tests expect it: no knowledge entries, no logs
+-- Leave the fixture as other tests expect it: remove only what this test added (0044 seeds draft entries that must stay)
 delete from assistant_logs;
-delete from kb_entries;
+delete from kb_entries where title in ('مسودة تجريبية', 'مدخل معتمد تجريبي');

@@ -21,7 +21,7 @@ declare v_project uuid; v_phase uuid; v_template uuid; r record;
 begin
   select id into v_project from projects where owner_id = '00000000-0000-0000-0000-0000000000a1';
   select id into v_phase from phases where project_id = v_project and position = 2;
-  select id into v_template from checklist_templates where kind = 'hold_point';
+  select id into v_template from checklist_templates where kind = 'hold_point' and title = 'فحص ما قبل الصب';
   perform create_checklist(v_project, v_phase, 'فحص الأعضاء', v_template);
   perform create_readiness_checklist(v_project);
   insert into tasks (project_id, phase_id, title) values (v_project, v_phase, 'مهمة الأعضاء');
@@ -310,7 +310,7 @@ begin
   insert into concrete_pours (project_id, phase_id, poured_on, location, qty_m3, supplier) values (v_project, v_phase, private.today_tripoli(), 'عمود', 2, 'مصنع');
   insert into photos (project_id, phase_id, storage_path, taken_on, size_bytes) values (v_project, v_phase, v_project || '/photos/' || gen_random_uuid() || '.jpg', private.today_tripoli(), 10);
   insert into documents (project_id, kind, storage_path, title, content_type, size_bytes) values (v_project, 'plan', v_project || '/documents/' || gen_random_uuid() || '.pdf', 'مخطط المهندس', 'application/pdf', 10);
-  perform create_checklist(v_project, v_phase, 'فحص المهندس', (select id from checklist_templates where kind = 'hold_point'));
+  perform create_checklist(v_project, v_phase, 'فحص المهندس', (select id from checklist_templates where kind = 'hold_point' and title = 'فحص ما قبل الصب'));
   update checklist_items set result = 'ok' where checklist_id = v_list and position = 1;
   update issues set status = 'in_progress' where title = 'عيب الأعضاء';
   raise notice 'OK: the engineer writes tasks, defects, pours, photos, documents and checklists';
@@ -353,7 +353,7 @@ begin
   insert into photos (project_id, phase_id, storage_path, taken_on, size_bytes) values (v_project, v_phase, v_project || '/photos/' || gen_random_uuid() || '.jpg', private.today_tripoli(), 10);
   update tasks set status = 'done' where title = 'مهمة الأعضاء';
   raise notice 'OK: the contractor writes tasks, defects and photos';
-  begin perform create_checklist(v_project, v_phase, 'فحص المقاول', (select id from checklist_templates where kind = 'hold_point')); raise exception 'LEAK: the contractor made a checklist';
+  begin perform create_checklist(v_project, v_phase, 'فحص المقاول', (select id from checklist_templates where kind = 'hold_point' and title = 'فحص ما قبل الصب')); raise exception 'LEAK: the contractor made a checklist';
   exception when insufficient_privilege then null; end;
   begin update checklist_items set result = 'ok' where checklist_id = v_list; if found then raise exception 'LEAK: the contractor checked an item'; end if; end;
   begin insert into concrete_pours (project_id, phase_id, poured_on, location, qty_m3, supplier) values (v_project, v_phase, private.today_tripoli(), 'x', 1, 'y'); raise exception 'LEAK: the contractor wrote a pour';

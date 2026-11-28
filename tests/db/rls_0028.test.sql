@@ -8,7 +8,7 @@ do $$ begin
   if not exists (select 1 from checklist_templates where kind = 'safe_stop' and status = 'unreviewed'
                  and jsonb_array_length(items) = 8
                  and (select count(*) from jsonb_array_elements(items) e where (e ->> 'takes_cost')::boolean) = 4
-                 and items -> 1 ->> 'text' = 'حماية الحديد المكشوف') then
+                 and items -> 1 ->> 'text' = 'حماية الحديد المكشوف بعد تقييم حالته، وبطريقة يحددها المهندس') then
     raise exception 'FAIL: expected the unreviewed stop-plan template with eight items, four taking a cost';
   end if;
   raise notice 'OK: the stop-plan template is in place and unreviewed';
