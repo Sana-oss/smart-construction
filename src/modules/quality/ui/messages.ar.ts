@@ -4,6 +4,12 @@ import type { ChecklistFailure } from '../application/checklists';
 // Arabic text for the pre-pour checkpoints. Wording from the design: S26.1 «قائمة الفحص», S26.2 «تفاصيل بند الفحص».
 // The design's «معتمد» for a sound item is not used: only the engineer approves; the owner records «سليم» (FR-SYS-05).
 
+/**
+ * «بند» with an Arabic number: 1 «بند واحد», 2 «بندان», 3–10 «n بنود», 11 and up «n بندًا» (the noun is singular from 11; the pre-pour
+ * list has 11 items since 0044, and the screen said «11 بنود»).
+ */
+export const itemsCountAr = (n: number): string => (n === 1 ? 'بند واحد' : n === 2 ? 'بندان' : n >= 3 && n <= 10 ? `${n} بنود` : `${n} بندًا`);
+
 /** FR-SYS-05: every technical screen says the system documents and does not replace the engineer. */
 export const ENGINEER_NOTE_AR = 'يوثّق النظام الفحص ولا يحل محل المهندس المسؤول.';
 
@@ -73,7 +79,7 @@ export const checklistTextAr = {
     name: 'اسم القائمة',
     nameHint: 'مثل: صب سقف الدور الأرضي',
     template: 'القالب',
-    templateNote: (n: number) => `${n} بنود`,
+    templateNote: (n: number) => itemsCountAr(n),
     submit: 'إنشاء القائمة',
     submitting: 'جارٍ الإنشاء…',
   },
@@ -82,7 +88,7 @@ export const checklistTextAr = {
     subtitle: (phase: string, checked: number, total: number) => `${phase} · ${checked} من ${total} بندًا`,
     itemsLabel: 'بنود الفحص',
     open: (text: string) => `فحص: ${text}`,
-    issuesCount: (n: number) => (n === 1 ? 'بند واحد عليه ملاحظة.' : `${n} بنود عليها ملاحظات.`),
+    issuesCount: (n: number) => (n === 1 ? 'بند واحد عليه ملاحظة.' : n === 2 ? 'بندان عليهما ملاحظات.' : `${itemsCountAr(n)} عليها ملاحظات.`),
     completed: 'اكتملت القائمة: لكل بند نتيجة.',
     created: 'أُنشئت القائمة من القالب.',
     saved: 'حُفظت نتيجة البند.',
