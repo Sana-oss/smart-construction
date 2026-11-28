@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { FactLine } from '../domain/assistant';
-import { NO_DATA_AR, OUT_OF_SCOPE_AR } from '../domain/assistant';
+import { ENGINEER_LINE_AR, NO_DATA_AR, OUT_OF_SCOPE_AR } from '../domain/assistant';
 import type { KbEntry } from '../domain/phase-guide';
 import { askAssistant, type AssistantDeps, type AssistantLogRow, type ModelResult } from './ask-assistant';
 
@@ -50,9 +50,10 @@ describe('askAssistant', () => {
   it('answers, and logs the question, the answer, the cited entries and who answered', async () => {
     const { d, logs } = deps([{ ok: true, text: 'المصروف 125,000 د.ل [K1].', provider: 2, model: 'm' }]);
     const r = await askAssistant(d, input);
-    expect(r).toMatchObject({ kind: 'answered', question: 'كم صرفنا؟', answer: 'المصروف 125,000 د.ل.' });
+    // It cites an approved entry, so the domain ends it with the engineer line.
+    expect(r).toMatchObject({ kind: 'answered', question: 'كم صرفنا؟', answer: `المصروف 125,000 د.ل. ${ENGINEER_LINE_AR}` });
     expect(logs).toEqual([
-      { projectId: 'p1', question: 'كم صرفنا؟', answer: 'المصروف 125,000 د.ل.', kbEntryIds: ['e1'], provider: 2, model: 'm', outcome: 'answered' },
+      { projectId: 'p1', question: 'كم صرفنا؟', answer: `المصروف 125,000 د.ل. ${ENGINEER_LINE_AR}`, kbEntryIds: ['e1'], provider: 2, model: 'm', outcome: 'answered' },
     ]);
   });
 
