@@ -1,20 +1,30 @@
--- Tests for 0045: trade packs (3.22; FR-TRD-01, FR-TRD-02, FR-TRD-03). Uses Owner One (...a1) from rls_0006.test.sql. Its own people:
--- ...45a1 engineer and ...45a2 contractor of Owner One's first project, ...45a3 stranger.
+-- Tests for 0045: trade packs (3.22; FR-TRD-01, FR-TRD-02, FR-TRD-03). Its own people, so it depends on no other test's project
+-- (Owner One's project already has the most members allowed): ...45a4 owner of a new five-phase project, ...45a1 its engineer,
+-- ...45a2 its contractor, ...45a3 a stranger.
 reset role;
 
 insert into auth.users(id, email, raw_user_meta_data) values
   ('00000000-0000-0000-0000-0000000045a1', '2189450000001@phone.rakeeza.invalid', '{"full_name":"م. الحزم","nationality":"libyan","national_id":"119945000001"}'),
   ('00000000-0000-0000-0000-0000000045a2', '2189450000002@phone.rakeeza.invalid', '{"full_name":"مقاول الحزم","nationality":"libyan","national_id":"119945000002"}'),
-  ('00000000-0000-0000-0000-0000000045a3', '2189450000003@phone.rakeeza.invalid', '{"full_name":"غريب الحزم","nationality":"libyan","national_id":"119945000003"}');
+  ('00000000-0000-0000-0000-0000000045a3', '2189450000003@phone.rakeeza.invalid', '{"full_name":"غريب الحزم","nationality":"libyan","national_id":"119945000003"}'),
+  ('00000000-0000-0000-0000-0000000045a4', '2189450000004@phone.rakeeza.invalid', '{"full_name":"مالك الحزم","nationality":"libyan","national_id":"119945000004"}');
 
+set role authenticated;
+set app.uid = '00000000-0000-0000-0000-0000000045a4';
 do $$
 declare v_project uuid;
 begin
-  select id into v_project from projects where owner_id = '00000000-0000-0000-0000-0000000000a1' order by created_at, id limit 1;
+  v_project := create_first_project('مشروع الحزم', 'طرابلس', 'new', 200, 300000, 100000, 0, 10,
+    '[{"position":1,"name":"التحضير والحفر والأساسات","status":"done"},
+      {"position":2,"name":"الهيكل الخرساني","status":"done"},
+      {"position":3,"name":"المباني والتأسيسات","status":"in_progress"},
+      {"position":4,"name":"العزل وأعمال التشطيب","status":"not_started"},
+      {"position":5,"name":"الفحص النهائي والتسليم","status":"not_started"}]'::jsonb, false);
   perform set_config('test.project', v_project::text, false);
   perform set_config('test.ph3', (select id from phases where project_id = v_project and position = 3)::text, false);
   perform set_config('test.ph4', (select id from phases where project_id = v_project and position = 4)::text, false);
 end $$;
+reset role;
 
 -- 1. The five packs: unreviewed, each with its inspection template; nothing approved
 do $$ begin
@@ -31,7 +41,7 @@ do $$ begin
 end $$;
 
 set role authenticated;
-set app.uid = '00000000-0000-0000-0000-0000000000a1';
+set app.uid = '00000000-0000-0000-0000-0000000045a4';
 do $$ begin
   perform add_project_member(current_setting('test.project')::uuid, '2189450000001@phone.rakeeza.invalid', 'engineer');
   perform add_project_member(current_setting('test.project')::uuid, '2189450000002@phone.rakeeza.invalid', 'contractor');
@@ -98,7 +108,7 @@ do $$ begin
   end if;
   raise notice 'OK: the engineer cannot confirm the plaster gaps';
 end $$;
-set app.uid = '00000000-0000-0000-0000-0000000000a1';
+set app.uid = '00000000-0000-0000-0000-0000000045a4';
 do $$
 declare v_id uuid;
 begin
@@ -112,7 +122,7 @@ begin
 end $$;
 reset role;
 do $$ begin
-  if not exists (select 1 from audit_log where action = 'trade_started_with_gaps' and actor_id = '00000000-0000-0000-0000-0000000000a1'
+  if not exists (select 1 from audit_log where action = 'trade_started_with_gaps' and actor_id = '00000000-0000-0000-0000-0000000045a4'
                  and detail ->> 'trade' = 'plaster' and detail ->> 'checklist_id' = current_setting('test.plaster')
                  and jsonb_array_length(detail -> 'gaps') = 2) then
     raise exception 'FAIL: the owner''s confirmation was not logged with its gaps';
@@ -144,7 +154,7 @@ do $$ begin
   exception when insufficient_privilege or foreign_key_violation then null; end;
   raise notice 'OK: a stranger can neither read nor apply';
 end $$;
-set app.uid = '00000000-0000-0000-0000-0000000000a1';
+set app.uid = '00000000-0000-0000-0000-0000000045a4';
 do $$ begin
   begin
     insert into checklists (project_id, phase_id, kind, title, template_status)
