@@ -32,7 +32,8 @@ export default async function CheckItemPage({ params }: { params: Promise<{ id: 
       photoUrl={await getCheckPhotoUrl(item.photoPath)}
       checklistTitle={detail.checklist.title}
       kind={detail.checklist.kind}
-      newIssueHref={detail.checklist.kind === 'hold_point' ? newIssuePath({ checklistId: detail.checklist.id, itemId: item.id }) : null}
+      // A problem in a pre-pour or a trade pack check (3.22) can open a linked defect (3.17).
+      newIssueHref={detail.checklist.kind === 'hold_point' || detail.checklist.kind === 'trade' ? newIssuePath({ checklistId: detail.checklist.id, itemId: item.id }) : null}
       backHref={
         detail.checklist.kind === 'readiness'
           ? READINESS_PATH

@@ -2,6 +2,7 @@ import { notFound, redirect } from 'next/navigation';
 import { getSignedInUserId, SIGN_IN_PATH } from '@/modules/identity';
 import { getMyProject, SETUP_DETAILS_PATH } from '@/modules/projects';
 import { ChecklistScreen, getChecklistDetailView, handoverPath, phaseChecklistsPath, READINESS_PATH, stopPlanPath } from '@/modules/quality';
+import { tradesPath } from '@/modules/trades';
 import { BottomNav } from '../../_shell/BottomNav';
 
 export const metadata = { title: 'قائمة الفحص · ركيزة' };
@@ -25,7 +26,8 @@ export default async function ChecklistPage({ params, searchParams }: { params: 
       <ChecklistScreen
         detail={detail}
         phaseName={phase?.name ?? ''}
-        backHref={phase ? phaseChecklistsPath(phase.id) : '/phases'}
+        // A trade pack's list (3.22) goes back to the phase's packs; a pre-pour list to the phase's checklists.
+        backHref={phase ? (detail.checklist.kind === 'trade' ? tradesPath(phase.id) : phaseChecklistsPath(phase.id)) : '/phases'}
         notice={done === 'created' || done === 'saved' ? done : null}
       />
       <BottomNav active="phases" />

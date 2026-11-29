@@ -3,6 +3,7 @@ import { todayInTripoli } from '@/shared-kernel';
 import { getSignedInUserId, SIGN_IN_PATH } from '@/modules/identity';
 import { documentsOfPhasePath, documentsTextAr, filesCountAr, getProjectDocuments } from '@/modules/documents';
 import { getPhaseGuideView, knowledgeTextAr, phaseGuidePath } from '@/modules/knowledge';
+import { getAppliedPackCount, tradesPath, tradesTextAr } from '@/modules/trades';
 import { getMyProject, getProjectTasks, PhaseDetail, PHASES_PATH, SETUP_DETAILS_PATH } from '@/modules/projects';
 import {
   checklistTextAr,
@@ -38,7 +39,7 @@ export default async function PhasePage({ params }: { params: Promise<{ id: stri
   const phase = project.phases.find((p) => p.id === id);
   if (!phase) notFound();
 
-  const [allTasks, documents, checklists, stopPlans, issues, concrete, handoverOn, handovers, guideOn] = await Promise.all([
+  const [allTasks, documents, checklists, stopPlans, issues, concrete, handoverOn, handovers, guideOn, tradesOn] = await Promise.all([
     getProjectTasks(project.id),
     getProjectDocuments(project.id),
     getChecklistCountsView(project.id),
@@ -48,9 +49,12 @@ export default async function PhasePage({ params }: { params: Promise<{ id: stri
     isFeatureEnabled('handover'),
     getHandoverProgress(project.id),
     isFeatureEnabled('assistant'),
+    isFeatureEnabled('trades'),
   ]);
   // 3.6 (FR-KNW-02): the phase guide, from the knowledge module, while the flag 'assistant' is on.
   const guide = guideOn ? await getPhaseGuideView(phase.position) : null;
+  // 3.22 (design S10.1 «حزم التشطيب»): how many packs are applied to this phase, from the trades module.
+  const packs = tradesOn ? await getAppliedPackCount(project.id, phase.id) : null;
   const tasks = allTasks.filter((t) => t.phaseId === phase.id);
   // Design S10.4: the phase's documents, from the documents module (projects may not import it).
   const phaseDocs = documents.filter((d) => d.phaseId === phase.id).length;
@@ -89,6 +93,16 @@ export default async function PhasePage({ params }: { params: Promise<{ id: stri
             label: handoverTextAr.phaseLink.title,
             note: handovers[phase.id] ? handoverTextAr.phaseLink.progress(handovers[phase.id].checked, handovers[phase.id].total) : handoverTextAr.phaseLink.none,
             href: handoverPath(phase.id),
+          },
+        ]
+      : []),
+    // Design S10.1 «حزم التشطيب» (3.22): the trade packs of the phase, while the flag 'trades' is on.
+    ...(packs
+      ? [
+          {
+            label: tradesTextAr.phaseLink.title,
+            note: packs.applied > 0 ? tradesTextAr.phaseLink.count(packs.applied, packs.total) : tradesTextAr.phaseLink.none,
+            href: tradesPath(phase.id),
           },
         ]
       : []),

@@ -25,7 +25,7 @@ export function mapChecklistError(error: { code?: string }): ChecklistFailure {
 
 interface TemplateRow {
   id: string;
-  kind: 'hold_point' | 'readiness' | 'safe_stop' | 'closing';
+  kind: 'hold_point' | 'readiness' | 'safe_stop' | 'closing' | 'trade';
   title: string;
   items: unknown[];
   status: 'unreviewed' | 'approved';
@@ -33,8 +33,9 @@ interface TemplateRow {
 }
 interface ChecklistRow {
   id: string;
-  kind: 'hold_point' | 'readiness' | 'safe_stop' | 'closing';
+  kind: 'hold_point' | 'readiness' | 'safe_stop' | 'closing' | 'trade';
   phase_id: string | null;
+  template_id: string | null;
   title: string;
   status: 'open' | 'completed';
   template_status: 'unreviewed' | 'approved';
@@ -79,9 +80,9 @@ export function supabaseChecklistStore(supabase: SupabaseClient): ChecklistStore
     async listChecklists(projectId) {
       const { data, error, count } = await supabase
         .from('checklists')
-        .select('id, kind, phase_id, title, status, template_status, created_at', { count: 'exact' })
+        .select('id, kind, phase_id, template_id, title, status, template_status, created_at', { count: 'exact' })
         .eq('project_id', projectId)
-        .in('kind', ['hold_point', 'readiness', 'safe_stop', 'closing'])
+        .in('kind', ['hold_point', 'readiness', 'safe_stop', 'closing', 'trade'])
         .returns<ChecklistRow[]>();
       if (error) throw new Error(`checklists unavailable: ${error.message}`);
       return complete(data, count, 'checklists').map(
@@ -89,6 +90,7 @@ export function supabaseChecklistStore(supabase: SupabaseClient): ChecklistStore
           id: r.id,
           kind: r.kind,
           phaseId: r.phase_id,
+          templateId: r.template_id,
           title: r.title,
           status: r.status,
           templateStatus: r.template_status,
@@ -105,7 +107,7 @@ export function supabaseChecklistStore(supabase: SupabaseClient): ChecklistStore
           count: 'exact',
         })
         .eq('checklists.project_id', projectId)
-        .in('checklists.kind', ['hold_point', 'readiness', 'safe_stop', 'closing'])
+        .in('checklists.kind', ['hold_point', 'readiness', 'safe_stop', 'closing', 'trade'])
         .returns<ItemRow[]>();
       if (error) throw new Error(`checklist items unavailable: ${error.message}`);
       return complete(data, count, 'checklist items').map(

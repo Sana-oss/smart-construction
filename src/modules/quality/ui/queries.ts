@@ -102,3 +102,27 @@ export async function getHandoverProgress(projectId: string): Promise<Record<str
   }
   return out;
 }
+
+/** One trade pack list (3.22) with its progress, for the trades module (L3), which never reads the checklists table itself. */
+export interface TradeListView {
+  id: string;
+  phaseId: string;
+  templateId: string;
+  title: string;
+  checked: number;
+  total: number;
+  complete: boolean;
+}
+
+/** Every trade pack list of the project (all phases: the plaster rule looks at the whole project, FR-TRD-03). */
+export async function getTradeListsView(projectId: string): Promise<TradeListView[]> {
+  const s = await store();
+  const [lists, items] = await Promise.all([s.listChecklists(projectId), s.listItems(projectId)]);
+  const out: TradeListView[] = [];
+  for (const l of lists) {
+    if (l.kind !== 'trade' || !l.phaseId || !l.templateId) continue;
+    const p = checklistProgress(items.filter((i) => i.checklistId === l.id));
+    out.push({ id: l.id, phaseId: l.phaseId, templateId: l.templateId, title: l.title, checked: p.checked, total: p.total, complete: p.complete });
+  }
+  return out;
+}

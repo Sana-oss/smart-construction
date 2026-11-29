@@ -42,3 +42,6 @@ export { protectionCostText } from './application/checklists';
 export { getChecklistCountsView, getChecklistDetailView, getChecklistTemplates, getCheckPhotoUrl, getPhaseChecklistsView } from './ui/queries';
 export { checklistTextAr, ENGINEER_NOTE_AR } from './ui/messages.ar';
 export { checklistPath, checkItemPath, newChecklistPath, phaseChecklistsPath } from './ui/routes';
+
+// Trade pack lists (3.22): read by the trades module, which applies packs through its own apply_trade_pack (0045).
+export { getTradeListsView, type TradeListView } from './ui/queries';

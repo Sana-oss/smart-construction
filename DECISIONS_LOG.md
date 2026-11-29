@@ -140,6 +140,16 @@ read-only share link); hard-blocking phase closure or work start; WhatsApp, supp
   engineer confirms in writing (his name, the date; source «prepared with AI assistance, reviewed by Eng. X»); five phases (existing
   projects keep four); the review's «mandatory stop point» is the strongest D2 warning (confirm + log), never a block; pre-pour
   photos only for what the pour hides. Texts copied from the file; no engineering number added; its code references not used as sources.
+- **3.22 trade packs, slice 1 (29 Nov, migration 0045):** the review's five packs (plumbing, electrical, waterproofing, plaster,
+  floors; FR-TRD-01 amended), all unreviewed. A pack is applied to a phase as a «before covering» list on the quality engine
+  (`apply_trade_pack`, kind `trade`, one per pack and phase); trades (L3) reads progress through quality's public query and never
+  touches `checklists`. Plaster rule (FR-TRD-03): applying plaster while plumbing or electrical is missing or incomplete anywhere in
+  the project lists the gaps and saves nothing until the OWNER confirms; the gaps are logged as the owner saw them (D2). No waste rate
+  in a pack (FR-TRD-04 amended, D10). Per-pack budget and contract link (S29) are slice 2. Flag `trades`.
+- **Web research for the knowledge base (29 Nov, owner's exception to CLAUDE.md for this task):** engineering content may be
+  gathered from the internet, but nothing is shown to users and nothing enters the database until the owner reviews it with the
+  engineer; words only, no numbers; every item carries its source. Result: `docs/engineering_research_dossier.md` (packs, phase
+  guide, later packs, Libyan context). The rule «never write engineering numbers from memory» still holds everywhere else.
 - **S05/S06 share report (23 Nov), reverses «the link never shows money» (21 Nov):** money is an opt-in section per link, off by default,
   confirmed by the owner, TOTALS only (budget, spent = before + recorded via `totalSpent`, % via `spentShareOfBudget`, spent in the period);
   materials = quantities only (no prices, no suppliers); no photos; a one-month period (fixed once made) limits the ACTIVITY shown (checklists,
