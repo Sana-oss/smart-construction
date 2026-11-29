@@ -36,15 +36,18 @@ export interface TemplateRecord {
 
 /**
  * 'hold_point' = pre-pour (3.12, one per pour of a phase); 'readiness' = the project's readiness list (3.15);
- * 'safe_stop' = a phase's stop plan (3.14, one per phase); 'closing' = a phase's handover list (3.23, one per phase).
+ * 'safe_stop' = a phase's stop plan (3.14, one per phase); 'closing' = a phase's handover list (3.23, one per phase);
+ * 'trade' = a trade pack's «before covering» list (3.22, one per pack and phase; created by the trades module's apply_trade_pack).
  */
-export type ChecklistKind = 'hold_point' | 'readiness' | 'safe_stop' | 'closing';
+export type ChecklistKind = 'hold_point' | 'readiness' | 'safe_stop' | 'closing' | 'trade';
 
 export interface ChecklistRecord {
   id: string;
   kind: ChecklistKind;
   phaseId: string | null;
   title: string;
+  /** The template it was copied from (a trade pack finds its list by it, 3.22). */
+  templateId: string | null;
   status: 'open' | 'completed';
   /** The review status of the template when this checklist was copied from it. */
   templateStatus: 'unreviewed' | 'approved';

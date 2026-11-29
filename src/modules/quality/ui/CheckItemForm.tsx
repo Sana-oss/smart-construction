@@ -31,7 +31,7 @@ interface Props {
   /** S26.2 «تسجيل عيب مرتبط»: shown when the item is recorded as a problem (3.17). */
   newIssueHref?: string | null;
   /** Readiness items are «متوفر / ناقص», not «سليم / توجد ملاحظة». */
-  kind?: 'hold_point' | 'readiness' | 'safe_stop' | 'closing';
+  kind?: 'hold_point' | 'readiness' | 'safe_stop' | 'closing' | 'trade';
   backHref: string;
 }
 

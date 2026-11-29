@@ -94,7 +94,7 @@
 | `documents` | `documents`, `photos` |
 | `knowledge` | `kb_entries` (حالة المراجعة ومن راجع) |
 | `decisions` | `decision_scenarios` |
-| `trades` | `trade_templates` (البند، بنود الفحص، نسبة الهدر، العيوب الشائعة، الدفعة المقترحة، قواعد الترتيب، حالة المراجعة ومن راجع) |
+| `trades` | `trade_templates` (البند واسمه وترتيبه، مرجع ضعيف لقالب فحصه في `checklist_templates` لدى quality، العيوب الشائعة، المصدر، حالة المراجعة ومن راجع؛ لا نسبة هدر، 29 نوفمبر 2026). تُطبَّق الحزمة بالدالة `apply_trade_pack` (ترحيل 0045) فتنشئ قائمة من نوع `trade` في المرحلة |
 | `notifications` | `notification_log`, `notification_settings` |
 | `shared-kernel` | `outbox_events`, `audit_log`, `feature_flags` |
 

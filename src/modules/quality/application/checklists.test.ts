@@ -38,7 +38,7 @@ function fakeStore({ rebarNeedsPhoto = false } = {}) {
     listItems: async () => items.map((i) => ({ ...i })),
     async createChecklist(c) {
       const listId = id(++n);
-      lists.push({ id: listId, kind: 'hold_point', phaseId: c.phaseId, title: c.title, status: 'open', templateStatus: TEMPLATE.status, createdAt: `2026-11-20T10:00:${String(n).slice(-2)}Z` });
+      lists.push({ id: listId, kind: 'hold_point', phaseId: c.phaseId, title: c.title, templateId: null, status: 'open', templateStatus: TEMPLATE.status, createdAt: `2026-11-20T10:00:${String(n).slice(-2)}Z` });
       for (const [i, text] of ['مراجعة المخطط المعتمد', 'فحص الشدة والدعامات', 'فحص التسليح'].entries()) {
         const requiresPhoto = rebarNeedsPhoto && text === 'فحص التسليح';
         items.push({ id: id(++n), checklistId: listId, position: i + 1, text, requiresPhoto, result: null, note: null, responsible: null, recheckOn: null, checkedAt: null, photoPath: null, takesCost: false, costLyd: null });
@@ -49,7 +49,7 @@ function fakeStore({ rebarNeedsPhoto = false } = {}) {
       const existing = lists.find((l) => l.kind === 'readiness');
       if (existing) return { status: 'done', id: existing.id };
       const listId = id(++n);
-      lists.push({ id: listId, kind: 'readiness', phaseId: null, title: 'جاهزية المشروع', status: 'open', templateStatus: 'unreviewed', createdAt: '2026-11-20T09:00:00Z' });
+      lists.push({ id: listId, kind: 'readiness', phaseId: null, title: 'جاهزية المشروع', templateId: null, status: 'open', templateStatus: 'unreviewed', createdAt: '2026-11-20T09:00:00Z' });
       for (const [i, text] of ['فحص التربة', 'ترخيص البناء', 'عقد مقاول'].entries()) {
         items.push({ id: id(++n), checklistId: listId, position: i + 1, text, requiresPhoto: false, result: null, note: null, responsible: null, recheckOn: null, checkedAt: null, photoPath: null, takesCost: false, costLyd: null });
       }
@@ -59,7 +59,7 @@ function fakeStore({ rebarNeedsPhoto = false } = {}) {
       const existing = lists.find((l) => l.kind === 'safe_stop' && l.phaseId === phaseId);
       if (existing) return { status: 'done', id: existing.id };
       const listId = id(++n);
-      lists.push({ id: listId, kind: 'safe_stop', phaseId, title: 'خطة التوقف', status: 'open', templateStatus: 'unreviewed', createdAt: '2026-11-20T08:00:00Z' });
+      lists.push({ id: listId, kind: 'safe_stop', phaseId, title: 'خطة التوقف', templateId: null, status: 'open', templateStatus: 'unreviewed', createdAt: '2026-11-20T08:00:00Z' });
       for (const [i, [text, takesCost]] of ([['تحديد حدود الأعمال المنجزة', false], ['حماية الحديد المكشوف', true], ['عزل الأسطح من المطر', true]] as const).entries()) {
         items.push({ id: id(++n), checklistId: listId, position: i + 1, text, requiresPhoto: false, result: null, note: null, responsible: null, recheckOn: null, checkedAt: null, photoPath: null, takesCost, costLyd: null });
       }
@@ -69,7 +69,7 @@ function fakeStore({ rebarNeedsPhoto = false } = {}) {
       const existing = lists.find((l) => l.kind === 'closing' && l.phaseId === phaseId);
       if (existing) return { status: 'done', id: existing.id };
       const listId = id(++n);
-      lists.push({ id: listId, kind: 'closing', phaseId, title: 'تسليم المرحلة', status: 'open', templateStatus: 'unreviewed', createdAt: '2026-11-20T07:00:00Z' });
+      lists.push({ id: listId, kind: 'closing', phaseId, title: 'تسليم المرحلة', templateId: null, status: 'open', templateStatus: 'unreviewed', createdAt: '2026-11-20T07:00:00Z' });
       for (const [i, text] of ['إزالة المخلفات من الموقع', 'تنظيف الأرضيات والأسطح'].entries()) {
         items.push({ id: id(++n), checklistId: listId, position: i + 1, text, requiresPhoto: false, result: null, note: null, responsible: null, recheckOn: null, checkedAt: null, photoPath: null, takesCost: false, costLyd: null });
       }
