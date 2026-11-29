@@ -73,7 +73,7 @@ alter table public.trade_templates
   add column position int check (position is null or position > 0),
   add column source text check (source is null or char_length(btrim(source)) between 2 and 300),
   add column checklist_template_id uuid,          -- weak reference to quality's checklist_templates (cross-module)
-  add constraint trade_templates_trade_key check (trade ~ '^[a-z_]{2,30}$'),
+  add constraint trade_templates_trade_format check (trade ~ '^[a-z_]{2,30}$'),
   add constraint trade_templates_content_mistakes check (jsonb_typeof(content -> 'mistakes') = 'array');
 
 drop policy read_templates on public.trade_templates;
