@@ -14,8 +14,8 @@
 --    (they show «unreviewed»), anon reads none, nobody writes through the API.
 -- 3. A trade list belongs to a phase, one per pack and phase (private.checklists_guard: same body as 0039 plus 'trade').
 -- 4. public.apply_trade_pack (SECURITY INVOKER): the pack's list for the phase, the same one when it exists. p_gaps: what the app
---    found missing before plaster (plumbing or electrical checks), as text; when not empty, only those who may write the project
---    (the owner, the old editor) may confirm, and the confirmation is logged. Which gaps exist is the app's (trades domain).
+--    found missing before plaster (plumbing or electrical checks), as text; when not empty, only those who write money (the owner,
+--    the old editor: private.can_write_area(pid, 'money')) may confirm, and the confirmation is logged. Which gaps exist is the app's (trades domain).
 
 -- 1. -------------------------------------------------------------------------------------------------------------
 alter table public.checklist_templates drop constraint checklist_templates_kind_check;
@@ -168,6 +168,13 @@ begin
     raise exception 'gaps must be a short list of texts' using errcode = 'check_violation';
   end if;
 
+  -- FR-TRD-03 (D2): starting over gaps is the OWNER's decision (and the old editor's): those who write money, the same rule as the
+  -- app's canWriteMoney. Checked before anything is created. (private.log_audit alone is not enough: it lets every member who
+  -- writes something, the engineer included, since 0035.)
+  if jsonb_array_length(p_gaps) > 0 and not private.can_write_area(p_project_id, 'money') then
+    raise exception 'only the owner confirms starting over these gaps' using errcode = 'insufficient_privilege';
+  end if;
+
   select c.id into v_id from public.checklists c
    where c.project_id = p_project_id and c.phase_id = p_phase_id and c.kind = 'trade' and c.template_id = v_template.id;
   if found then
@@ -184,7 +191,7 @@ begin
   from jsonb_array_elements(v_template.items) with ordinality as e;
   perform set_config('app.creating_checklist', '', true);
 
-  -- FR-TRD-03 (D2): starting with gaps is the owner's decision; private.log_audit refuses anyone who may not write the project.
+  -- FR-TRD-03 (D2): the owner's confirmation is logged with the gaps as the owner saw them.
   if jsonb_array_length(p_gaps) > 0 then
     perform private.log_audit(p_project_id, 'checklists', 'trade_started_with_gaps',
       jsonb_build_object('trade', p_trade, 'phase_id', p_phase_id, 'checklist_id', v_id, 'gaps', p_gaps));
