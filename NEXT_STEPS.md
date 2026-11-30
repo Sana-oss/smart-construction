@@ -2,6 +2,12 @@
 
 ## 1. Immediate next action
 
+**(30 Nov)** Learning videos slice 1 is on branch `feat/learning-videos` (migration 0046, 30 proposed YouTube links, flag `videos`). Next:
+1. ~~Apply 0046 to staging~~ done 30 Nov; `rls_0046` passed in CI and `tests/e2e/videos.spec.ts` passed on staging. Merge #78, then look at the live site.
+2. **The engineer reviews the videos** with the rest: `docs/engineer_review_request.md` §1.7 lists each video, its link and where it appears.
+   Approval: one migration setting `status`, `reviewed_by`, `reviewed_on` per video (or deleting rejected ones).
+3. Later slices: videos for readiness, stop plan and handover items; a periodic check that each link is still public.
+
 **(28 Nov, end of day)** 3.6 is done and merged (PRs #66–#72), tried live with Groq. Now:
 1. **The owner removes the Vercel–Supabase integration** in the Vercel dashboard (Project rakeeza → Settings → Integrations, or the
    team's Integrations page → Supabase → Remove). Then check that its 17 variables are gone and the site still signs in.

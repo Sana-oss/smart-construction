@@ -3,9 +3,11 @@
 
 import Link from 'next/link';
 import type { PhaseGuide } from '../domain/phase-guide';
+import type { LearningVideo } from '../domain/videos';
 import { BackIcon } from './icons';
 import styles from './knowledge.module.css';
 import { knowledgeTextAr as t } from './messages.ar';
+import { VideoList } from './VideoList';
 
 const dateAr = (iso: string) =>
   new Intl.DateTimeFormat('ar-LY', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Tripoli' }).format(new Date(`${iso}T12:00:00Z`));
@@ -13,10 +15,12 @@ const dateAr = (iso: string) =>
 interface Props {
   phaseName: string;
   guide: PhaseGuide;
+  /** The phase's learning videos (0046); empty while the flag 'videos' is off. */
+  videos?: LearningVideo[];
   backHref: string;
 }
 
-export function PhaseGuideScreen({ phaseName, guide, backHref }: Props) {
+export function PhaseGuideScreen({ phaseName, guide, videos = [], backHref }: Props) {
   return (
     <main className={styles.screen}>
       <header className={styles.header}>
@@ -54,6 +58,7 @@ export function PhaseGuideScreen({ phaseName, guide, backHref }: Props) {
             </section>
           ))
         )}
+        <VideoList videos={videos} />
         <p className={styles.hint}>{t.engineerNote}</p>
       </div>
     </main>

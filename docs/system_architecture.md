@@ -92,7 +92,7 @@
 | `materials` | `quantity_items`, `purchases`, `price_records`, `stock_counts` |
 | `quality` | `checklists`, `checklist_items`, `issues`, `concrete_pours` |
 | `documents` | `documents`, `photos` |
-| `knowledge` | `kb_entries` (حالة المراجعة ومن راجع) |
+| `knowledge` | `kb_entries` (حالة المراجعة ومن راجع)، `assistant_logs`، `kb_videos` و`kb_video_links` (فيديوهات الشرح، 0046: معرّف يوتيوب فقط، ومكانها مرحلة أو بند قالب فحص بمرجع ضعيف) |
 | `decisions` | `decision_scenarios` |
 | `trades` | `trade_templates` (البند واسمه وترتيبه، مرجع ضعيف لقالب فحصه في `checklist_templates` لدى quality، العيوب الشائعة، المصدر، حالة المراجعة ومن راجع؛ لا نسبة هدر، 29 نوفمبر 2026). تُطبَّق الحزمة بالدالة `apply_trade_pack` (ترحيل 0045) فتنشئ قائمة من نوع `trade` في المرحلة |
 | `notifications` | `notification_log`, `notification_settings` |

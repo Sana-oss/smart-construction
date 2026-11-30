@@ -7,7 +7,7 @@
 // server and the database). The design's «تسجيل عيب مرتبط» waits for the defects list (3.17).
 
 import Link from 'next/link';
-import { startTransition, useActionState, useEffect, useState, type FormEvent } from 'react';
+import { startTransition, useActionState, useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { checkPickedImage } from '@/shared-kernel';
 import { compressImage } from '@/platform/images/compress-image';
 import { createBrowserSupabase } from '@/platform/supabase/browser';
@@ -33,9 +33,11 @@ interface Props {
   /** Readiness items are «متوفر / ناقص», not «سليم / توجد ملاحظة». */
   kind?: 'hold_point' | 'readiness' | 'safe_stop' | 'closing' | 'trade';
   backHref: string;
+  /** What the app places after the form, such as the item's learning videos (knowledge module, 0046). */
+  learn?: ReactNode;
 }
 
-export function CheckItemForm({ action, item, photoUrl, checklistTitle, kind = 'hold_point', backHref, newIssueHref = null }: Props) {
+export function CheckItemForm({ action, item, photoUrl, checklistTitle, kind = 'hold_point', backHref, newIssueHref = null, learn = null }: Props) {
   const resultLabels =
     kind === 'readiness' ? checklistTextAr.readinessResult : kind === 'safe_stop' ? checklistTextAr.stopPlanResult : kind === 'closing' ? checklistTextAr.handoverResult : checklistTextAr.result;
   const [state, formAction, pending] = useActionState(action, {} as CheckState);
@@ -270,6 +272,7 @@ export function CheckItemForm({ action, item, photoUrl, checklistTitle, kind = '
           )}
           <p className={styles.hint}>{checklistTextAr.engineerNote}</p>
         </form>
+        {learn}
       </div>
 
       <div className={styles.actions}>

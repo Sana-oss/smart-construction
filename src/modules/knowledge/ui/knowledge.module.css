@@ -266,3 +266,31 @@
   flex: 1 1 0%;
   min-block-size: 0;
 }
+
+/* Learning videos (0046): a list of links that open YouTube; the same card as the guide's entries. */
+.videos {
+  margin-block-start: var(--space-4);
+}
+
+.videoLink {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+  min-block-size: 44px;
+}
+
+.videoLink strong {
+  color: var(--color-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.videoTag {
+  display: inline-block;
+  margin-block-start: var(--space-2);
+  padding-inline: var(--space-2);
+  border: 1px solid rgb(255 255 255 / 0.2);
+  border-radius: 999px;
+  font-size: 11px;
+  line-height: 20px;
+}

@@ -24,6 +24,16 @@ export const knowledgeTextAr = {
   },
 };
 
+// Learning videos (migration 0046; owner's decisions of 30 Nov 2026). Links open YouTube in a new tab; nothing is embedded.
+export const videoTextAr = {
+  title: 'فيديوهات للشرح',
+  opensYoutube: 'يفتح في يوتيوب',
+  unreviewed: 'فيديو غير مراجَع من مهندس',
+  reviewed: (reviewedBy: string, reviewedOn: string) => `راجعه ${reviewedBy} في ${reviewedOn}`,
+  note: 'فيديوهات من قنوات خارجية للتوضيح العام. قد تتبع مواصفات بلد آخر، ولا تحل محل المخططات ولا المهندس المسؤول.',
+  count: (n: number) => (n === 1 ? 'فيديو واحد للشرح' : n === 2 ? 'فيديوهان للشرح' : `${n} فيديوهات للشرح`),
+};
+
 // The assistant. Wording from the design S32.1 «مساعد ركيزة» and S32.2 «محادثة المساعد»; the design's «هذا رد تصميمي ثابت» note is
 // replaced by what the answer really is (an automatic explanation, not an engineering recommendation: FR-SYS-05).
 export const assistantTextAr = {
