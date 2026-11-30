@@ -17,3 +17,10 @@ export { AssistantScreen } from './ui/AssistantScreen';
 export type { AssistantState } from './ui/assistant-state';
 export { assistantTextAr } from './ui/messages.ar';
 export { ASSISTANT_PATH } from './ui/routes';
+
+// Learning videos (0046; owner's decisions of 30 Nov 2026), behind the flag 'videos': proposed YouTube links for each phase and for the
+// items of the pre-pour lists and trade packs, unreviewed until an engineer approves them. The app places them on the guide and item pages.
+export { VideoList } from './ui/VideoList';
+export { getItemVideosView, getPhaseVideosView } from './ui/queries';
+export { videoTextAr } from './ui/messages.ar';
+export type { LearningVideo } from './domain/videos';

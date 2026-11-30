@@ -10,7 +10,8 @@ import { createServerSupabase } from './supabase/server';
 // 'voice' (27 Nov 2026): voice fill-in of the quick expense. No row is needed (missing = on); insert ('voice', false) to switch it off.
 // 'assistant' (28 Nov 2026, FR-KNW-05): the knowledge base and the assistant (3.6). Same rule: no row = on; ('assistant', false) = off.
 // 'trades' (29 Nov 2026): the trade packs (3.22). Same rule: no row = on; ('trades', false) = off.
-export type FeatureFlag = 'offline' | 'handover' | 'voice' | 'assistant' | 'trades';
+// 'videos' (30 Nov 2026): the learning videos (0046). Same rule: no row = on; ('videos', false) = off.
+export type FeatureFlag = 'offline' | 'handover' | 'voice' | 'assistant' | 'trades' | 'videos';
 
 export const isFeatureEnabled = cache(async (flag: FeatureFlag): Promise<boolean> => {
   const supabase = await createServerSupabase();

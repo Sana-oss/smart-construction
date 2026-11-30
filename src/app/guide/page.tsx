@@ -1,6 +1,6 @@
 import { notFound, redirect } from 'next/navigation';
 import { getSignedInUserId, SIGN_IN_PATH } from '@/modules/identity';
-import { getPhaseGuideView, knowledgeTextAr, PhaseGuideScreen } from '@/modules/knowledge';
+import { getPhaseGuideView, getPhaseVideosView, knowledgeTextAr, PhaseGuideScreen } from '@/modules/knowledge';
 import { getMyProject, phasePath, SETUP_DETAILS_PATH } from '@/modules/projects';
 import { isFeatureEnabled } from '@/platform/feature-flags';
 import { BottomNav } from '../_shell/BottomNav';
@@ -18,10 +18,14 @@ export default async function GuidePage({ searchParams }: { searchParams: Promis
   const { phase: phaseId } = await searchParams;
   const phase = project.phases.find((p) => p.id === phaseId);
   if (!phase) notFound();
-  const guide = await getPhaseGuideView(phase.position);
+  const [guide, videos] = await Promise.all([
+    getPhaseGuideView(phase.position),
+    // Learning videos (0046), while the flag 'videos' is on.
+    isFeatureEnabled('videos').then((on) => (on ? getPhaseVideosView(phase.position) : [])),
+  ]);
   return (
     <>
-      <PhaseGuideScreen phaseName={phase.name} guide={guide} backHref={phasePath(phase.id)} />
+      <PhaseGuideScreen phaseName={phase.name} guide={guide} videos={videos} backHref={phasePath(phase.id)} />
       <BottomNav active="phases" />
     </>
   );

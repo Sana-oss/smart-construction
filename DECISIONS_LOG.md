@@ -186,6 +186,13 @@ read-only share link); hard-blocking phase closure or work start; WhatsApp, supp
 - **Pages served from the phone (3.20)** do not start under `next dev` (its runtime waits for the live-reload socket): try offline behaviour
   only against a production build (`next build && next start`, `E2E_BASE_URL`).
 
+- **Learning videos, slice 1 (30 Nov, migration 0046):** the owner asked for a video for each phase and item. Decisions: links are
+  PROPOSED from a web search (owner's choice) and stay unreviewed until a named engineer approves each one; they ARE shown, labelled
+  «فيديو غير مراجَع من مهندس», like the trade packs; the page LINKS OUT to YouTube (no embed: no tracking cookies, no data spent until
+  the owner taps, copyright stays with the channel); only YouTube ids are stored and the address is built by the domain; slice 1 =
+  the five phases + the items of the four pre-pour lists and the five trade packs (readiness, stop plan and handover later). Nobody
+  watched the 30 videos: only title, channel and that they are public were read (YouTube oEmbed, 30 Nov). Flag `videos`.
+
 ## Rejected / failed approaches
 - SECURITY DEFINER RPCs for checklists (violates the 0004/0006 rule) → triggers + flags instead.
 - Overloading `update_phase_schedule` with a defaulted extra parameter (ambiguous API call) → drop and re-create.

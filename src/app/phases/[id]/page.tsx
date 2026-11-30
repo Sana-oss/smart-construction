@@ -2,7 +2,7 @@ import { notFound, redirect } from 'next/navigation';
 import { todayInTripoli } from '@/shared-kernel';
 import { getSignedInUserId, SIGN_IN_PATH } from '@/modules/identity';
 import { documentsOfPhasePath, documentsTextAr, filesCountAr, getProjectDocuments } from '@/modules/documents';
-import { getPhaseGuideView, knowledgeTextAr, phaseGuidePath } from '@/modules/knowledge';
+import { getPhaseGuideView, getPhaseVideosView, knowledgeTextAr, phaseGuidePath, videoTextAr } from '@/modules/knowledge';
 import { getAppliedPackCount, tradesPath, tradesTextAr } from '@/modules/trades';
 import { getMyProject, getProjectTasks, PhaseDetail, PHASES_PATH, SETUP_DETAILS_PATH } from '@/modules/projects';
 import {
@@ -39,7 +39,7 @@ export default async function PhasePage({ params }: { params: Promise<{ id: stri
   const phase = project.phases.find((p) => p.id === id);
   if (!phase) notFound();
 
-  const [allTasks, documents, checklists, stopPlans, issues, concrete, handoverOn, handovers, guideOn, tradesOn] = await Promise.all([
+  const [allTasks, documents, checklists, stopPlans, issues, concrete, handoverOn, handovers, guideOn, tradesOn, videosOn] = await Promise.all([
     getProjectTasks(project.id),
     getProjectDocuments(project.id),
     getChecklistCountsView(project.id),
@@ -50,9 +50,12 @@ export default async function PhasePage({ params }: { params: Promise<{ id: stri
     getHandoverProgress(project.id),
     isFeatureEnabled('assistant'),
     isFeatureEnabled('trades'),
+    isFeatureEnabled('videos'),
   ]);
   // 3.6 (FR-KNW-02): the phase guide, from the knowledge module, while the flag 'assistant' is on.
   const guide = guideOn ? await getPhaseGuideView(phase.position) : null;
+  // Learning videos (0046) are on the guide page; the row says how many.
+  const videoCount = guideOn && videosOn ? (await getPhaseVideosView(phase.position)).length : 0;
   // 3.22 (design S10.1 «حزم التشطيب»): how many packs are applied to this phase, from the trades module.
   const packs = tradesOn ? await getAppliedPackCount(project.id, phase.id) : null;
   const tasks = allTasks.filter((t) => t.phaseId === phase.id);
@@ -65,7 +68,7 @@ export default async function PhasePage({ params }: { params: Promise<{ id: stri
       ? [
           {
             label: knowledgeTextAr.phaseLink.title,
-            note: guide.count > 0 ? knowledgeTextAr.phaseLink.count(guide.count) : knowledgeTextAr.phaseLink.none,
+            note: [guide.count > 0 ? knowledgeTextAr.phaseLink.count(guide.count) : knowledgeTextAr.phaseLink.none, ...(videoCount > 0 ? [videoTextAr.count(videoCount)] : [])].join(' · '),
             href: phaseGuidePath(phase.id),
           },
         ]
