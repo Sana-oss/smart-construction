@@ -32,6 +32,8 @@ test.describe.serial('learning videos (0046)', () => {
     await expect(videos.first()).toHaveAttribute('rel', 'noopener noreferrer');
     await expect(page.getByText('فيديو غير مراجَع من مهندس')).toHaveCount(2);
     await expect(page.getByText(/قد تتبع مواصفات بلد آخر/)).toBeVisible();
+    // Cards, not bullets (live test of 30 Nov).
+    await expect(page.getByRole('list', { name: 'فيديوهات للشرح' })).toHaveCSS('list-style-type', 'none');
     // Nothing from YouTube is loaded into the page itself.
     await expect(page.locator('iframe')).toHaveCount(0);
     await expectNoSidewaysScroll(page);

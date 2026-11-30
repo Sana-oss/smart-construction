@@ -74,6 +74,9 @@
 }
 
 .list {
+  /* Cards, not a bulleted list (live test of 30 Nov: a «•» showed beside each video). */
+  list-style: none;
+  padding: 0;
   margin-block-start: var(--space-3);
   border: 1px solid rgb(255 255 255 / 0.094);
   border-radius: 16px;
