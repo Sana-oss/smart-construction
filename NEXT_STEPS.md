@@ -2,6 +2,10 @@
 
 ## 1. Immediate next action
 
+**(1 Dec)** New calculators (blocks, paint, cement and sand) are on branch `feat/more-calculators` with migration 0047 (two unreviewed
+mortar coefficients). Next: CI runs `rls_0047`; apply 0047 to staging with the owner's OK; run `calculators.spec.ts`; then the accuracy
+work the owner listed (several elements at once, sending a result to the quantity table).
+
 **(30 Nov)** Learning videos slice 1 is on branch `feat/learning-videos` (migration 0046, 30 proposed YouTube links, flag `videos`). Next:
 1. ~~Apply 0046 to staging~~ done 30 Nov; `rls_0046` passed in CI and `tests/e2e/videos.spec.ts` passed on staging. Merge #78, then look at the live site.
 2. **The engineer reviews the videos** with the rest: `docs/engineer_review_request.md` §1.7 lists each video, its link and where it appears.

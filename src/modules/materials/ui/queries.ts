@@ -1,7 +1,15 @@
 // Reads for Server Components (pages). Server-only: uses the signed-in user's session cookie (RLS applies).
 
 import { createServerSupabase } from '@/platform/supabase/server';
-import { getRebarCalculator, type RebarCalculatorView } from '../application/calculators';
+import {
+  getCalculatorCoefficients,
+  getRebarCalculator,
+  runGeometricCalculator,
+  type GeometricCalculation,
+  type GeometricField,
+  type GeometricKind,
+  type RebarCalculatorView,
+} from '../application/calculators';
 import { getItemDetail, getQuantityTable, type ItemDetail, type QuantityTable } from '../application/quantities';
 import { getPriceHistory, getPriceLog, type PriceLog, type PriceWithStatus } from '../application/prices';
 import { getStockItem, getStockOverview, getUncountedLinesOfPhase, type StockItem, type StockOverview } from '../application/stock';
@@ -34,6 +42,19 @@ export async function getRebarCalculatorView(input: RebarInput | null): Promise<
 }
 
 /** The quantity table (design S20.1 «بنود المواد»). */
+/**
+ * One of the other calculators (design S23): the calculation when the form was sent, null otherwise. Cement and sand read their
+ * two stored coefficients (0047) first; a failed read shows the «no coefficient» notice, never a guessed number.
+ */
+export async function getGeometricCalculatorView(
+  kind: GeometricKind,
+  values: Partial<Record<GeometricField, string>>,
+): Promise<GeometricCalculation | null> {
+  if (Object.keys(values).length === 0) return null;
+  const coefficients = await getCalculatorCoefficients(supabaseCoefficientReader(await createServerSupabase()), kind).catch(() => null);
+  return runGeometricCalculator(kind, values, coefficients);
+}
+
 export async function getQuantityTableView(projectId: string): Promise<QuantityTable> {
   return getQuantityTable(supabaseQuantityStore(await createServerSupabase()), projectId);
 }

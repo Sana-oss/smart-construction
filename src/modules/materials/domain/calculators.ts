@@ -19,9 +19,17 @@ export const LIMITS = {
   wastePct: 100,
   tileCm: 500,
   areaM2: 1000000,
+  blockCm: 200,
+  jointMm: 50,
+  coats: 10,
+  coverageM2PerL: 100,
+  canL: 1000,
+  volumeM3: 100000,
+  mixPart: 20,
+  bagKg: 100,
 } as const;
 
-export type CalcErrorCode = 'required' | 'invalid_number' | 'must_be_positive' | 'too_large' | 'must_be_whole';
+export type CalcErrorCode = 'required' | 'invalid_number' | 'must_be_positive' | 'too_large' | 'must_be_whole' | 'openings_too_large';
 export interface CalcError<F extends string> {
   field: F;
   code: CalcErrorCode;
@@ -184,5 +192,130 @@ export function tileCount(input: Partial<Record<TileField, string | null>>): Cal
   return {
     ok: true,
     value: { tileAreaM2: tileArea.toDecimalPlaces(4), count: values.areaM2!.div(tileArea).toDecimalPlaces(0, Decimal.ROUND_CEIL) },
+  };
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Blocks, paint, cement and sand (FR-MAT-05; owner's decisions of 1 Dec 2026). Every size, ratio and coverage is TYPED by
+// the owner (from the block, the can, the bag or the engineer); the only stored numbers are the mortar coefficients below,
+// read from the database with their review status. Openings (doors, windows) are optional and subtracted from the area.
+
+/** Wall area minus openings; an error when the openings take the whole wall. */
+function netArea<F extends string>(area: Decimal, openings: Decimal | null, field: F): { ok: true; value: Decimal } | { ok: false; error: CalcError<F> } {
+  if (openings === null) return { ok: true, value: area };
+  if (openings.gte(area)) return { ok: false, error: { field, code: 'openings_too_large' } };
+  return { ok: true, value: area.minus(openings) };
+}
+
+export type BlockField = 'wallAreaM2' | 'openingsM2' | 'blockLengthCm' | 'blockHeightCm' | 'jointMm';
+/**
+ * Blocks for a wall: net area ÷ the block face with one joint added to its length and height, rounded UP to whole blocks.
+ * No waste or breakage allowance (an engineering value the app does not invent).
+ */
+export function blockCount(
+  input: Partial<Record<BlockField, string | null>>,
+): CalcResult<BlockField, { netAreaM2: Decimal; blockFaceM2: Decimal; count: Decimal }> {
+  const { errors, values } = readAll<BlockField>(input, {
+    wallAreaM2: { max: LIMITS.areaM2 },
+    openingsM2: { max: LIMITS.areaM2, optional: true, allowZero: true },
+    blockLengthCm: { max: LIMITS.blockCm },
+    blockHeightCm: { max: LIMITS.blockCm },
+    jointMm: { max: LIMITS.jointMm, allowZero: true },
+  });
+  if (errors.length > 0) return { ok: false, errors };
+  const net = netArea(values.wallAreaM2!, values.openingsM2, 'openingsM2');
+  if (!net.ok) return { ok: false, errors: [net.error] };
+  const jointCm = values.jointMm!.div(10);
+  const face = values.blockLengthCm!.plus(jointCm).times(values.blockHeightCm!.plus(jointCm)).div(10000);
+  return {
+    ok: true,
+    value: { netAreaM2: net.value.toDecimalPlaces(3), blockFaceM2: face.toDecimalPlaces(4), count: net.value.div(face).toDecimalPlaces(0, Decimal.ROUND_CEIL) },
+  };
+}
+
+export type PaintField = 'areaM2' | 'openingsM2' | 'coats' | 'coverageM2PerL' | 'canL';
+/** Paint: net area × coats ÷ the coverage on the can (m² per litre), then whole cans. No waste allowance. */
+export function paintQuantity(
+  input: Partial<Record<PaintField, string | null>>,
+): CalcResult<PaintField, { netAreaM2: Decimal; litres: Decimal; cans: Decimal }> {
+  const { errors, values } = readAll<PaintField>(input, {
+    areaM2: { max: LIMITS.areaM2 },
+    openingsM2: { max: LIMITS.areaM2, optional: true, allowZero: true },
+    coats: { max: LIMITS.coats, whole: true },
+    coverageM2PerL: { max: LIMITS.coverageM2PerL },
+    canL: { max: LIMITS.canL },
+  });
+  if (errors.length > 0) return { ok: false, errors };
+  const net = netArea(values.areaM2!, values.openingsM2, 'openingsM2');
+  if (!net.ok) return { ok: false, errors: [net.error] };
+  const litres = net.value.times(values.coats!).div(values.coverageM2PerL!);
+  return {
+    ok: true,
+    value: {
+      netAreaM2: net.value.toDecimalPlaces(3),
+      // Rounded up: 10.001 litres is not covered by 10.
+      litres: litres.toDecimalPlaces(2, Decimal.ROUND_CEIL),
+      cans: litres.div(values.canL!).toDecimalPlaces(0, Decimal.ROUND_CEIL),
+    },
+  };
+}
+
+/** One stored coefficient with its review status (calc_coefficients, 0023 and 0047). */
+export interface StoredCoefficient {
+  value: Decimal;
+  status: 'unreviewed' | 'approved';
+  source: string;
+  reviewedBy: string | null;
+  reviewedOn: string | null;
+}
+
+/** The two mortar coefficients (0047): wet-to-dry volume factor and cement bulk density (kg/m³). */
+export interface MortarCoefficients {
+  dryFactor: StoredCoefficient;
+  cementDensity: StoredCoefficient;
+}
+
+export type MortarField = 'volumeM3' | 'cementPart' | 'sandPart' | 'bagKg';
+export interface MortarResult {
+  dryVolumeM3: Decimal;
+  cementM3: Decimal;
+  cementKg: Decimal;
+  bags: Decimal;
+  sandM3: Decimal;
+  coefficients: MortarCoefficients;
+}
+
+/**
+ * Cement and sand for a volume of mortar (masonry or plaster), at the cement : sand ratio the engineer gives:
+ * dry volume = mortar volume × dry factor; cement = dry × c ÷ (c + s), in m³, then kg (× density) and whole bags (÷ the bag's
+ * weight); sand = dry × s ÷ (c + s). Both coefficients come from the database; without them there is no number.
+ */
+export function mortarMaterials(
+  input: Partial<Record<MortarField, string | null>>,
+  coefficients: MortarCoefficients | null,
+): { ok: true; value: MortarResult } | { ok: false; errors: CalcError<MortarField>[] } | { ok: false; noCoefficient: true } {
+  const { errors, values } = readAll<MortarField>(input, {
+    volumeM3: { max: LIMITS.volumeM3 },
+    cementPart: { max: LIMITS.mixPart },
+    sandPart: { max: LIMITS.mixPart },
+    bagKg: { max: LIMITS.bagKg },
+  });
+  if (errors.length > 0) return { ok: false, errors };
+  if (!coefficients || coefficients.dryFactor.value.lte(0) || coefficients.cementDensity.value.lte(0)) return { ok: false, noCoefficient: true };
+
+  const parts = values.cementPart!.plus(values.sandPart!);
+  const dry = values.volumeM3!.times(coefficients.dryFactor.value);
+  const cementM3 = dry.times(values.cementPart!).div(parts);
+  const cementKg = cementM3.times(coefficients.cementDensity.value);
+  return {
+    ok: true,
+    value: {
+      dryVolumeM3: dry.toDecimalPlaces(3),
+      cementM3: cementM3.toDecimalPlaces(3),
+      cementKg: cementKg.toDecimalPlaces(0),
+      bags: cementKg.div(values.bagKg!).toDecimalPlaces(0, Decimal.ROUND_CEIL),
+      sandM3: dry.times(values.sandPart!).div(parts).toDecimalPlaces(3),
+      coefficients,
+    },
   };
 }

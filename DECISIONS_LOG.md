@@ -193,6 +193,12 @@ read-only share link); hard-blocking phase closure or work start; WhatsApp, supp
   the five phases + the items of the four pre-pour lists and the five trade packs (readiness, stop plan and handover later). Nobody
   watched the 30 videos: only title, channel and that they are public were read (YouTube oEmbed, 30 Nov). Flag `videos`.
 
+- **More calculators (1 Dec, migration 0047; FR-MAT-05):** blocks, paint, and cement and sand for mortar. Every size, ratio and
+  coverage is typed by the owner (block, can, bag, engineer); openings are an optional field subtracted from the area (owner's
+  choice); results round UP to whole blocks, cans and bags, with no waste. Only two numbers are stored, from a named web source and
+  unreviewed (owner's choice): mortar dry-volume factor 1.33 and cement bulk density 1505 kg/m³ (ASTM C270; 1440 is the common
+  alternative, for the engineer to decide). Without them the cement and sand screen shows no number.
+
 ## Rejected / failed approaches
 - SECURITY DEFINER RPCs for checklists (violates the 0004/0006 rule) → triggers + flags instead.
 - Overloading `update_phase_schedule` with a defaulted extra parameter (ambiguous API call) → drop and re-create.
