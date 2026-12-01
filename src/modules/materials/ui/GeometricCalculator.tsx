@@ -52,7 +52,8 @@ export function GeometricCalculator({ kind, values, calculation }: Props) {
   let result: { value: string; note: ReactNode; extra?: ReactNode } | null = null;
   if (calculation?.ok) {
     const v = calculation.value;
-    const inputs = calculation.inputs.map((n) => formatAmount(n));
+    // An optional field left empty (no openings) has no number to show.
+    const inputs = calculation.inputs.filter((n) => n !== '').map((n) => formatAmount(n));
     // The calculation reads left to right («10 × 8 × 0.15»), as in the design, inside the RTL page.
     const shown = (
       <>
