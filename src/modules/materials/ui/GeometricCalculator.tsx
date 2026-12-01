@@ -13,6 +13,7 @@ import {
   type CoefficientView,
   type GeometricCalculation,
   type GeometricKind,
+  type TableMaterial,
 } from '../application/calculators';
 import { CalcField } from './CalcField';
 import { BackIcon } from './icons';
@@ -34,6 +35,21 @@ interface Props {
 }
 
 const ltr = (v: string) => <bdi dir="ltr">{formatAmount(v)}</bdi>;
+
+/**
+ * The unit after a counted quantity on a «إلى جدول الكميات» link: «10 كراتين», «9 أكياس» (live test of 1 Dec 2026). Measured units
+ * (م³, لتر) stay as they are; the unit sent to the form stays the singular one.
+ */
+const COUNTED: Partial<Record<TableMaterial, (typeof COUNT_WORDS)[keyof typeof COUNT_WORDS]>> = {
+  tiles: COUNT_WORDS.tiles,
+  tileBoxes: COUNT_WORDS.boxes,
+  blocks: COUNT_WORDS.blocks,
+  cement: COUNT_WORDS.bags,
+};
+const tableUnitAr = (material: TableMaterial, qty: string, unit: string) => {
+  const words = COUNTED[material];
+  return words ? countWordAr(Number(qty), words) : unit;
+};
 
 function coefficientRow(label: string, c: CoefficientView) {
   return (
@@ -171,7 +187,7 @@ export function GeometricCalculator({ kind, values, calculation }: Props) {
                     <strong>{g.toTable.add(m.material)}</strong>
                   </span>
                   <span className={styles.tag}>
-                    <bdi dir="ltr">{formatAmount(line.qty)}</bdi> {m.unit}
+                    <bdi dir="ltr">{formatAmount(line.qty)}</bdi> {tableUnitAr(line.material, line.qty, m.unit)}
                   </span>
                 </Link>
               );
