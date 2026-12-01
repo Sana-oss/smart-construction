@@ -181,6 +181,7 @@ export const calcTextAr = {
       tileLengthCm: 'طول البلاطة · سم',
       tileWidthCm: 'عرض البلاطة · سم',
       elementCount: 'عدد العناصر المتشابهة',
+      piecesPerBox: 'عدد القطع في الكرتونة',
       wallAreaM2: 'مساحة الجدار · م²',
       openingsM2: 'مساحة الفتحات · م²',
       blockLengthCm: 'طول الطوبة · سم',
@@ -197,6 +198,7 @@ export const calcTextAr = {
     hints: {
       openingsM2: 'الأبواب والنوافذ، تُطرح من المساحة. اتركه فارغًا إن لم توجد.',
       elementCount: 'مثل 12 عمودًا بالأبعاد نفسها. اتركه فارغًا لعنصر واحد.',
+      piecesPerBox: 'مكتوب على الكرتونة. اكتبه لتعرف عدد الكراتين.',
       jointMm: 'كما يحدده المهندس أو المقاول.',
       coverageM2PerL: 'من ملصق العلبة.',
       canL: 'من العلبة.',
@@ -237,6 +239,7 @@ export const calcTextAr = {
       materials: {
         concrete: { material: 'خرسانة', unit: 'م³' },
         tiles: { material: 'بلاط', unit: 'قطعة' },
+        tileBoxes: { material: 'بلاط', unit: 'كرتونة' },
         blocks: { material: 'طوب', unit: 'طوبة' },
         paint: { material: 'دهان', unit: 'لتر' },
         cement: { material: 'أسمنت', unit: 'كيس' },
@@ -244,6 +247,7 @@ export const calcTextAr = {
       },
     },
     tilesNote: (tileArea: string) => `مساحة البلاطة ${tileArea} م² · مقرّبة لأعلى إلى قطعة كاملة، دون هدر أو قص`,
+    tilesBoxes: (boxes: string, boxesWord: string, perBox: string) => `= ${boxes} ${boxesWord} (${perBox} في الكرتونة، مقرّبة لأعلى)`,
     disclaimer: 'مدخلات توضيحية، وليست توصية بسمك أو أبعاد إنشائية.',
     submit: 'احسب',
     backToCalculators: 'العودة للحاسبات',
@@ -285,6 +289,7 @@ export const COUNT_WORDS = {
   blocks: { one: 'طوبة', two: 'طوبتان', few: 'طوبات', many: 'طوبة' },
   bags: { one: 'كيس', two: 'كيسان', few: 'أكياس', many: 'كيسًا' },
   cans: { one: 'علبة', two: 'علبتان', few: 'علب', many: 'علبة' },
+  boxes: { one: 'كرتونة', two: 'كرتونتان', few: 'كراتين', many: 'كرتونة' },
 } satisfies Record<string, CountWordAr>;
 
 /** The source of a quantity-table line made by a calculator, cut to the field's 80 characters with «…» (SOURCE_MAX, FR-MAT-01). */
@@ -297,7 +302,7 @@ export function tableSourceAr(basis: TableLineBasis): string {
       text = `حاسبة الخرسانة: ${[t.lengthM, t.widthM, t.thicknessM, t.elementCount].filter(Boolean).join(' × ')} م`;
       break;
     case 'tiles':
-      text = `حاسبة البلاط: ${n(t.areaM2)} م² ÷ بلاطة ${n(t.tileLengthCm)}×${n(t.tileWidthCm)} سم`;
+      text = `حاسبة البلاط: ${n(t.areaM2)} م² ÷ بلاطة ${n(t.tileLengthCm)}×${n(t.tileWidthCm)} سم${t.piecesPerBox ? `، ${t.piecesPerBox} في الكرتونة` : ''}`;
       break;
     case 'blocks':
       text = `حاسبة الطوب: ${n(t.wallAreaM2)} م²${t.openingsM2 ? ` ناقص ${t.openingsM2}` : ''}، طوبة ${n(t.blockLengthCm)}×${n(t.blockHeightCm)} سم، عراميس ${n(t.jointMm)} مم`;

@@ -105,6 +105,11 @@ describe('quantityTableLines (1 Dec 2026)', () => {
     expect(quantityTableLines(runGeometricCalculator('tiles', { areaM2: '' }), { areaM2: '' })).toEqual([]);
   });
 
+  it('sends tiles by the box when the pieces per box are typed', () => {
+    const boxes = { areaM2: '13.5', tileLengthCm: '60', tileWidthCm: '60', piecesPerBox: '4' };
+    expect(quantityTableLines(runGeometricCalculator('tiles', boxes), boxes).map((l) => [l.material, l.qty])).toEqual([['tileBoxes', '10']]);
+  });
+
   it('marks nothing when both mortar coefficients are approved', () => {
     const approved = { ...MORTAR, cementDensity: { ...MORTAR.cementDensity, status: 'approved' as const, reviewedBy: 'م. مراجع', reviewedOn: '2026-12-01' } };
     const mortar = { volumeM3: '2', cementPart: '1', sandPart: '4', bagKg: '50' };

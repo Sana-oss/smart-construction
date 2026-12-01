@@ -83,6 +83,17 @@ test.describe.serial('quantity calculators (3.3)', () => {
     await expect(page.getByRole('status')).toContainText('38 قطعة');
     await expect(page.getByRole('status')).toContainText('مقرّبة لأعلى إلى قطعة كاملة');
 
+    // By the box (1 Dec 2026): 38 pieces, 4 per box → 10 boxes; the quantity table line is in boxes.
+    await page.getByLabel(/عدد القطع في الكرتونة/).fill('4');
+    await page.getByRole('button', { name: 'احسب', exact: true }).click();
+    await expect(page.getByRole('status')).toContainText('38 قطعة');
+    await expect(page.getByRole('status')).toContainText('= 10 كراتين (4 في الكرتونة، مقرّبة لأعلى)');
+    await page.getByRole('link', { name: 'إضافة بلاط إلى جدول الكميات' }).click();
+    await expect(page.getByLabel(/^الوحدة/)).toHaveValue('كرتونة');
+    await expect(page.getByLabel(/الكمية المطلوبة/)).toHaveValue('10');
+    await expect(page.getByLabel(/^المصدر/)).toHaveValue('حاسبة البلاط: 13.5 م² ÷ بلاطة 60×60 سم، 4 في الكرتونة');
+    await page.goto('/materials/calculators/tiles');
+
     // A missing field is reported, not guessed.
     await page.getByRole('link', { name: 'العودة للحاسبات' }).click();
     await page.getByRole('link', { name: 'فتح حاسبة مساحة التشطيب' }).click();

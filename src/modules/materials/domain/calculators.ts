@@ -181,22 +181,32 @@ export function finishArea(input: Partial<Record<AreaField, string | null>>): Ca
   return { ok: true, value: { areaM2: values.lengthM!.times(values.widthM!).times(values.elementCount ?? 1).toDecimalPlaces(3) } };
 }
 
-export type TileField = 'areaM2' | 'tileLengthCm' | 'tileWidthCm';
+export type TileField = 'areaM2' | 'tileLengthCm' | 'tileWidthCm' | 'piecesPerBox';
 /**
  * S23.1 «عدد البلاط»: area ÷ tile area, rounded UP to whole tiles (half a tile is still a tile to buy). No waste or
  * cutting allowance: that is an engineering value the app does not invent.
  */
-export function tileCount(input: Partial<Record<TileField, string | null>>): CalcResult<TileField, { tileAreaM2: Decimal; count: Decimal }> {
+export function tileCount(
+  input: Partial<Record<TileField, string | null>>,
+): CalcResult<TileField, { tileAreaM2: Decimal; count: Decimal; boxes: Decimal | null }> {
   const { errors, values } = readAll<TileField>(input, {
     areaM2: { max: LIMITS.areaM2 },
     tileLengthCm: { max: LIMITS.tileCm },
     tileWidthCm: { max: LIMITS.tileCm },
+    // «عدد القطع في الكرتونة» (1 Dec 2026): optional, from the box; tiles are bought by the box.
+    piecesPerBox: { max: LIMITS.count, whole: true, optional: true },
   });
   if (errors.length > 0) return { ok: false, errors };
   const tileArea = values.tileLengthCm!.times(values.tileWidthCm!).div(10000);
+  const count = values.areaM2!.div(tileArea).toDecimalPlaces(0, Decimal.ROUND_CEIL);
   return {
     ok: true,
-    value: { tileAreaM2: tileArea.toDecimalPlaces(4), count: values.areaM2!.div(tileArea).toDecimalPlaces(0, Decimal.ROUND_CEIL) },
+    value: {
+      tileAreaM2: tileArea.toDecimalPlaces(4),
+      count,
+      // Whole boxes, rounded up: an opened box is still a box to buy.
+      boxes: values.piecesPerBox ? count.div(values.piecesPerBox).toDecimalPlaces(0, Decimal.ROUND_CEIL) : null,
+    },
   };
 }
 

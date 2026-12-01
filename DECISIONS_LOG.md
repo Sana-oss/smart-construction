@@ -202,7 +202,8 @@ read-only share link); hard-blocking phase closure or work start; WhatsApp, supp
 - **Calculator accuracy, slice 1 (1 Dec, no migration; FR-MAT-05, FR-MAT-01):** owner chose (1) an optional «عدد العناصر المتشابهة» on
   concrete and area, and (2) a link from a result to «إضافة بند» pre-filled with material, unit, calculated quantity and source; the
   owner adds the engineer's waste % there and saves (waste lives only in the quantity table). Different-size rows, openings on the
-  area and the rebar result are later.
+  area and the rebar result are later. Before merging: the line's source carries the calculation and «بمعاملات غير مراجَعة»
+  for mortar; tiles take an optional pieces-per-box and go to the table in boxes.
 
 ## Rejected / failed approaches
 - SECURITY DEFINER RPCs for checklists (violates the 0004/0006 rule) → triggers + flags instead.

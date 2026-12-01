@@ -71,7 +71,22 @@ export function GeometricCalculator({ kind, values, calculation }: Props) {
     );
     if (kind === 'concrete') result = { value: v.volumeM3!, note: shown };
     else if (kind === 'area') result = { value: v.areaM2!, note: shown };
-    else if (kind === 'tiles') result = { value: v.count!, unit: counted(v.count!, COUNT_WORDS.tiles), note: g.tilesNote(formatAmount(v.tileAreaM2!)) };
+    else if (kind === 'tiles')
+      result = {
+        value: v.count!,
+        unit: counted(v.count!, COUNT_WORDS.tiles),
+        note: (
+          <>
+            {v.boxes && (
+              <>
+                {g.tilesBoxes(formatAmount(v.boxes), counted(v.boxes, COUNT_WORDS.boxes), formatAmount(v.piecesPerBox!))}
+                <br />
+              </>
+            )}
+            {g.tilesNote(formatAmount(v.tileAreaM2!))}
+          </>
+        ),
+      };
     else if (kind === 'blocks')
       result = {
         value: v.count!,

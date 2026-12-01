@@ -197,3 +197,15 @@ describe('similar elements (1 Dec 2026)', () => {
     expect(!zero.ok && zero.errors).toEqual([{ field: 'elementCount', code: 'must_be_positive' }]);
   });
 });
+
+describe('tiles by the box (1 Dec 2026)', () => {
+  it('gives whole boxes from the pieces per box, rounded up, and none when the field is empty', () => {
+    // 13.5 m² of 60 × 60 tiles = 37.5 → 38 pieces; 4 per box → 9.5 → 10 boxes.
+    const r = tileCount({ areaM2: '13.5', tileLengthCm: '60', tileWidthCm: '60', piecesPerBox: '4' });
+    expect(r.ok && [r.value.count.toString(), r.value.boxes?.toString()]).toEqual(['38', '10']);
+    const none = tileCount({ areaM2: '13.5', tileLengthCm: '60', tileWidthCm: '60' });
+    expect(none.ok && none.value.boxes).toBeNull();
+    const half = tileCount({ areaM2: '1', tileLengthCm: '60', tileWidthCm: '60', piecesPerBox: '2.5' });
+    expect(!half.ok && half.errors).toEqual([{ field: 'piecesPerBox', code: 'must_be_whole' }]);
+  });
+});
