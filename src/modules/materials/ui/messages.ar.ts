@@ -199,6 +199,7 @@ export const calcTextAr = {
       openingsM2: 'الأبواب والنوافذ، تُطرح من المساحة. اتركه فارغًا إن لم توجد.',
       elementCount: 'مثل 12 عمودًا بالأبعاد نفسها. اتركه فارغًا لعنصر واحد.',
       piecesPerBox: 'مكتوب على الكرتونة. اكتبه لتعرف عدد الكراتين.',
+      areaOpenings: 'الأبواب والنوافذ في كل المساحات، تُطرح من المجموع. اتركه فارغًا إن لم توجد.',
       jointMm: 'كما يحدده المهندس أو المقاول.',
       coverageM2PerL: 'من ملصق العلبة.',
       canL: 'من العلبة.',
@@ -222,6 +223,11 @@ export const calcTextAr = {
     source: (s: string) => `المصدر: ${s}`,
     noCoefficient: 'لا توجد معاملات مسجّلة للمونة، فلا يعرض النظام رقمًا. تُضاف حين تُسجَّل وتُراجَع.',
     subtitle: 'مثال حسابي لعنصر مستطيل',
+    /** Several sizes (1 Dec 2026). */
+    rowLegend: (n: number) => `العنصر ${n}`,
+    rowField: (label: string, n: number) => `${label} · العنصر ${n}`,
+    addRow: 'إضافة عنصر بأبعاد مختلفة',
+    removeRow: 'حذف العنصر الأخير',
     /** The new calculators are not about one rectangle (live test of 1 Dec 2026). */
     subtitles: {
       blocks: 'لجدار أو عدة جدران، بمساحتها الإجمالية',
@@ -236,6 +242,11 @@ export const calcTextAr = {
       hint: 'يفتح «إضافة بند» بالكمية المحسوبة. راجعها مع جدول المهندس، وأضف نسبة الهدر منه، ثم احفظ.',
       /** The calculation itself, so the line can be checked later (live review of 1 Dec 2026). See tableSourceAr. */
       unreviewed: 'بمعاملات غير مراجَعة',
+      rebarMaterial: (d: string) => `حديد تسليح قطر ${d} مم`,
+      rebarUnit: 'طن',
+      rebarSource: (count: string, length: string, unreviewed: boolean) =>
+        `حاسبة الحديد: ${count} × ${length} م${unreviewed ? '، بمعامل غير مراجَع' : ''}`,
+      rebarHint: 'يفتح «إضافة بند» بالوزن دون هدر بالطن، ونسبة الهدر التي كتبتها في خانتها. راجعه مع جدول المهندس، ثم احفظ.',
       materials: {
         concrete: { material: 'خرسانة', unit: 'م³' },
         tiles: { material: 'بلاط', unit: 'قطعة' },
@@ -299,7 +310,7 @@ export function tableSourceAr(basis: TableLineBasis): string {
   let text: string;
   switch (basis.kind) {
     case 'concrete':
-      text = `حاسبة الخرسانة: ${[t.lengthM, t.widthM, t.thicknessM, t.elementCount].filter(Boolean).join(' × ')} م`;
+      text = `حاسبة الخرسانة: ${(basis.rows ?? [[t.lengthM, t.widthM, t.thicknessM, t.elementCount].filter((v): v is string => Boolean(v))]).map((r) => r.join(' × ')).join(' + ')} م`;
       break;
     case 'tiles':
       text = `حاسبة البلاط: ${n(t.areaM2)} م² ÷ بلاطة ${n(t.tileLengthCm)}×${n(t.tileWidthCm)} سم${t.piecesPerBox ? `، ${t.piecesPerBox} في الكرتونة` : ''}`;

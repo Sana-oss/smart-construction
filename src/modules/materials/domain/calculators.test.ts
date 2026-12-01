@@ -2,7 +2,9 @@ import Decimal from 'decimal.js';
 import { describe, expect, it } from 'vitest';
 import {
   blockCount,
+  areaTotal,
   calculateRebar,
+  concreteTotal,
   concreteVolume,
   finishArea,
   mortarMaterials,
@@ -207,5 +209,39 @@ describe('tiles by the box (1 Dec 2026)', () => {
     expect(none.ok && none.value.boxes).toBeNull();
     const half = tileCount({ areaM2: '1', tileLengthCm: '60', tileWidthCm: '60', piecesPerBox: '2.5' });
     expect(!half.ok && half.errors).toEqual([{ field: 'piecesPerBox', code: 'must_be_whole' }]);
+  });
+});
+
+describe('several sizes in one calculation (1 Dec 2026)', () => {
+  it('adds the rows of concrete, each with its own count', () => {
+    // 12 columns 0.3 × 0.3 × 3 = 3.24, plus a slab 10 × 8 × 0.15 = 12 → 15.24 m³.
+    const r = concreteTotal([
+      { lengthM: '0.3', widthM: '0.3', thicknessM: '3', elementCount: '12' },
+      { lengthM: '10', widthM: '8', thicknessM: '0.15' },
+    ]);
+    expect(r.ok && [r.value.volumeM3.toString(), r.value.rowVolumesM3.map(String)]).toEqual(['15.24', ['3.24', '12']]);
+  });
+
+  it('reports each error with its row', () => {
+    const r = concreteTotal([{ lengthM: '1', widthM: '1', thicknessM: '1' }, { lengthM: '1', widthM: '' , thicknessM: '1' }]);
+    expect(!r.ok && r.errors).toEqual([{ row: 2, field: 'widthM', code: 'required' }]);
+  });
+
+  it('adds the area rows and subtracts the openings from the total', () => {
+    // Two walls 4 × 3 and 5 × 3 = 27 m², minus 4.5 m² of openings = 22.5 m².
+    const r = areaTotal([{ lengthM: '4', widthM: '3' }, { lengthM: '5', widthM: '3' }], '4.5');
+    expect(r.ok && [r.value.grossM2.toString(), r.value.openingsM2?.toString(), r.value.areaM2.toString()]).toEqual(['27', '4.5', '22.5']);
+    const none = areaTotal([{ lengthM: '4', widthM: '3' }], '');
+    expect(none.ok && [none.value.openingsM2, none.value.areaM2.toString()]).toEqual([null, '12']);
+  });
+
+  it('refuses openings as large as the total area', () => {
+    expect(areaTotal([{ lengthM: '2', widthM: '2' }], '4')).toEqual({ ok: false, errors: [{ row: 0, field: 'openingsM2', code: 'openings_too_large' }] });
+  });
+
+  it('gives the rebar weight in tons without waste', () => {
+    const r = calculateRebar({ diameterMm: '16', lengthM: '12', count: '50', wastePct: '5' }, COEFF);
+    // 948.148… kg → 0.948 t without waste (the waste goes to the quantity table's own field).
+    expect(r.ok && r.value.totalTons.toString()).toBe('0.948');
   });
 });

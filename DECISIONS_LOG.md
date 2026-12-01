@@ -205,6 +205,11 @@ read-only share link); hard-blocking phase closure or work start; WhatsApp, supp
   area and the rebar result are later. Before merging: the line's source carries the calculation and «بمعاملات غير مراجَعة»
   for mortar; tiles take an optional pieces-per-box and go to the table in boxes.
 
+- **Calculator accuracy, slice 2 (1 Dec, no migration):** rows of different sizes (up to 10) on concrete and area, summed; add / remove
+  row buttons resend the form without calculating; row 1 keeps the old field names. Openings on the area subtract from the total.
+  The rebar result goes to the quantity table in tons WITHOUT waste, and the typed waste % pre-fills the table's waste field (counted
+  once); the source marks an unreviewed coefficient.
+
 ## Rejected / failed approaches
 - SECURITY DEFINER RPCs for checklists (violates the 0004/0006 rule) → triggers + flags instead.
 - Overloading `update_phase_schedule` with a defaulted extra parameter (ambiguous API call) → drop and re-create.

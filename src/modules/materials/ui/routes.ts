@@ -23,7 +23,7 @@ export const calculatorPath = (kind: 'concrete' | 'area' | 'tiles' | 'blocks' | 
 /** Add a line to the quantity table (FR-MAT-01). */
 export const ITEM_NEW_PATH = '/materials/items/new';
 /** The fields a calculator may pre-fill in «إضافة بند» (1 Dec 2026). */
-export const ITEM_PREFILL_FIELDS = ['material', 'unit', 'plannedQty', 'source'] as const;
+export const ITEM_PREFILL_FIELDS = ['material', 'unit', 'plannedQty', 'wastePct', 'source'] as const;
 export type ItemPrefill = Partial<Record<(typeof ITEM_PREFILL_FIELDS)[number], string>>;
 /** «إضافة بند» pre-filled from a calculator result; the owner still checks it, adds the waste % and saves. */
 export const newItemPath = (prefill: ItemPrefill) => `${ITEM_NEW_PATH}?${new URLSearchParams(prefill as Record<string, string>).toString()}`;

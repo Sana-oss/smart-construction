@@ -4,8 +4,8 @@
 
 **(1 Dec)** New calculators (blocks, paint, cement and sand) are on branch `feat/more-calculators` with migration 0047 (two unreviewed
 mortar coefficients). Done: `rls_0047` passed in CI, 0047 applied to staging, `calculators.spec.ts` passed there (4/4). Next: merge #80; then the accuracy
-work: slice 1 (identical elements, result to the quantity table) is on `feat/calculator-accuracy`; later rows of different
-sizes, openings on the finish area, and the rebar result to the table.
+work: slice 1 (identical elements, result to the quantity table) is on `feat/calculator-accuracy`; slice 2 (rows of different
+sizes, openings on the finish area, rebar result to the table) is on `feat/calculator-accuracy-2`.
 
 **(30 Nov)** Learning videos slice 1 is on branch `feat/learning-videos` (migration 0046, 30 proposed YouTube links, flag `videos`). Next:
 1. ~~Apply 0046 to staging~~ done 30 Nov; `rls_0046` passed in CI and `tests/e2e/videos.spec.ts` passed on staging. Merge #78, then look at the live site.

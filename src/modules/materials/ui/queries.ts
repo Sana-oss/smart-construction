@@ -6,7 +6,6 @@ import {
   getRebarCalculator,
   runGeometricCalculator,
   type GeometricCalculation,
-  type GeometricField,
   type GeometricKind,
   type RebarCalculatorView,
 } from '../application/calculators';
@@ -48,11 +47,12 @@ export async function getRebarCalculatorView(input: RebarInput | null): Promise<
  */
 export async function getGeometricCalculatorView(
   kind: GeometricKind,
-  values: Partial<Record<GeometricField, string>>,
+  values: Partial<Record<string, string>>,
+  rows = 1,
 ): Promise<GeometricCalculation | null> {
   if (Object.keys(values).length === 0) return null;
   const coefficients = await getCalculatorCoefficients(supabaseCoefficientReader(await createServerSupabase()), kind).catch(() => null);
-  return runGeometricCalculator(kind, values, coefficients);
+  return runGeometricCalculator(kind, values, coefficients, rows);
 }
 
 export async function getQuantityTableView(projectId: string): Promise<QuantityTable> {

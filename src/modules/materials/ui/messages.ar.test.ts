@@ -36,3 +36,11 @@ describe('tableSourceAr (live review of 1 Dec 2026)', () => {
     expect(long.length).toBeLessThanOrEqual(80);
   });
 });
+
+describe('tableSourceAr with several rows (accuracy slice 2)', () => {
+  it('shows each row of concrete', () => {
+    expect(tableSourceAr({ kind: 'concrete', typed: {}, rows: [['0.3', '0.3', '3', '12'], ['10', '8', '0.15']], unreviewedCoefficients: false })).toBe(
+      'حاسبة الخرسانة: 0.3 × 0.3 × 3 × 12 + 10 × 8 × 0.15 م',
+    );
+  });
+});

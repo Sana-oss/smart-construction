@@ -99,6 +99,8 @@ export interface RebarResult {
   /** To the nearest kg. The tons and the cost are computed from the exact weight, not from this rounded one. */
   totalWithWasteKg: Decimal;
   totalWithWasteTons: Decimal;
+  /** Without waste, in tons to 3 places: what goes to the quantity table, whose own waste field takes the engineer's % (1 Dec 2026). */
+  totalTons: Decimal;
   /** The price per ton the owner typed, and the cost; both null when no price was typed. */
   priceLydPerTon: Money | null;
   costLyd: Money | null;
@@ -144,6 +146,7 @@ export function calculateRebar(input: RebarInput, coefficient: RebarCoefficient 
       wastePct: values.wastePct,
       totalWithWasteKg: exactWithWaste.toDecimalPlaces(0),
       totalWithWasteTons: tons.toDecimalPlaces(2),
+      totalTons: exactTotalKg.div(1000).toDecimalPlaces(3),
       priceLydPerTon: values.priceLydPerTon === null ? null : money(values.priceLydPerTon),
       costLyd: values.priceLydPerTon === null ? null : money(tons.times(values.priceLydPerTon)),
       coefficient,
@@ -345,4 +348,53 @@ export function mortarMaterials(
       coefficients,
     },
   };
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Several elements of different sizes (accuracy slice 2, 1 Dec 2026): each row is one size (with its own count of identical
+// elements); the total is their sum. The finish area may also subtract openings from the total.
+
+/** At most this many rows in one calculation (a sanity limit, not an engineering value). */
+export const MAX_ROWS = 10;
+
+export interface RowError<F extends string> {
+  /** 1-based row; 0 for a field of the whole calculation (the openings). */
+  row: number;
+  field: F;
+  code: CalcErrorCode;
+}
+
+export function concreteTotal(
+  rows: Partial<Record<VolumeField, string | null>>[],
+): { ok: true; value: { volumeM3: Decimal; rowVolumesM3: Decimal[] } } | { ok: false; errors: RowError<VolumeField>[] } {
+  const errors: RowError<VolumeField>[] = [];
+  const volumes: Decimal[] = [];
+  rows.slice(0, MAX_ROWS).forEach((row, i) => {
+    const r = concreteVolume(row);
+    if (r.ok) volumes.push(r.value.volumeM3);
+    else errors.push(...r.errors.map((e) => ({ row: i + 1, ...e })));
+  });
+  if (errors.length > 0) return { ok: false, errors };
+  return { ok: true, value: { volumeM3: volumes.reduce((a, b) => a.plus(b), new D(0)).toDecimalPlaces(3), rowVolumesM3: volumes } };
+}
+
+export type AreaTotalField = AreaField | 'openingsM2';
+export function areaTotal(
+  rows: Partial<Record<AreaField, string | null>>[],
+  openingsRaw: string | null | undefined,
+): { ok: true; value: { grossM2: Decimal; openingsM2: Decimal | null; areaM2: Decimal } } | { ok: false; errors: RowError<AreaTotalField>[] } {
+  const errors: RowError<AreaTotalField>[] = [];
+  const areas: Decimal[] = [];
+  rows.slice(0, MAX_ROWS).forEach((row, i) => {
+    const r = finishArea(row);
+    if (r.ok) areas.push(r.value.areaM2);
+    else errors.push(...r.errors.map((e) => ({ row: i + 1, ...e })));
+  });
+  const { errors: openingErrors, values } = readAll<'openingsM2'>({ openingsM2: openingsRaw }, { openingsM2: { max: LIMITS.areaM2, optional: true, allowZero: true } });
+  errors.push(...openingErrors.map((e) => ({ row: 0, ...e })));
+  if (errors.length > 0) return { ok: false, errors };
+  const gross = areas.reduce((a, b) => a.plus(b), new D(0));
+  const net = netArea(gross, values.openingsM2, 'openingsM2' as const);
+  if (!net.ok) return { ok: false, errors: [{ row: 0, ...net.error }] };
+  return { ok: true, value: { grossM2: gross.toDecimalPlaces(3), openingsM2: values.openingsM2, areaM2: net.value.toDecimalPlaces(3) } };
 }
