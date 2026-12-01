@@ -82,11 +82,14 @@ export type GeometricCalculation =
         count?: string;
         netAreaM2?: string;
         blockFaceM2?: string;
+        faceLengthCm?: string;
+        faceHeightCm?: string;
         litres?: string;
         cans?: string;
         dryVolumeM3?: string;
         cementM3?: string;
         cementKg?: string;
+        bagsExact?: string;
         bags?: string;
         sandM3?: string;
       };
@@ -131,7 +134,14 @@ export function runGeometricCalculator(
     const r = blockCount(input);
     if (!r.ok) return { ok: false, kind, errors: r.errors };
     const v = r.value;
-    return { ok: true, kind, inputs: inputs(), value: { netAreaM2: v.netAreaM2.toString(), blockFaceM2: v.blockFaceM2.toString(), count: v.count.toString() } };
+    return { ok: true, kind, inputs: inputs(), value: {
+        netAreaM2: v.netAreaM2.toString(),
+        faceLengthCm: v.faceLengthCm.toString(),
+        faceHeightCm: v.faceHeightCm.toString(),
+        blockFaceM2: v.blockFaceM2.toString(),
+        count: v.count.toString(),
+      },
+    };
   }
   if (kind === 'paint') {
     const r = paintQuantity(input);
@@ -151,6 +161,7 @@ export function runGeometricCalculator(
         dryVolumeM3: v.dryVolumeM3.toString(),
         cementM3: v.cementM3.toString(),
         cementKg: v.cementKg.toString(),
+        bagsExact: v.bagsExact.toString(),
         bags: v.bags.toString(),
         sandM3: v.sandM3.toString(),
       },
