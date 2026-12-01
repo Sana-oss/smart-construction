@@ -7,7 +7,7 @@ import { BUDGET_PATH, CASHFLOW_PATH, RATES_PATH, SYNC_PATH } from '@/modules/fin
 import { PRICES_PATH } from '@/modules/materials';
 import { getSignedInUserId, MEMBERS_PATH, SETTINGS_PATH, SHARE_PATH, SIGN_IN_PATH, SignOutButton } from '@/modules/identity';
 import { WEEKLY_REPORT_PATH } from '@/modules/notifications';
-import { getMyProject, PROJECTS_PATH, SETUP_DETAILS_PATH } from '@/modules/projects';
+import { DESIGN_REFS_PATH, getMyProject, PROJECTS_PATH, SETUP_DETAILS_PATH } from '@/modules/projects';
 import { isFeatureEnabled } from '@/platform/feature-flags';
 import { BottomNav } from '../_shell/BottomNav';
 import { morePageTextAr as t } from '../messages.ar';
@@ -51,6 +51,8 @@ export default async function MorePage() {
             {access.canSeeMoney && row(CASHFLOW_PATH, t.cashflow, t.cashflowNote)}
             {access.canSeeMoney && row(PRICES_PATH, t.prices, t.pricesNote)}
             {access.canSeeMoney && row(RATES_PATH, t.rates, t.ratesNote)}
+            {/* Engineering review §5.4: the design references, for every member. */}
+            {row(DESIGN_REFS_PATH, t.designRefs, t.designRefsNote)}
             {row(DOCUMENTS_PATH, t.documents, t.documentsNote)}
             {row(PHOTOS_PATH, t.photos, t.photosNote)}
             {access.isOwner && row(SHARE_PATH, t.share, t.shareNote)}
