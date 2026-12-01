@@ -300,3 +300,12 @@ export const projectsTextAr = {
     unavailable: 'تعذّر تنفيذ ذلك الآن. حاول مرة أخرى.',
   },
 } as const;
+
+/**
+ * The structural-change warning, word for word from the engineering review §5.3 (28 Nov 2026; the review is AI-assisted and not yet
+ * confirmed in writing by the engineer, like the rest of its content). Shown, never blocking (decision D2).
+ */
+export const structuralWarningAr = {
+  title: 'تنبيه بشأن التعديلات الإنشائية',
+  body: 'لا تقم بتعديل أو إزالة أو تخريم أي عنصر إنشائي بناءً على اجتهاد شخصي أو توجيه المقاول فقط. يجب الحصول على موافقة مكتوبة من المهندس الإنشائي المسؤول قبل التنفيذ.',
+};

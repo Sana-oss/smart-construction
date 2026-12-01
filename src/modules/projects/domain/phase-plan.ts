@@ -62,3 +62,11 @@ export function currentPhaseOf<P extends { position: number; status: PhaseStatus
   for (const p of phases) if (p.status === 'in_progress' && (current === null || p.position > current.position)) current = p;
   return current;
 }
+
+/**
+ * The phases where structural elements are built or most often cut (engineering review §5.3: footings, columns, beams, walls and
+ * openings, slab coring, stairs): the first three template positions (1 «التحضير والحفر والأساسات», 2 «الهيكل الخرساني»,
+ * 3 «المباني والتأسيسات»; the four-phase plan of older projects starts the same way). The warning shows on their pages.
+ */
+export const STRUCTURAL_PHASE_POSITIONS: readonly number[] = [1, 2, 3];
+export const isStructuralPhase = (position: number): boolean => STRUCTURAL_PHASE_POSITIONS.includes(position);

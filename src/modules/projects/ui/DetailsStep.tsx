@@ -13,6 +13,7 @@ import { wizardTextAr } from './messages.ar';
 import { PROJECT_HOME_PATH, SETUP_PHASES_PATH } from './routes';
 import { useWizardDraft } from './use-wizard-draft';
 import { WizardShell } from './WizardShell';
+import { StructuralWarning } from './StructuralWarning';
 import styles from './wizard.module.css';
 
 const t = wizardTextAr.details;
@@ -144,6 +145,8 @@ export function DetailsStep() {
             </p>
           )}
         </fieldset>
+        {/* Engineering review §5.3: adding a floor loads the existing structure. */}
+        {draft.projectType === 'add_floor' && <StructuralWarning />}
 
         {input('buildingArea', t.area, { type: 'text', inputMode: 'decimal', dir: 'ltr' }, t.areaHelper)}
       </form>

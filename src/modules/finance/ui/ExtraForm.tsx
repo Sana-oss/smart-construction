@@ -5,7 +5,7 @@
 // value changes, or that stops being approved, asks for a confirmation first (D2).
 
 import Link from 'next/link';
-import { useActionState } from 'react';
+import { useActionState, type ReactNode } from 'react';
 import { EXTRA_STATUSES, type ExtraField } from '../domain/extras';
 import { addExtraAction, type ExtraFormState } from './extra-actions';
 import { BackIcon } from './icons';
@@ -21,6 +21,7 @@ export function ExtraForm({
   today,
   backHref,
   edit,
+  notice = null,
 }: {
   phases: { id: string; name: string }[];
   /** The project's contracts, to link the work to one (optional; 3.16). */
@@ -29,6 +30,8 @@ export function ExtraForm({
   backHref: string;
   /** Editing one work: its action (bound to it by the page) and its current values. */
   edit?: { action: (prev: ExtraFormState, form: FormData) => Promise<ExtraFormState>; initial: NonNullable<ExtraFormState['values']> };
+  /** What the page places above the form: the structural-change warning (engineering review §5.3), from the projects module. */
+  notice?: ReactNode;
 }) {
   const [state, formAction, pending] = useActionState(edit ? edit.action : addExtraAction, {} as ExtraFormState);
   const errors = state.fieldErrors ?? {};
@@ -74,6 +77,7 @@ export function ExtraForm({
               </label>
             </div>
           )}
+          {notice}
           <p className={styles.hint}>{expenseTextAr.requiredHint}</p>
 
           <div className={styles.field}>

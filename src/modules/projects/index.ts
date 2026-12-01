@@ -36,6 +36,8 @@ export type { MyProjectsView } from './application/my-projects';
 export { PhasesList } from './ui/PhasesList';
 export { PhaseScheduleForm } from './ui/PhaseScheduleForm';
 export { PhaseDetail } from './ui/PhaseDetail';
+// The structural-change warning (engineering review §5.3), for other modules' screens (extra works and changes).
+export { StructuralWarning } from './ui/StructuralWarning';
 export { phasesTextAr } from './ui/messages.ar';
 export {
   SETUP_DETAILS_PATH,

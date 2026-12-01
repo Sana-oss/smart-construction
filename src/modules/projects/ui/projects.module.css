@@ -332,3 +332,18 @@
   padding: var(--space-5);
   text-align: center;
 }
+
+/* The structural-change warning (engineering review §5.3): the strong notice of the wizard (.warning), usable on every screen. */
+.structuralWarning {
+  padding: var(--space-4);
+  border: 2px solid var(--color-accent);
+  border-radius: 16px;
+  background: var(--color-bg);
+  font-size: 14px;
+  line-height: 24px;
+}
+
+.structuralWarning strong {
+  display: block;
+  margin-block-end: var(--space-1);
+}
