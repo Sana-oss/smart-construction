@@ -15,7 +15,7 @@ export { PRICE_NEW_PATH, PRICES_PATH, priceHistoryPath } from './ui/routes';
 export { priceTextAr } from './ui/messages.ar';
 
 // Quantity calculators (S20.1 home, S22 rebar, S23 others): nothing is saved; the inputs travel in the address
-export { isGeometricKind, runGeometricCalculator, GEOMETRIC_FIELDS, type GeometricKind } from './application/calculators';
+export { formFieldNames, isGeometricKind, MAX_ROWS, runGeometricCalculator, GEOMETRIC_FIELDS, type GeometricKind } from './application/calculators';
 export { MaterialsHome } from './ui/MaterialsHome';
 export { RebarCalculator, REBAR_PARAMS } from './ui/RebarCalculator';
 export { OtherCalculators } from './ui/OtherCalculators';

@@ -5,12 +5,12 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { formatAmount } from '@/shared-kernel';
-import type { RebarCalculatorView } from '../application/calculators';
+import { rebarTableLine, type RebarCalculatorView } from '../application/calculators';
 import type { RebarField, RebarResult } from '../domain/calculators';
 import { CalcField } from './CalcField';
 import { BackIcon } from './icons';
 import { calcTextAr } from './messages.ar';
-import { MATERIALS_PATH, REBAR_PATH } from './routes';
+import { MATERIALS_PATH, newItemPath, REBAR_PATH } from './routes';
 import styles from './materials.module.css';
 
 const t = calcTextAr.rebar;
@@ -126,6 +126,37 @@ function RebarResultScreen({ result, values }: { result: RebarResult; values: Re
         </ul>
         <p className={styles.info}>{reviewNote}</p>
         <p className={styles.hint}>{r.disclaimer}</p>
+        {(() => {
+          // The weight to the quantity table (accuracy slice 2, 1 Dec 2026): in tons without waste; the typed waste % goes to the
+          // table's own waste field, and the source keeps the bars and the coefficient's review state.
+          const line = rebarTableLine(result);
+          const tt = calcTextAr.geometric.toTable;
+          const material = tt.rebarMaterial(formatAmount(line.diameterMm));
+          return (
+            <>
+              <nav className={styles.quickLinks} aria-label={tt.title}>
+                <Link
+                  className={styles.quickLink}
+                  href={newItemPath({
+                    material,
+                    unit: tt.rebarUnit,
+                    plannedQty: line.tons,
+                    ...(line.wastePct ? { wastePct: line.wastePct } : {}),
+                    source: tt.rebarSource(line.count, line.lengthM, line.unreviewed),
+                  })}
+                >
+                  <span className={styles.rowText}>
+                    <strong>{tt.add(material)}</strong>
+                  </span>
+                  <span className={styles.tag}>
+                    <bdi dir="ltr">{formatAmount(line.tons)}</bdi> {tt.rebarUnit}
+                  </span>
+                </Link>
+              </nav>
+              <p className={styles.hint}>{tt.rebarHint}</p>
+            </>
+          );
+        })()}
       </div>
 
       <div className={styles.actions}>

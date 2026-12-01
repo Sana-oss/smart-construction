@@ -8,8 +8,12 @@ import type { ReactNode } from 'react';
 import { formatAmount } from '@/shared-kernel';
 import {
   GEOMETRIC_FIELDS,
+  isRowKind,
+  MAX_ROWS,
   OPTIONAL_FIELDS,
   quantityTableLines,
+  ROW_FIELDS,
+  rowFieldName,
   type CoefficientView,
   type GeometricCalculation,
   type GeometricKind,
@@ -32,6 +36,8 @@ interface Props {
   values: Record<string, string>;
   /** null = nothing submitted yet. */
   calculation: GeometricCalculation | null;
+  /** Concrete and area: how many rows of different sizes the form shows (1 Dec 2026). */
+  rows?: number;
 }
 
 const ltr = (v: string) => <bdi dir="ltr">{formatAmount(v)}</bdi>;
@@ -65,7 +71,7 @@ function coefficientRow(label: string, c: CoefficientView) {
   );
 }
 
-export function GeometricCalculator({ kind, values, calculation }: Props) {
+export function GeometricCalculator({ kind, values, calculation, rows = 1 }: Props) {
   const text = g[kind];
   const fields = GEOMETRIC_FIELDS[kind];
   const errors = calculation && !calculation.ok && 'errors' in calculation ? calculation.errors : [];
@@ -79,10 +85,17 @@ export function GeometricCalculator({ kind, values, calculation }: Props) {
     const v = calculation.value;
     // An optional field left empty (no openings) has no number to show.
     const inputs = calculation.inputs.filter((n) => n !== '').map((n) => formatAmount(n));
-    // The calculation reads left to right («10 × 8 × 0.15»), as in the design, inside the RTL page.
+    // The calculation reads left to right («10 × 8 × 0.15»), as in the design, inside the RTL page. Several sizes are added
+    // («a × b + c × d»), and the area's openings subtracted from the total (1 Dec 2026).
+    const rowText = (calculation.rows ?? [inputs]).map((r) => r.map((n) => formatAmount(n)).join(' × ')).join(' + ');
+    const minus = v.openingsM2 ? ` − ${formatAmount(v.openingsM2)}` : '';
     const shown = (
       <>
-        <bdi dir="ltr">{inputs.join(' × ')}</bdi> · {g.noAdditions}
+        <bdi dir="ltr">
+          {calculation.rows && calculation.rows.length > 1 && minus ? `(${rowText})` : rowText}
+          {minus}
+        </bdi>{' '}
+        · {g.noAdditions}
       </>
     );
     if (kind === 'concrete') result = { value: v.volumeM3!, note: shown };
@@ -201,18 +214,67 @@ export function GeometricCalculator({ kind, values, calculation }: Props) {
           </p>
         )}
         <form id={formId} method="get" action={calculatorPath(kind)} noValidate>
+          {/* The form's default button: pressing Enter in a field calculates, it never adds or removes a row. */}
+          <button type="submit" className={styles.visuallyHidden} tabIndex={-1} aria-hidden="true" />
           <p className={styles.hint}>{text.formula}</p>
-          {fields.map((f) => (
-            <CalcField
-              key={f}
-              name={f}
-              label={g.fields[f]}
-              value={values[f] ?? ''}
-              error={errors.find((e) => e.field === f)?.code}
-              required={!OPTIONAL_FIELDS.includes(f)}
-              hint={g.hints[f]}
-            />
-          ))}
+          {isRowKind(kind) ? (
+            <>
+              {Array.from({ length: rows }, (_, i) => i + 1).map((r) => (
+                <fieldset key={r} className={styles.rowGroup}>
+                  {rows > 1 && <legend className={styles.label}>{g.rowLegend(r)}</legend>}
+                  {ROW_FIELDS[kind].map((f) => {
+                    const name = rowFieldName(f, r);
+                    return (
+                      <CalcField
+                        key={name}
+                        name={name}
+                        label={rows > 1 ? g.rowField(g.fields[f], r) : g.fields[f]}
+                        value={values[name] ?? ''}
+                        error={errors.find((e) => e.field === name)?.code}
+                        required={!OPTIONAL_FIELDS.includes(f)}
+                        hint={r === 1 ? g.hints[f] : undefined}
+                      />
+                    );
+                  })}
+                </fieldset>
+              ))}
+              <input type="hidden" name="rows" value={rows} />
+              <div className={styles.rowButtons}>
+                {rows < MAX_ROWS && (
+                  <button type="submit" name="addRow" value="1" className={styles.secondary}>
+                    {g.addRow}
+                  </button>
+                )}
+                {rows > 1 && (
+                  <button type="submit" name="removeRow" value="1" className={styles.secondary}>
+                    {g.removeRow}
+                  </button>
+                )}
+              </div>
+              {kind === 'area' && (
+                <CalcField
+                  name="openingsM2"
+                  label={g.fields.openingsM2}
+                  value={values.openingsM2 ?? ''}
+                  error={errors.find((e) => e.field === 'openingsM2')?.code}
+                  required={false}
+                  hint={g.hints.areaOpenings}
+                />
+              )}
+            </>
+          ) : (
+            fields.map((f) => (
+              <CalcField
+                key={f}
+                name={f}
+                label={g.fields[f]}
+                value={values[f] ?? ''}
+                error={errors.find((e) => e.field === f)?.code}
+                required={!OPTIONAL_FIELDS.includes(f)}
+                hint={g.hints[f]}
+              />
+            ))
+          )}
           <p className={styles.hint}>{g.disclaimer}</p>
         </form>
       </div>

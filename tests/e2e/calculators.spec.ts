@@ -192,6 +192,43 @@ test.describe.serial('quantity calculators (3.3)', () => {
     await expect(page.getByRole('navigation', { name: 'إلى جدول الكميات' })).toHaveCount(0);
   });
 
+  test('different sizes in one calculation, openings on the area, and the rebar weight to the table (accuracy slice 2)', async ({ page }) => {
+    await signInThroughUi(page, owner);
+
+    // Concrete: 12 columns, then «إضافة عنصر بأبعاد مختلفة» keeps what was typed and adds a slab row; total 15.24 m³.
+    await page.goto('/materials/calculators/concrete');
+    await page.locator('#lengthM').fill('0.3');
+    await page.locator('#widthM').fill('0.3');
+    await page.locator('#thicknessM').fill('3');
+    await page.locator('#elementCount').fill('12');
+    await page.getByRole('button', { name: 'إضافة عنصر بأبعاد مختلفة' }).click();
+    await expect(page.getByRole('status')).toHaveCount(0);
+    await expect(page.locator('#lengthM')).toHaveValue('0.3');
+    await page.locator('#lengthM_2').fill('10');
+    await page.locator('#widthM_2').fill('8');
+    await page.locator('#thicknessM_2').fill('0.15');
+    await page.getByRole('button', { name: 'احسب', exact: true }).click();
+    await expect(page.getByRole('status')).toContainText('15.24 م³');
+    await expect(page.getByRole('status')).toContainText('0.3 × 0.3 × 3 × 12 + 10 × 8 × 0.15');
+    await expectNoSidewaysScroll(page);
+    await page.getByRole('button', { name: 'حذف العنصر الأخير' }).click();
+    await expect(page.locator('#lengthM_2')).toHaveCount(0);
+
+    // Area: two walls minus openings = 22.5 m².
+    await page.goto('/materials/calculators/area?rows=2&lengthM=4&widthM=3&lengthM_2=5&widthM_2=3&openingsM2=4.5');
+    await expect(page.getByRole('status')).toContainText('22.5 م²');
+    await expect(page.getByRole('status')).toContainText('(4 × 3 + 5 × 3) − 4.5');
+
+    // Rebar: the weight in tons without waste goes to the table, with the typed waste in its own field.
+    await page.goto('/materials/rebar?d=16&l=12&n=50&w=5');
+    await page.getByRole('link', { name: 'إضافة حديد تسليح قطر 16 مم إلى جدول الكميات' }).click();
+    await expect(page.getByLabel(/^المادة/)).toHaveValue('حديد تسليح قطر 16 مم');
+    await expect(page.getByLabel(/^الوحدة/)).toHaveValue('طن');
+    await expect(page.getByLabel(/الكمية المطلوبة/)).toHaveValue('0.948');
+    await expect(page.getByLabel(/نسبة الهدر/)).toHaveValue('5');
+    await expect(page.getByLabel(/^المصدر/)).toHaveValue('حاسبة الحديد: 50 × 12 م، بمعامل غير مراجَع');
+  });
+
   test('the coefficient is read-only for users', async () => {
     const asOwner = await signedInClient(owner);
     const read = await asOwner.from('calc_coefficients').select('key, status');

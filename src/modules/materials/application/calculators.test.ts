@@ -1,7 +1,16 @@
 import Decimal from 'decimal.js';
 import { describe, expect, it } from 'vitest';
 import type { MortarCoefficients, RebarCoefficient } from '../domain/calculators';
-import { getCalculatorCoefficients, getRebarCalculator, isGeometricKind, quantityTableLines, runGeometricCalculator } from './calculators';
+import {
+  formFieldNames,
+  getCalculatorCoefficients,
+  getRebarCalculator,
+  isGeometricKind,
+  quantityTableLines,
+  rebarTableLine,
+  runGeometricCalculator,
+} from './calculators';
+import { calculateRebar } from '../domain/calculators';
 
 // Test data (the app reads the coefficient from the database, with its review status).
 const COEFF: RebarCoefficient = { divisor: new Decimal(162), status: 'unreviewed', source: 'S22.2', reviewedBy: null, reviewedOn: null };
@@ -30,8 +39,8 @@ describe('getRebarCalculator (design S22)', () => {
 
 describe('runGeometricCalculator (design S23)', () => {
   it('runs each calculator and returns display strings', () => {
-    expect(runGeometricCalculator('concrete', { lengthM: '10', widthM: '8', thicknessM: '0.15' })).toEqual({ ok: true, kind: 'concrete', inputs: ['10', '8', '0.15'], value: { volumeM3: '12' } });
-    expect(runGeometricCalculator('area', { lengthM: '٥', widthM: '4' })).toEqual({ ok: true, kind: 'area', inputs: ['5', '4'], value: { areaM2: '20' } });
+    expect(runGeometricCalculator('concrete', { lengthM: '10', widthM: '8', thicknessM: '0.15' })).toEqual({ ok: true, kind: 'concrete', inputs: ['10', '8', '0.15'], rows: [['10', '8', '0.15']], value: { volumeM3: '12' } });
+    expect(runGeometricCalculator('area', { lengthM: '٥', widthM: '4' })).toEqual({ ok: true, kind: 'area', inputs: ['5', '4'], rows: [['5', '4']], value: { areaM2: '20', grossM2: '20' } });
     expect(runGeometricCalculator('tiles', { areaM2: '20', tileLengthCm: '60', tileWidthCm: '60' })).toEqual({
       ok: true,
       kind: 'tiles',
@@ -89,7 +98,12 @@ describe('quantityTableLines (1 Dec 2026)', () => {
       {
         material: 'concrete',
         qty: '3.24',
-        basis: { kind: 'concrete', typed: { lengthM: '0.3', widthM: '0.3', thicknessM: '3', elementCount: '12' }, unreviewedCoefficients: false },
+        basis: {
+          kind: 'concrete',
+          typed: { lengthM: '0.3', widthM: '0.3', thicknessM: '3', elementCount: '12' },
+          rows: [['0.3', '0.3', '3', '12']],
+          unreviewedCoefficients: false,
+        },
       },
     ]);
     const mortar = { volumeM3: '2', cementPart: '1', sandPart: '4', bagKg: '50' };
@@ -114,5 +128,39 @@ describe('quantityTableLines (1 Dec 2026)', () => {
     const approved = { ...MORTAR, cementDensity: { ...MORTAR.cementDensity, status: 'approved' as const, reviewedBy: 'م. مراجع', reviewedOn: '2026-12-01' } };
     const mortar = { volumeM3: '2', cementPart: '1', sandPart: '4', bagKg: '50' };
     expect(quantityTableLines(runGeometricCalculator('mortar', mortar, approved), mortar)[0].basis.unreviewedCoefficients).toBe(false);
+  });
+});
+
+describe('several sizes, openings on the area, rebar to the table (accuracy slice 2)', () => {
+  it('names the form fields of each row; row 1 keeps the plain names', () => {
+    expect(formFieldNames('area', 2)).toEqual(['lengthM', 'widthM', 'elementCount', 'lengthM_2', 'widthM_2', 'elementCount_2', 'openingsM2']);
+    expect(formFieldNames('tiles', 3)).toEqual(['areaM2', 'tileLengthCm', 'tileWidthCm', 'piecesPerBox']);
+    expect(formFieldNames('concrete', 99)).toHaveLength(40);
+  });
+
+  it('adds the rows and shows each one', () => {
+    const input = { lengthM: '0.3', widthM: '0.3', thicknessM: '3', elementCount: '12', lengthM_2: '10', widthM_2: '8', thicknessM_2: '0.15' };
+    const r = runGeometricCalculator('concrete', input, null, 2);
+    expect(r).toMatchObject({ ok: true, rows: [['0.3', '0.3', '3', '12'], ['10', '8', '0.15']], value: { volumeM3: '15.24' } });
+    // The table line's source shows both rows.
+    expect(quantityTableLines(r, input)[0].basis.rows).toEqual([['0.3', '0.3', '3', '12'], ['10', '8', '0.15']]);
+  });
+
+  it('names a row error with its row', () => {
+    expect(runGeometricCalculator('area', { lengthM: '4', widthM: '3', lengthM_2: '5' }, null, 2)).toEqual({
+      ok: false,
+      kind: 'area',
+      errors: [{ field: 'widthM_2', code: 'required' }],
+    });
+  });
+
+  it('subtracts the openings from the area total', () => {
+    const r = runGeometricCalculator('area', { lengthM: '4', widthM: '3', lengthM_2: '5', widthM_2: '3', openingsM2: '4.5' }, null, 2);
+    expect(r).toMatchObject({ ok: true, value: { areaM2: '22.5', grossM2: '27', openingsM2: '4.5' } });
+  });
+
+  it('turns a rebar result into a table line without waste, keeping the typed waste and the coefficient state', () => {
+    const r = calculateRebar({ diameterMm: '16', lengthM: '12', count: '50', wastePct: '5' }, COEFF);
+    expect(r.ok && rebarTableLine(r.value)).toEqual({ diameterMm: '16', tons: '0.948', wastePct: '5', count: '50', lengthM: '12', unreviewed: true });
   });
 });
