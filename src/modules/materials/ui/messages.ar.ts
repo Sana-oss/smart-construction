@@ -178,6 +178,7 @@ export const calcTextAr = {
       areaM2: 'المساحة · م²',
       tileLengthCm: 'طول البلاطة · سم',
       tileWidthCm: 'عرض البلاطة · سم',
+      elementCount: 'عدد العناصر المتشابهة',
       wallAreaM2: 'مساحة الجدار · م²',
       openingsM2: 'مساحة الفتحات · م²',
       blockLengthCm: 'طول الطوبة · سم',
@@ -193,6 +194,7 @@ export const calcTextAr = {
     },
     hints: {
       openingsM2: 'الأبواب والنوافذ، تُطرح من المساحة. اتركه فارغًا إن لم توجد.',
+      elementCount: 'مثل 12 عمودًا بالأبعاد نفسها. اتركه فارغًا لعنصر واحد.',
       jointMm: 'كما يحدده المهندس أو المقاول.',
       coverageM2PerL: 'من ملصق العلبة.',
       canL: 'من العلبة.',
@@ -223,6 +225,21 @@ export const calcTextAr = {
       mortar: 'لمونة البناء أو اللياسة',
     } as Partial<Record<string, string>>,
     noAdditions: 'دون إضافات',
+    /** «إضافة إلى جدول الكميات» (1 Dec 2026): the material and unit each result adds. */
+    toTable: {
+      title: 'إلى جدول الكميات',
+      add: (material: string) => `إضافة ${material} إلى جدول الكميات`,
+      hint: 'يفتح «إضافة بند» بالكمية المحسوبة. راجعها مع جدول المهندس، وأضف نسبة الهدر منه، ثم احفظ.',
+      source: (title: string) => `حاسبة ${title} في ركيزة`,
+      materials: {
+        concrete: { material: 'خرسانة', unit: 'م³' },
+        tiles: { material: 'بلاط', unit: 'قطعة' },
+        blocks: { material: 'طوب', unit: 'طوبة' },
+        paint: { material: 'دهان', unit: 'لتر' },
+        cement: { material: 'أسمنت', unit: 'كيس' },
+        sand: { material: 'رمل', unit: 'م³' },
+      },
+    },
     tilesNote: (tileArea: string) => `مساحة البلاطة ${tileArea} م² · مقرّبة لأعلى إلى قطعة كاملة، دون هدر أو قص`,
     disclaimer: 'مدخلات توضيحية، وليست توصية بسمك أو أبعاد إنشائية.',
     submit: 'احسب',

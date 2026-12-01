@@ -156,24 +156,29 @@ export function calculateRebar(input: RebarInput, coefficient: RebarCoefficient 
 
 export type CalcResult<F extends string, R> = { ok: true; value: R } | { ok: false; errors: CalcError<F>[] };
 
-export type VolumeField = 'lengthM' | 'widthM' | 'thicknessM';
-/** S23.2 «حجم الخرسانة»: length × width × thickness, in m³ (3 places). */
+/** «عدد العناصر المتشابهة» (1 Dec 2026): optional, a whole number; empty means one element. */
+const ELEMENTS = { max: LIMITS.count, whole: true, optional: true } as const;
+
+export type VolumeField = 'lengthM' | 'widthM' | 'thicknessM' | 'elementCount';
+/** S23.2 «حجم الخرسانة»: length × width × thickness × the number of identical elements, in m³ (3 places). */
 export function concreteVolume(input: Partial<Record<VolumeField, string | null>>): CalcResult<VolumeField, { volumeM3: Decimal }> {
   const { errors, values } = readAll<VolumeField>(input, {
     lengthM: { max: LIMITS.lengthM },
     widthM: { max: LIMITS.lengthM },
     thicknessM: { max: LIMITS.lengthM },
+    elementCount: ELEMENTS,
   });
   if (errors.length > 0) return { ok: false, errors };
-  return { ok: true, value: { volumeM3: values.lengthM!.times(values.widthM!).times(values.thicknessM!).toDecimalPlaces(3) } };
+  const one = values.lengthM!.times(values.widthM!).times(values.thicknessM!);
+  return { ok: true, value: { volumeM3: one.times(values.elementCount ?? 1).toDecimalPlaces(3) } };
 }
 
-export type AreaField = 'lengthM' | 'widthM';
-/** S23.1 «مساحة التشطيب»: length × width, in m² (3 places). */
+export type AreaField = 'lengthM' | 'widthM' | 'elementCount';
+/** S23.1 «مساحة التشطيب»: length × width × the number of identical surfaces, in m² (3 places). */
 export function finishArea(input: Partial<Record<AreaField, string | null>>): CalcResult<AreaField, { areaM2: Decimal }> {
-  const { errors, values } = readAll<AreaField>(input, { lengthM: { max: LIMITS.lengthM }, widthM: { max: LIMITS.lengthM } });
+  const { errors, values } = readAll<AreaField>(input, { lengthM: { max: LIMITS.lengthM }, widthM: { max: LIMITS.lengthM }, elementCount: ELEMENTS });
   if (errors.length > 0) return { ok: false, errors };
-  return { ok: true, value: { areaM2: values.lengthM!.times(values.widthM!).toDecimalPlaces(3) } };
+  return { ok: true, value: { areaM2: values.lengthM!.times(values.widthM!).times(values.elementCount ?? 1).toDecimalPlaces(3) } };
 }
 
 export type TileField = 'areaM2' | 'tileLengthCm' | 'tileWidthCm';

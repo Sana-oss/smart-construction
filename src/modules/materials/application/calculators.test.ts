@@ -1,7 +1,7 @@
 import Decimal from 'decimal.js';
 import { describe, expect, it } from 'vitest';
 import type { MortarCoefficients, RebarCoefficient } from '../domain/calculators';
-import { getCalculatorCoefficients, getRebarCalculator, isGeometricKind, runGeometricCalculator } from './calculators';
+import { getCalculatorCoefficients, getRebarCalculator, isGeometricKind, quantityTableLines, runGeometricCalculator } from './calculators';
 
 // Test data (the app reads the coefficient from the database, with its review status).
 const COEFF: RebarCoefficient = { divisor: new Decimal(162), status: 'unreviewed', source: 'S22.2', reviewedBy: null, reviewedOn: null };
@@ -79,5 +79,19 @@ describe('blocks, paint, cement and sand (FR-MAT-05)', () => {
   it('reads the mortar coefficients only for cement and sand', async () => {
     expect(await getCalculatorCoefficients(reader(COEFF), 'mortar')).toBe(MORTAR);
     expect(await getCalculatorCoefficients(reader(COEFF), 'blocks')).toBeNull();
+  });
+});
+
+describe('quantityTableLines (1 Dec 2026)', () => {
+  it('offers the calculated quantity of each material, two lines for cement and sand, none for an area or an error', () => {
+    expect(quantityTableLines(runGeometricCalculator('concrete', { lengthM: '0.3', widthM: '0.3', thicknessM: '3', elementCount: '12' }))).toEqual([
+      { material: 'concrete', qty: '3.24' },
+    ]);
+    expect(quantityTableLines(runGeometricCalculator('mortar', { volumeM3: '2', cementPart: '1', sandPart: '4', bagKg: '50' }, MORTAR))).toEqual([
+      { material: 'cement', qty: '12' },
+      { material: 'sand', qty: '2.4' },
+    ]);
+    expect(quantityTableLines(runGeometricCalculator('area', { lengthM: '4', widthM: '3' }))).toEqual([]);
+    expect(quantityTableLines(runGeometricCalculator('tiles', { areaM2: '' }))).toEqual([]);
   });
 });

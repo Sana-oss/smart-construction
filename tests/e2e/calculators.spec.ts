@@ -142,6 +142,37 @@ test.describe.serial('quantity calculators (3.3)', () => {
     await expectNoSidewaysScroll(page);
   });
 
+  test('identical elements multiply the result, and a result opens «إضافة بند» pre-filled (1 Dec 2026)', async ({ page }) => {
+    await signInThroughUi(page, owner);
+    await page.goto('/materials/calculators/concrete');
+    // 12 identical columns of 0.3 × 0.3 × 3 m → 3.24 m³.
+    await page.getByLabel(/الطول/).fill('0.3');
+    await page.getByLabel(/العرض/).fill('0.3');
+    await page.getByLabel(/السمك/).fill('3');
+    await page.getByLabel(/عدد العناصر المتشابهة/).fill('12');
+    await page.getByRole('button', { name: 'احسب', exact: true }).click();
+    await expect(page.getByRole('status')).toContainText('3.24 م³');
+    await expect(page.getByRole('status')).toContainText('0.3 × 0.3 × 3 × 12');
+
+    // Nothing is saved until the owner checks the line, adds the engineer's waste and presses save.
+    await page.getByRole('link', { name: 'إضافة خرسانة إلى جدول الكميات' }).click();
+    await expect(page.getByLabel(/^المادة/)).toHaveValue('خرسانة');
+    await expect(page.getByLabel(/^الوحدة/)).toHaveValue('م³');
+    await expect(page.getByLabel(/الكمية المطلوبة/)).toHaveValue('3.24');
+    await expect(page.getByLabel(/^المصدر/)).toHaveValue('حاسبة حجم الخرسانة في ركيزة');
+    await expect(page.getByLabel(/نسبة الهدر/)).toHaveValue('');
+    await page.getByLabel(/نسبة الهدر/).fill('5');
+    await page.getByRole('button', { name: 'حفظ البند' }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'أُضيف البند' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'خرسانة' })).toBeVisible();
+    await expectNoSidewaysScroll(page);
+
+    // The finish area is not a material: no link.
+    await page.goto('/materials/calculators/area?lengthM=4&widthM=3&elementCount=4');
+    await expect(page.getByRole('status')).toContainText('48 م²');
+    await expect(page.getByRole('navigation', { name: 'إلى جدول الكميات' })).toHaveCount(0);
+  });
+
   test('the coefficient is read-only for users', async () => {
     const asOwner = await signedInClient(owner);
     const read = await asOwner.from('calc_coefficients').select('key, status');

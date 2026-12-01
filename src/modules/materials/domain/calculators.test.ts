@@ -178,3 +178,22 @@ describe('mortarMaterials (FR-MAT-05)', () => {
     ]);
   });
 });
+
+describe('similar elements (1 Dec 2026)', () => {
+  it('multiplies the concrete volume and the area by the number of identical elements', () => {
+    // 12 columns of 0.3 × 0.3 × 3 m = 0.27 m³ each → 3.24 m³.
+    const v = concreteVolume({ lengthM: '0.3', widthM: '0.3', thicknessM: '3', elementCount: '12' });
+    expect(v.ok && v.value.volumeM3.toString()).toBe('3.24');
+    const a = finishArea({ lengthM: '4', widthM: '3', elementCount: '٤' });
+    expect(a.ok && a.value.areaM2.toString()).toBe('48');
+  });
+
+  it('counts one element when the field is empty, and wants a whole positive number', () => {
+    const one = finishArea({ lengthM: '4', widthM: '3', elementCount: '' });
+    expect(one.ok && one.value.areaM2.toString()).toBe('12');
+    const half = concreteVolume({ lengthM: '1', widthM: '1', thicknessM: '1', elementCount: '2.5' });
+    expect(!half.ok && half.errors).toEqual([{ field: 'elementCount', code: 'must_be_whole' }]);
+    const zero = finishArea({ lengthM: '1', widthM: '1', elementCount: '0' });
+    expect(!zero.ok && zero.errors).toEqual([{ field: 'elementCount', code: 'must_be_positive' }]);
+  });
+});

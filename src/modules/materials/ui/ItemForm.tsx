@@ -14,10 +14,19 @@ import styles from './materials.module.css';
 const t = qtyTextAr.itemForm;
 const FORM_ID = 'item-form';
 
-export function ItemForm({ phases, backHref }: { phases: { id: string; name: string }[]; backHref: string }) {
+export function ItemForm({
+  phases,
+  backHref,
+  initial = {},
+}: {
+  phases: { id: string; name: string }[];
+  backHref: string;
+  /** Values a calculator pre-filled (1 Dec 2026); what the owner typed and sent wins. */
+  initial?: Partial<Record<ItemField, string>>;
+}) {
   const [state, formAction, pending] = useActionState(addItemAction, {} as ItemFormState);
   const errors = state.fieldErrors ?? {};
-  const values = state.values ?? {};
+  const values = state.values ?? initial;
   const star = <span aria-hidden="true">*</span>;
   const optional = <small className={styles.optional}>({qtyTextAr.optional})</small>;
   const describedBy = (name: ItemField, hint: boolean) =>

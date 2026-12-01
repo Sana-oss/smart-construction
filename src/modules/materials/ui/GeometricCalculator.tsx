@@ -6,11 +6,18 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { formatAmount } from '@/shared-kernel';
-import { GEOMETRIC_FIELDS, OPTIONAL_FIELDS, type CoefficientView, type GeometricCalculation, type GeometricKind } from '../application/calculators';
+import {
+  GEOMETRIC_FIELDS,
+  OPTIONAL_FIELDS,
+  quantityTableLines,
+  type CoefficientView,
+  type GeometricCalculation,
+  type GeometricKind,
+} from '../application/calculators';
 import { CalcField } from './CalcField';
 import { BackIcon } from './icons';
 import { calcTextAr, COUNT_WORDS, countWordAr } from './messages.ar';
-import { CALCULATORS_PATH, calculatorPath } from './routes';
+import { CALCULATORS_PATH, calculatorPath, newItemPath } from './routes';
 import styles from './materials.module.css';
 
 const g = calcTextAr.geometric;
@@ -135,6 +142,28 @@ export function GeometricCalculator({ kind, values, calculation }: Props) {
           </div>
         )}
         {result?.extra}
+        {calculation && quantityTableLines(calculation).length > 0 && (
+          <nav className={styles.quickLinks} aria-label={g.toTable.title}>
+            {quantityTableLines(calculation).map((line) => {
+              const m = g.toTable.materials[line.material];
+              return (
+                <Link
+                  key={line.material}
+                  className={styles.quickLink}
+                  href={newItemPath({ material: m.material, unit: m.unit, plannedQty: line.qty, source: g.toTable.source(text.title) })}
+                >
+                  <span className={styles.rowText}>
+                    <strong>{g.toTable.add(m.material)}</strong>
+                  </span>
+                  <span className={styles.tag}>
+                    <bdi dir="ltr">{formatAmount(line.qty)}</bdi> {m.unit}
+                  </span>
+                </Link>
+              );
+            })}
+          </nav>
+        )}
+        {calculation && quantityTableLines(calculation).length > 0 && <p className={styles.hint}>{g.toTable.hint}</p>}
         {noCoefficient && (
           <p role="status" className={styles.errorSummary}>
             {g.noCoefficient}
