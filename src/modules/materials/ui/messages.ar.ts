@@ -230,6 +230,8 @@ export const calcTextAr = {
     removeRow: 'حذف العنصر الأخير',
     /** The new calculators are not about one rectangle (live test of 1 Dec 2026). */
     subtitles: {
+      concrete: 'لعنصر أو عدة عناصر بأبعادها',
+      area: 'لمساحة أو عدة مساحات بأبعادها',
       blocks: 'لجدار أو عدة جدران، بمساحتها الإجمالية',
       paint: 'لمساحة أو عدة مساحات مجموعة',
       mortar: 'لمونة البناء أو اللياسة',
