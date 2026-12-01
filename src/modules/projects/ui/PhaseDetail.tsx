@@ -14,6 +14,8 @@ import { daysAr, phasePageTextAr as t, phasesTextAr, phaseStatusAr, taskActionAr
 import { phaseSchedulePath } from './routes';
 import { setTaskStatusAction } from './task-actions';
 import { DeleteTaskButton, NewTaskForm } from './TaskForms';
+import { isStructuralPhase } from '../domain/phase-plan';
+import { StructuralWarning } from './StructuralWarning';
 import styles from './wizard.module.css';
 
 interface Props {
@@ -95,6 +97,9 @@ export function PhaseDetail({ phase, tasks, today, backHref, links = [], canMana
             </Link>
           ))}
         </div>
+
+        {/* Engineering review §5.3: structural elements are built or cut in these phases. */}
+        {isStructuralPhase(phase.position) && <StructuralWarning />}
 
         <section aria-labelledby="tasks-title">
           <p id="tasks-title" className={styles.groupTitle}>

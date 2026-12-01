@@ -2,7 +2,7 @@ import { notFound, redirect } from 'next/navigation';
 import { isUuid, todayInTripoli } from '@/shared-kernel';
 import { ExtraForm, extrasTextAr, EXTRAS_PATH, getContractsView, getExtrasView, updateExtraAction } from '@/modules/finance';
 import { getSignedInUserId, SIGN_IN_PATH } from '@/modules/identity';
-import { getMyProject, SETUP_DETAILS_PATH } from '@/modules/projects';
+import { getMyProject, SETUP_DETAILS_PATH, StructuralWarning } from '@/modules/projects';
 import { BottomNav } from '../../../../_shell/BottomNav';
 
 export const metadata = { title: `${extrasTextAr.edit.pageTitle} · ركيزة` };
@@ -25,6 +25,8 @@ export default async function EditExtraPage({ params }: { params: Promise<{ id: 
         contracts={contracts.contracts.map((c) => ({ id: c.id, title: c.title }))}
         today={todayInTripoli()}
         backHref={EXTRAS_PATH}
+        // Engineering review §5.3, as on the new-work form.
+        notice={<StructuralWarning />}
         edit={{
           action: updateExtraAction.bind(null, extra.id),
           initial: {

@@ -210,6 +210,10 @@ read-only share link); hard-blocking phase closure or work start; WhatsApp, supp
   The rebar result goes to the quantity table in tons WITHOUT waste, and the typed waste % pre-fills the table's waste field (counted
   once); the source marks an unreviewed coefficient.
 
+- **Structural-change warning (1 Dec, no migration; engineering review §5.3):** the review's sentence, word for word, shown (never
+  blocking) on the pages of phases 1–3, in the wizard when «إضافة طابق» is chosen, and on the extra-works form. First of the deferred
+  slices (owner's choice); project settings (§5.4), pour-log fields (§5.2) and the pack budget (S29) remain.
+
 ## Rejected / failed approaches
 - SECURITY DEFINER RPCs for checklists (violates the 0004/0006 rule) → triggers + flags instead.
 - Overloading `update_phase_schedule` with a defaulted extra parameter (ambiguous API call) → drop and re-create.

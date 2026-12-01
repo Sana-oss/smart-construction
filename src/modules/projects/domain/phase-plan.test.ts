@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { currentPhaseOf, planInitialPhases } from './phase-plan';
+import { currentPhaseOf, planInitialPhases, isStructuralPhase } from './phase-plan';
 
 // Same shape as the template seeded in migration 0006 (names from design S02.2).
 const template = [
@@ -61,5 +61,11 @@ describe('currentPhaseOf', () => {
   it('is null when no phase is in progress', () => {
     expect(currentPhaseOf([phase(1, 'done'), phase(2, 'not_started')])).toBeNull();
     expect(currentPhaseOf([])).toBeNull();
+  });
+});
+
+describe('isStructuralPhase (engineering review §5.3)', () => {
+  it('is true for the first three phases only', () => {
+    expect([1, 2, 3, 4, 5].map(isStructuralPhase)).toEqual([true, true, true, false, false]);
   });
 });

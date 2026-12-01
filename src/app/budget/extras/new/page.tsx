@@ -2,7 +2,7 @@ import { redirect } from 'next/navigation';
 import { todayInTripoli } from '@/shared-kernel';
 import { ExtraForm, extrasTextAr, EXTRAS_PATH, getContractsView } from '@/modules/finance';
 import { getSignedInUserId, SIGN_IN_PATH } from '@/modules/identity';
-import { getMyProject, SETUP_DETAILS_PATH } from '@/modules/projects';
+import { getMyProject, SETUP_DETAILS_PATH, StructuralWarning } from '@/modules/projects';
 import { BottomNav } from '../../../_shell/BottomNav';
 
 export const metadata = { title: `${extrasTextAr.form.pageTitle} · ركيزة` };
@@ -20,6 +20,8 @@ export default async function NewExtraPage() {
         contracts={contracts.contracts.map((c) => ({ id: c.id, title: c.title }))}
         today={todayInTripoli()}
         backHref={EXTRAS_PATH}
+        // Engineering review §5.3: extra works and changes are where a structural element may be changed.
+        notice={<StructuralWarning />}
       />
       <BottomNav active="home" />
     </>
