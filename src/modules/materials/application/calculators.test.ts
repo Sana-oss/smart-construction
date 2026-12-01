@@ -84,14 +84,30 @@ describe('blocks, paint, cement and sand (FR-MAT-05)', () => {
 
 describe('quantityTableLines (1 Dec 2026)', () => {
   it('offers the calculated quantity of each material, two lines for cement and sand, none for an area or an error', () => {
-    expect(quantityTableLines(runGeometricCalculator('concrete', { lengthM: '0.3', widthM: '0.3', thicknessM: '3', elementCount: '12' }))).toEqual([
-      { material: 'concrete', qty: '3.24' },
+    const concrete = { lengthM: '0.3', widthM: '0.3', thicknessM: '3', elementCount: '١٢' };
+    expect(quantityTableLines(runGeometricCalculator('concrete', concrete), concrete)).toEqual([
+      {
+        material: 'concrete',
+        qty: '3.24',
+        basis: { kind: 'concrete', typed: { lengthM: '0.3', widthM: '0.3', thicknessM: '3', elementCount: '12' }, unreviewedCoefficients: false },
+      },
     ]);
-    expect(quantityTableLines(runGeometricCalculator('mortar', { volumeM3: '2', cementPart: '1', sandPart: '4', bagKg: '50' }, MORTAR))).toEqual([
-      { material: 'cement', qty: '12' },
-      { material: 'sand', qty: '2.4' },
+    const mortar = { volumeM3: '2', cementPart: '1', sandPart: '4', bagKg: '50' };
+    const lines = quantityTableLines(runGeometricCalculator('mortar', mortar, MORTAR), mortar);
+    expect(lines.map((l) => [l.material, l.qty])).toEqual([
+      ['cement', '12'],
+      ['sand', '2.4'],
     ]);
-    expect(quantityTableLines(runGeometricCalculator('area', { lengthM: '4', widthM: '3' }))).toEqual([]);
-    expect(quantityTableLines(runGeometricCalculator('tiles', { areaM2: '' }))).toEqual([]);
+    // MORTAR has one approved and one unreviewed coefficient: the lines stay marked.
+    expect(lines.every((l) => l.basis.unreviewedCoefficients)).toBe(true);
+    const area = { lengthM: '4', widthM: '3' };
+    expect(quantityTableLines(runGeometricCalculator('area', area), area)).toEqual([]);
+    expect(quantityTableLines(runGeometricCalculator('tiles', { areaM2: '' }), { areaM2: '' })).toEqual([]);
+  });
+
+  it('marks nothing when both mortar coefficients are approved', () => {
+    const approved = { ...MORTAR, cementDensity: { ...MORTAR.cementDensity, status: 'approved' as const, reviewedBy: 'م. مراجع', reviewedOn: '2026-12-01' } };
+    const mortar = { volumeM3: '2', cementPart: '1', sandPart: '4', bagKg: '50' };
+    expect(quantityTableLines(runGeometricCalculator('mortar', mortar, approved), mortar)[0].basis.unreviewedCoefficients).toBe(false);
   });
 });

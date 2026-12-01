@@ -140,6 +140,12 @@ test.describe.serial('quantity calculators (3.3)', () => {
     await expect(coefficients.filter({ hasText: 'غير مراجَع من مهندس' })).toHaveCount(2);
     await expect(coefficients.filter({ hasText: 'ASTM C270' })).toHaveCount(1);
     await expectNoSidewaysScroll(page);
+
+    // The cement line sent to the quantity table keeps its «unreviewed» mark (live review of 1 Dec 2026).
+    await page.getByRole('link', { name: 'إضافة أسمنت إلى جدول الكميات' }).click();
+    await expect(page.getByLabel(/^المادة/)).toHaveValue('أسمنت');
+    await expect(page.getByLabel(/الكمية المطلوبة/)).toHaveValue('9');
+    await expect(page.getByLabel(/^المصدر/)).toHaveValue('حاسبة المونة: 1 م³ بخلطة 1:4، بمعاملات غير مراجَعة');
   });
 
   test('identical elements multiply the result, and a result opens «إضافة بند» pre-filled (1 Dec 2026)', async ({ page }) => {
@@ -159,7 +165,7 @@ test.describe.serial('quantity calculators (3.3)', () => {
     await expect(page.getByLabel(/^المادة/)).toHaveValue('خرسانة');
     await expect(page.getByLabel(/^الوحدة/)).toHaveValue('م³');
     await expect(page.getByLabel(/الكمية المطلوبة/)).toHaveValue('3.24');
-    await expect(page.getByLabel(/^المصدر/)).toHaveValue('حاسبة حجم الخرسانة في ركيزة');
+    await expect(page.getByLabel(/^المصدر/)).toHaveValue('حاسبة الخرسانة: 0.3 × 0.3 × 3 × 12 م');
     await expect(page.getByLabel(/نسبة الهدر/)).toHaveValue('');
     await page.getByLabel(/نسبة الهدر/).fill('5');
     await page.getByRole('button', { name: 'حفظ البند' }).click();

@@ -178,24 +178,40 @@ export function runGeometricCalculator(
 /** What a calculator result can add to the quantity table (FR-MAT-01; owner's decision of 1 Dec 2026). The finish area is not a material. */
 export type TableMaterial = 'concrete' | 'tiles' | 'blocks' | 'paint' | 'cement' | 'sand';
 
+/** How a line was calculated, for its source in the quantity table: the typed numbers (normalised) and whether a stored coefficient
+ * it used is still unreviewed (live review of 1 Dec 2026: an unreviewed number must stay marked wherever it goes). */
+export interface TableLineBasis {
+  kind: GeometricKind;
+  typed: Partial<Record<GeometricField, string>>;
+  unreviewedCoefficients: boolean;
+}
+
 /** The lines a result offers to the quantity table, with the quantity as calculated (no waste: the owner adds the engineer's there). */
-export function quantityTableLines(calculation: GeometricCalculation): { material: TableMaterial; qty: string }[] {
+export function quantityTableLines(
+  calculation: GeometricCalculation,
+  input: Partial<Record<GeometricField, string | null>>,
+): { material: TableMaterial; qty: string; basis: TableLineBasis }[] {
   if (!calculation.ok) return [];
   const v = calculation.value;
+  const typed: Partial<Record<GeometricField, string>> = {};
+  for (const f of GEOMETRIC_FIELDS[calculation.kind]) {
+    const n = parseDecimalInput(input[f]);
+    if (n !== null) typed[f] = n;
+  }
+  const c = calculation.coefficients;
+  const basis: TableLineBasis = { kind: calculation.kind, typed, unreviewedCoefficients: c ? !c.dryFactor.approved || !c.cementDensity.approved : false };
+  const line = (material: TableMaterial, qty: string) => ({ material, qty, basis });
   switch (calculation.kind) {
     case 'concrete':
-      return [{ material: 'concrete', qty: v.volumeM3! }];
+      return [line('concrete', v.volumeM3!)];
     case 'tiles':
-      return [{ material: 'tiles', qty: v.count! }];
+      return [line('tiles', v.count!)];
     case 'blocks':
-      return [{ material: 'blocks', qty: v.count! }];
+      return [line('blocks', v.count!)];
     case 'paint':
-      return [{ material: 'paint', qty: v.litres! }];
+      return [line('paint', v.litres!)];
     case 'mortar':
-      return [
-        { material: 'cement', qty: v.bags! },
-        { material: 'sand', qty: v.sandM3! },
-      ];
+      return [line('cement', v.bags!), line('sand', v.sandM3!)];
     default:
       return [];
   }

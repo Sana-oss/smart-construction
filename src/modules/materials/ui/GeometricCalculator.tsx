@@ -16,7 +16,7 @@ import {
 } from '../application/calculators';
 import { CalcField } from './CalcField';
 import { BackIcon } from './icons';
-import { calcTextAr, COUNT_WORDS, countWordAr } from './messages.ar';
+import { calcTextAr, COUNT_WORDS, countWordAr, tableSourceAr } from './messages.ar';
 import { CALCULATORS_PATH, calculatorPath, newItemPath } from './routes';
 import styles from './materials.module.css';
 
@@ -142,15 +142,15 @@ export function GeometricCalculator({ kind, values, calculation }: Props) {
           </div>
         )}
         {result?.extra}
-        {calculation && quantityTableLines(calculation).length > 0 && (
+        {calculation && quantityTableLines(calculation, values).length > 0 && (
           <nav className={styles.quickLinks} aria-label={g.toTable.title}>
-            {quantityTableLines(calculation).map((line) => {
+            {quantityTableLines(calculation, values).map((line) => {
               const m = g.toTable.materials[line.material];
               return (
                 <Link
                   key={line.material}
                   className={styles.quickLink}
-                  href={newItemPath({ material: m.material, unit: m.unit, plannedQty: line.qty, source: g.toTable.source(text.title) })}
+                  href={newItemPath({ material: m.material, unit: m.unit, plannedQty: line.qty, source: tableSourceAr(line.basis) })}
                 >
                   <span className={styles.rowText}>
                     <strong>{g.toTable.add(m.material)}</strong>
@@ -163,7 +163,7 @@ export function GeometricCalculator({ kind, values, calculation }: Props) {
             })}
           </nav>
         )}
-        {calculation && quantityTableLines(calculation).length > 0 && <p className={styles.hint}>{g.toTable.hint}</p>}
+        {calculation && quantityTableLines(calculation, values).length > 0 && <p className={styles.hint}>{g.toTable.hint}</p>}
         {noCoefficient && (
           <p role="status" className={styles.errorSummary}>
             {g.noCoefficient}
