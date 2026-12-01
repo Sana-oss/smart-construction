@@ -1,6 +1,6 @@
 import { notFound, redirect } from 'next/navigation';
 import { getSignedInUserId, SIGN_IN_PATH } from '@/modules/identity';
-import { calcTextAr, GEOMETRIC_FIELDS, GeometricCalculator, isGeometricKind, runGeometricCalculator } from '@/modules/materials';
+import { calcTextAr, GEOMETRIC_FIELDS, GeometricCalculator, getGeometricCalculatorView, isGeometricKind } from '@/modules/materials';
 import { getMyProject, SETUP_DETAILS_PATH } from '@/modules/projects';
 import { BottomNav } from '../../../_shell/BottomNav';
 
@@ -12,7 +12,8 @@ export async function generateMetadata({ params }: { params: Promise<{ kind: str
   return { title: `${isGeometricKind(kind) ? calcTextAr.geometric[kind].title : calcTextAr.others.pageTitle} · ركيزة` };
 }
 
-// One geometric calculator (design S23.2 «حجم الخرسانة», and the finish area and tile count). GET form: nothing is saved.
+// One of the other calculators (design S23.2 «حجم الخرسانة», and the finish area, tile count, blocks, paint, cement and sand).
+// GET form: nothing is saved.
 export default async function GeometricCalculatorPage({
   params,
   searchParams,
@@ -28,7 +29,8 @@ export default async function GeometricCalculatorPage({
   const query = await searchParams;
   const values: Record<string, string> = {};
   for (const f of GEOMETRIC_FIELDS[kind]) if (one(query[f]) !== '') values[f] = one(query[f]);
-  const calculation = Object.keys(values).length > 0 ? runGeometricCalculator(kind, values) : null;
+  // Cement and sand also read their two stored coefficients (0047); the others use only what was typed.
+  const calculation = await getGeometricCalculatorView(kind, values);
   return (
     <>
       <GeometricCalculator kind={kind} values={values} calculation={calculation} />

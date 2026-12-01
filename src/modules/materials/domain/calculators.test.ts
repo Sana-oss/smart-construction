@@ -1,6 +1,16 @@
 import Decimal from 'decimal.js';
 import { describe, expect, it } from 'vitest';
-import { calculateRebar, concreteVolume, finishArea, tileCount, type RebarCoefficient } from './calculators';
+import {
+  blockCount,
+  calculateRebar,
+  concreteVolume,
+  finishArea,
+  mortarMaterials,
+  paintQuantity,
+  tileCount,
+  type MortarCoefficients,
+  type RebarCoefficient,
+} from './calculators';
 
 // The coefficient below is test data, matching the teammate's design S22.2 (16 mm × 12 m = 18.96 kg per bar).
 // The app reads the real one from the database with its review status.
@@ -79,6 +89,91 @@ describe('geometric calculators (FR-MAT-05, design S23)', () => {
     expect(r.ok ? [] : r.errors).toEqual([
       { field: 'widthM', code: 'required' },
       { field: 'thicknessM', code: 'must_be_positive' },
+    ]);
+  });
+});
+
+describe('blockCount (FR-MAT-05)', () => {
+  it('divides the net wall area by the block face with one joint, rounded up', () => {
+    // 40 × 20 cm blocks with a 10 mm joint: (41 × 21) cm = 0.0861 m²; 20 m² − 2 m² = 18 m² → 209.06… → 210 blocks.
+    const r = blockCount({ wallAreaM2: '20', openingsM2: '2', blockLengthCm: '40', blockHeightCm: '20', jointMm: '10' });
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.value.netAreaM2.toString()).toBe('18');
+    expect(r.value.blockFaceM2.toString()).toBe('0.0861');
+    expect(r.value.count.toString()).toBe('210');
+  });
+
+  it('takes no openings when the field is empty, and a zero joint', () => {
+    const r = blockCount({ wallAreaM2: '8', blockLengthCm: '40', blockHeightCm: '20', jointMm: '0' });
+    expect(r.ok && r.value.count.toString()).toBe('100');
+  });
+
+  it('refuses openings as large as the wall, and missing sizes', () => {
+    const big = blockCount({ wallAreaM2: '10', openingsM2: '10', blockLengthCm: '40', blockHeightCm: '20', jointMm: '10' });
+    expect(big).toEqual({ ok: false, errors: [{ field: 'openingsM2', code: 'openings_too_large' }] });
+    const missing = blockCount({ wallAreaM2: '10', jointMm: '10' });
+    expect(!missing.ok && missing.errors.map((e) => e.field)).toEqual(['blockLengthCm', 'blockHeightCm']);
+  });
+});
+
+describe('paintQuantity (FR-MAT-05)', () => {
+  it("gives litres for the coats at the can's coverage, and whole cans", () => {
+    // (100 − 10) m² × 2 coats ÷ 12 m²/L = 15 L → 4 L cans: 3.75 → 4 cans.
+    const r = paintQuantity({ areaM2: '100', openingsM2: '10', coats: '2', coverageM2PerL: '12', canL: '4' });
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.value.netAreaM2.toString()).toBe('90');
+    expect(r.value.litres.toString()).toBe('15');
+    expect(r.value.cans.toString()).toBe('4');
+  });
+
+  it('rounds litres up so the paint is enough', () => {
+    const r = paintQuantity({ areaM2: '10', coats: '1', coverageM2PerL: '3', canL: '18' });
+    expect(r.ok && r.value.litres.toString()).toBe('3.34');
+  });
+
+  it('wants whole coats', () => {
+    const r = paintQuantity({ areaM2: '10', coats: '1.5', coverageM2PerL: '10', canL: '4' });
+    expect(!r.ok && 'errors' in r && r.errors).toEqual([{ field: 'coats', code: 'must_be_whole' }]);
+  });
+});
+
+// Test data only, chosen for easy arithmetic: the app reads the real coefficients from the database (0047) with their status.
+const MORTAR: MortarCoefficients = {
+  dryFactor: { value: new Decimal(1.5), status: 'unreviewed', source: 'test', reviewedBy: null, reviewedOn: null },
+  cementDensity: { value: new Decimal(1000), status: 'unreviewed', source: 'test', reviewedBy: null, reviewedOn: null },
+};
+
+describe('mortarMaterials (FR-MAT-05)', () => {
+  it('splits the dry volume by the ratio, then cement kg and whole bags', () => {
+    // 2 m³ × 1.5 = 3 m³ dry; 1 : 4 → cement 0.6 m³ = 600 kg → 50 kg bags: 12; sand 2.4 m³.
+    const r = mortarMaterials({ volumeM3: '2', cementPart: '1', sandPart: '4', bagKg: '50' }, MORTAR);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.value.dryVolumeM3.toString()).toBe('3');
+    expect(r.value.cementM3.toString()).toBe('0.6');
+    expect(r.value.cementKg.toString()).toBe('600');
+    expect(r.value.bags.toString()).toBe('12');
+    expect(r.value.sandM3.toString()).toBe('2.4');
+    expect(r.value.coefficients).toBe(MORTAR);
+  });
+
+  it('rounds the bags up', () => {
+    const r = mortarMaterials({ volumeM3: '1', cementPart: '1', sandPart: '3', bagKg: '50' }, MORTAR);
+    // 1.5 × ¼ = 0.375 m³ = 375 kg → 7.5 → 8 bags.
+    expect(r.ok && r.value.bags.toString()).toBe('8');
+  });
+
+  it('shows no number without the stored coefficients', () => {
+    expect(mortarMaterials({ volumeM3: '1', cementPart: '1', sandPart: '3', bagKg: '50' }, null)).toEqual({ ok: false, noCoefficient: true });
+  });
+
+  it('checks the inputs before the coefficients', () => {
+    const r = mortarMaterials({ volumeM3: '', cementPart: '1', sandPart: '0', bagKg: '50' }, null);
+    expect(!r.ok && 'errors' in r && r.errors).toEqual([
+      { field: 'volumeM3', code: 'required' },
+      { field: 'sandPart', code: 'must_be_positive' },
     ]);
   });
 });

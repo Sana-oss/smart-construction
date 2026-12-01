@@ -1,6 +1,6 @@
-// Other calculators (FR-MAT-05; design S23.1 «الحاسبات الأخرى»): concrete volume, finish area, tile count. Geometry only.
-// Brick, cement and sand need mix ratios that the engineer has not approved, so they are not offered (CLAUDE.md:
-// engineering numbers are never invented). Server Component.
+// Other calculators (FR-MAT-05; design S23.1 «الحاسبات الأخرى»): concrete volume, finish area, tile count (geometry only).
+// Blocks, paint, and cement and sand (1 Dec 2026): sizes, ratios and coverage are typed by the owner; cement and sand also use
+// two stored, reviewed-status coefficients (0047). Server Component.
 
 import Link from 'next/link';
 import { GEOMETRIC_KINDS } from '../application/calculators';
@@ -37,7 +37,7 @@ export function OtherCalculators() {
           ))}
         </nav>
         <p className={styles.hint}>{t.review}</p>
-        <p className={styles.hint}>{t.notYet}</p>
+        <p className={styles.hint}>{t.typed}</p>
       </div>
     </main>
   );

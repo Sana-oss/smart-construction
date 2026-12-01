@@ -20,7 +20,7 @@ export { MaterialsHome } from './ui/MaterialsHome';
 export { RebarCalculator, REBAR_PARAMS } from './ui/RebarCalculator';
 export { OtherCalculators } from './ui/OtherCalculators';
 export { GeometricCalculator } from './ui/GeometricCalculator';
-export { getRebarCalculatorView } from './ui/queries';
+export { getGeometricCalculatorView, getRebarCalculatorView } from './ui/queries';
 export { calcTextAr } from './ui/messages.ar';
 export { CALCULATORS_PATH, calculatorPath, MATERIALS_PATH, REBAR_PATH } from './ui/routes';
 

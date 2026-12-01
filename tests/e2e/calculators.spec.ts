@@ -60,7 +60,7 @@ test.describe.serial('quantity calculators (3.3)', () => {
     await signInThroughUi(page, owner);
     await page.goto('/materials');
     await page.getByRole('link', { name: /حاسبات أخرى/ }).click();
-    await expect(page.getByText(/الطوب والأسمنت والرمل تحتاج نسبًا هندسية/)).toBeVisible();
+    await expect(page.getByText(/لا يقترح النظام قيمة/)).toBeVisible();
 
     // S23.2: the design's example, 10 × 8 × 0.15 = 12 m³.
     await page.getByRole('link', { name: 'فتح حاسبة حجم الخرسانة' }).click();
@@ -92,12 +92,64 @@ test.describe.serial('quantity calculators (3.3)', () => {
     await expect(page.getByRole('status')).toHaveCount(0);
   });
 
+  test('blocks, paint, cement and sand: typed sizes, openings subtracted, stored coefficients shown unreviewed (1 Dec 2026)', async ({ page }) => {
+    await signInThroughUi(page, owner);
+    await page.goto('/materials/calculators');
+
+    // 20 m² wall, 2 m² of openings, 40 × 20 cm blocks, 10 mm joint: 18 ÷ 0.0861 = 209.06… → 210.
+    await page.getByRole('link', { name: 'فتح حاسبة عدد الطوب' }).click();
+    await page.getByLabel(/مساحة الجدار/).fill('20');
+    await page.getByLabel(/مساحة الفتحات/).fill('2');
+    await page.getByLabel(/طول الطوبة/).fill('40');
+    await page.getByLabel(/ارتفاع الطوبة/).fill('20');
+    await page.getByLabel(/سمك العراميس/).fill('10');
+    await page.getByRole('button', { name: 'احسب', exact: true }).click();
+    await expect(page.getByRole('status')).toContainText('210 طوبة');
+    await expect(page.getByRole('status')).toContainText('المساحة الصافية 18 م²');
+    await expectNoSidewaysScroll(page);
+
+    // Openings as large as the wall are refused.
+    await page.getByLabel(/مساحة الفتحات/).fill('20');
+    await page.getByRole('button', { name: 'احسب', exact: true }).click();
+    await expect(page.getByText('مساحة الفتحات أكبر من المساحة أو تساويها.')).toBeVisible();
+
+    // Paint: 100 m², 2 coats, 12 m² per litre on the can, 4 L cans: 16.67 L, 5 cans (no openings typed).
+    await page.getByRole('link', { name: 'العودة للحاسبات' }).click();
+    await page.getByRole('link', { name: 'فتح حاسبة كمية الدهان' }).click();
+    await page.getByLabel(/^المساحة/).fill('100');
+    await page.getByLabel(/عدد الأوجه/).fill('2');
+    await page.getByLabel(/تغطية اللتر/).fill('12');
+    await page.getByLabel(/حجم العلبة/).fill('4');
+    await page.getByRole('button', { name: 'احسب', exact: true }).click();
+    await expect(page.getByRole('status')).toContainText('16.67 لتر');
+    await expect(page.getByRole('status')).toContainText('5 علبة');
+
+    // Cement and sand: a result in whole bags, and both stored coefficients marked unreviewed with their sources.
+    await page.getByRole('link', { name: 'العودة للحاسبات' }).click();
+    await page.getByRole('link', { name: 'فتح حاسبة الأسمنت والرمل للمونة' }).click();
+    await page.getByLabel(/حجم المونة/).fill('1');
+    await page.getByLabel(/جزء الأسمنت/).fill('1');
+    await page.getByLabel(/جزء الرمل/).fill('4');
+    await page.getByLabel(/وزن كيس الأسمنت/).fill('50');
+    await page.getByRole('button', { name: 'احسب', exact: true }).click();
+    await expect(page.getByRole('status')).toContainText('كيس');
+    const coefficients = page.getByRole('list', { name: 'المعاملات المستخدمة' }).getByRole('listitem');
+    await expect(coefficients).toHaveCount(2);
+    await expect(coefficients.filter({ hasText: 'غير مراجَع من مهندس' })).toHaveCount(2);
+    await expect(coefficients.filter({ hasText: 'ASTM C270' })).toHaveCount(1);
+    await expectNoSidewaysScroll(page);
+  });
+
   test('the coefficient is read-only for users', async () => {
     const asOwner = await signedInClient(owner);
     const read = await asOwner.from('calc_coefficients').select('key, status');
     const changed = await asOwner.from('calc_coefficients').update({ value: 100 }).eq('key', 'rebar_kg_per_m_divisor').select('key');
     await asOwner.auth.signOut();
-    expect(read.data).toEqual([{ key: 'rebar_kg_per_m_divisor', status: 'unreviewed' }]);
+    expect((read.data ?? []).map((r) => `${r.key}:${r.status}`).sort()).toEqual([
+      'cement_bulk_density_kg_m3:unreviewed',
+      'mortar_dry_volume_factor:unreviewed',
+      'rebar_kg_per_m_divisor:unreviewed',
+    ]);
     expect(changed.data ?? []).toHaveLength(0);
   });
 });

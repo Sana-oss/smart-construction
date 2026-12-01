@@ -1,20 +1,27 @@
 import { parseDecimalInput } from '@/shared-kernel';
 import {
+  blockCount,
   calculateRebar,
   type CalcErrorCode,
   concreteVolume,
   finishArea,
+  type MortarCoefficients,
+  mortarMaterials,
+  paintQuantity,
   tileCount,
   type RebarCalculation,
   type RebarCoefficient,
   type RebarInput,
+  type StoredCoefficient,
 } from '../domain/calculators';
 
-// Quantity calculators (3.3, slice 1): read the coefficient, run the pure formulas. Nothing is saved.
+// Quantity calculators (3.3, slice 1; more calculators 1 Dec 2026): read the coefficients, run the pure formulas. Nothing is saved.
 
-/** Where the rebar coefficient comes from (the database in the app, a fake in tests). */
+/** Where the stored coefficients come from (the database in the app, a fake in tests). */
 export interface CoefficientReader {
   rebarCoefficient(): Promise<RebarCoefficient | null>;
+  /** null when either mortar coefficient is missing (0047). */
+  mortarCoefficients(): Promise<MortarCoefficients | null>;
 }
 
 export interface RebarCalculatorView {
@@ -30,8 +37,11 @@ export async function getRebarCalculator(reader: CoefficientReader, input: Rebar
   return { coefficient, calculation: input ? calculateRebar(input, coefficient) : null };
 }
 
-/** The geometric calculators of design S23.1, in the design's order. */
-export const GEOMETRIC_KINDS = ['concrete', 'area', 'tiles'] as const;
+/**
+ * The other calculators of design S23.1 in the design's order, then blocks, paint, and cement and sand (1 Dec 2026). The first
+ * five use only what the owner types; cement and sand also use the two stored mortar coefficients.
+ */
+export const GEOMETRIC_KINDS = ['concrete', 'area', 'tiles', 'blocks', 'paint', 'mortar'] as const;
 export type GeometricKind = (typeof GEOMETRIC_KINDS)[number];
 export const isGeometricKind = (s: string): s is GeometricKind => (GEOMETRIC_KINDS as readonly string[]).includes(s);
 
@@ -40,21 +50,74 @@ export const GEOMETRIC_FIELDS = {
   concrete: ['lengthM', 'widthM', 'thicknessM'],
   area: ['lengthM', 'widthM'],
   tiles: ['areaM2', 'tileLengthCm', 'tileWidthCm'],
+  blocks: ['wallAreaM2', 'openingsM2', 'blockLengthCm', 'blockHeightCm', 'jointMm'],
+  paint: ['areaM2', 'openingsM2', 'coats', 'coverageM2PerL', 'canL'],
+  mortar: ['volumeM3', 'cementPart', 'sandPart', 'bagKg'],
 } as const satisfies Record<GeometricKind, readonly string[]>;
 
 export type GeometricField = (typeof GEOMETRIC_FIELDS)[GeometricKind][number];
+
+/** Fields the owner may leave empty (no openings = nothing subtracted). */
+export const OPTIONAL_FIELDS: readonly GeometricField[] = ['openingsM2'];
+
+/** A stored coefficient as the screen shows it: its value as text and whether a named engineer approved it. */
+export interface CoefficientView {
+  value: string;
+  approved: boolean;
+  source: string;
+  reviewedBy: string | null;
+  reviewedOn: string | null;
+}
+
 export type GeometricCalculation =
   | {
       ok: true;
       kind: GeometricKind;
       /** The inputs as numbers ("١٠" -> "10"), in the form's order, to show the calculation. */
       inputs: string[];
-      value: { volumeM3?: string; areaM2?: string; tileAreaM2?: string; count?: string };
+      value: {
+        volumeM3?: string;
+        areaM2?: string;
+        tileAreaM2?: string;
+        count?: string;
+        netAreaM2?: string;
+        blockFaceM2?: string;
+        litres?: string;
+        cans?: string;
+        dryVolumeM3?: string;
+        cementM3?: string;
+        cementKg?: string;
+        bags?: string;
+        sandM3?: string;
+      };
+      /** Cement and sand only: the stored coefficients the result used. */
+      coefficients?: { dryFactor: CoefficientView; cementDensity: CoefficientView };
     }
-  | { ok: false; kind: GeometricKind; errors: { field: GeometricField; code: CalcErrorCode }[] };
+  | { ok: false; kind: GeometricKind; errors: { field: GeometricField; code: CalcErrorCode }[] }
+  | { ok: false; kind: GeometricKind; noCoefficient: true };
 
-/** Design S23.2 and its two siblings. Results are returned as strings, ready to display (rule R5). */
-export function runGeometricCalculator(kind: GeometricKind, input: Partial<Record<GeometricField, string | null>>): GeometricCalculation {
+const toView = (c: StoredCoefficient): CoefficientView => ({
+  value: c.value.toString(),
+  approved: c.status === 'approved' && c.reviewedBy !== null && c.reviewedOn !== null,
+  source: c.source,
+  reviewedBy: c.reviewedBy,
+  reviewedOn: c.reviewedOn,
+});
+
+/** Cement and sand need the stored coefficients; the other calculators need nothing from the database. */
+export async function getCalculatorCoefficients(reader: CoefficientReader, kind: GeometricKind): Promise<MortarCoefficients | null> {
+  return kind === 'mortar' ? reader.mortarCoefficients() : null;
+}
+
+/**
+ * Design S23.2 and its siblings. Results are returned as strings, ready to display (rule R5). `mortar` is the stored pair of
+ * coefficients, used only by the cement and sand calculator.
+ */
+export function runGeometricCalculator(
+  kind: GeometricKind,
+  input: Partial<Record<GeometricField, string | null>>,
+  mortar: MortarCoefficients | null = null,
+): GeometricCalculation {
   const inputs = () => GEOMETRIC_FIELDS[kind].map((f) => parseDecimalInput(input[f]) ?? '');
   if (kind === 'concrete') {
     const r = concreteVolume(input);
@@ -63,6 +126,36 @@ export function runGeometricCalculator(kind: GeometricKind, input: Partial<Recor
   if (kind === 'area') {
     const r = finishArea(input);
     return r.ok ? { ok: true, kind, inputs: inputs(), value: { areaM2: r.value.areaM2.toString() } } : { ok: false, kind, errors: r.errors };
+  }
+  if (kind === 'blocks') {
+    const r = blockCount(input);
+    if (!r.ok) return { ok: false, kind, errors: r.errors };
+    const v = r.value;
+    return { ok: true, kind, inputs: inputs(), value: { netAreaM2: v.netAreaM2.toString(), blockFaceM2: v.blockFaceM2.toString(), count: v.count.toString() } };
+  }
+  if (kind === 'paint') {
+    const r = paintQuantity(input);
+    if (!r.ok) return { ok: false, kind, errors: r.errors };
+    const v = r.value;
+    return { ok: true, kind, inputs: inputs(), value: { netAreaM2: v.netAreaM2.toString(), litres: v.litres.toString(), cans: v.cans.toString() } };
+  }
+  if (kind === 'mortar') {
+    const r = mortarMaterials(input, mortar);
+    if (!r.ok) return 'noCoefficient' in r ? { ok: false, kind, noCoefficient: true } : { ok: false, kind, errors: r.errors };
+    const v = r.value;
+    return {
+      ok: true,
+      kind,
+      inputs: inputs(),
+      value: {
+        dryVolumeM3: v.dryVolumeM3.toString(),
+        cementM3: v.cementM3.toString(),
+        cementKg: v.cementKg.toString(),
+        bags: v.bags.toString(),
+        sandM3: v.sandM3.toString(),
+      },
+      coefficients: { dryFactor: toView(v.coefficients.dryFactor), cementDensity: toView(v.coefficients.cementDensity) },
+    };
   }
   const r = tileCount(input);
   return r.ok
