@@ -88,6 +88,7 @@ test.describe.serial('quantity calculators (3.3)', () => {
     await page.getByRole('button', { name: 'احسب', exact: true }).click();
     await expect(page.getByRole('status')).toContainText('38 قطعة');
     await expect(page.getByRole('status')).toContainText('= 10 كراتين (4 في الكرتونة، مقرّبة لأعلى)');
+    await expect(page.getByRole('link', { name: 'إضافة بلاط إلى جدول الكميات' })).toContainText('10 كراتين');
     await page.getByRole('link', { name: 'إضافة بلاط إلى جدول الكميات' }).click();
     await expect(page.getByLabel(/^الوحدة/)).toHaveValue('كرتونة');
     await expect(page.getByLabel(/الكمية المطلوبة/)).toHaveValue('10');
@@ -153,6 +154,7 @@ test.describe.serial('quantity calculators (3.3)', () => {
     await expectNoSidewaysScroll(page);
 
     // The cement line sent to the quantity table keeps its «unreviewed» mark (live review of 1 Dec 2026).
+    await expect(page.getByRole('link', { name: 'إضافة أسمنت إلى جدول الكميات' })).toContainText('9 أكياس');
     await page.getByRole('link', { name: 'إضافة أسمنت إلى جدول الكميات' }).click();
     await expect(page.getByLabel(/^المادة/)).toHaveValue('أسمنت');
     await expect(page.getByLabel(/الكمية المطلوبة/)).toHaveValue('9');
