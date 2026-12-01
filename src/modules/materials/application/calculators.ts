@@ -47,9 +47,9 @@ export const isGeometricKind = (s: string): s is GeometricKind => (GEOMETRIC_KIN
 
 /** The fields of each calculator, in the order the form shows them. */
 export const GEOMETRIC_FIELDS = {
-  concrete: ['lengthM', 'widthM', 'thicknessM'],
-  area: ['lengthM', 'widthM'],
-  tiles: ['areaM2', 'tileLengthCm', 'tileWidthCm'],
+  concrete: ['lengthM', 'widthM', 'thicknessM', 'elementCount'],
+  area: ['lengthM', 'widthM', 'elementCount'],
+  tiles: ['areaM2', 'tileLengthCm', 'tileWidthCm', 'piecesPerBox'],
   blocks: ['wallAreaM2', 'openingsM2', 'blockLengthCm', 'blockHeightCm', 'jointMm'],
   paint: ['areaM2', 'openingsM2', 'coats', 'coverageM2PerL', 'canL'],
   mortar: ['volumeM3', 'cementPart', 'sandPart', 'bagKg'],
@@ -57,8 +57,8 @@ export const GEOMETRIC_FIELDS = {
 
 export type GeometricField = (typeof GEOMETRIC_FIELDS)[GeometricKind][number];
 
-/** Fields the owner may leave empty (no openings = nothing subtracted). */
-export const OPTIONAL_FIELDS: readonly GeometricField[] = ['openingsM2'];
+/** Fields the owner may leave empty (no openings = nothing subtracted; no count = one element). */
+export const OPTIONAL_FIELDS: readonly GeometricField[] = ['openingsM2', 'elementCount', 'piecesPerBox'];
 
 /** A stored coefficient as the screen shows it: its value as text and whether a named engineer approved it. */
 export interface CoefficientView {
@@ -73,13 +73,15 @@ export type GeometricCalculation =
   | {
       ok: true;
       kind: GeometricKind;
-      /** The inputs as numbers ("١٠" -> "10"), in the form's order, to show the calculation. */
+      /** The typed inputs as numbers ("١٠" -> "10"), in the form's order, to show the calculation; empty optional ones left out. */
       inputs: string[];
       value: {
         volumeM3?: string;
         areaM2?: string;
         tileAreaM2?: string;
         count?: string;
+        boxes?: string;
+        piecesPerBox?: string;
         netAreaM2?: string;
         blockFaceM2?: string;
         faceLengthCm?: string;
@@ -121,7 +123,8 @@ export function runGeometricCalculator(
   input: Partial<Record<GeometricField, string | null>>,
   mortar: MortarCoefficients | null = null,
 ): GeometricCalculation {
-  const inputs = () => GEOMETRIC_FIELDS[kind].map((f) => parseDecimalInput(input[f]) ?? '');
+  // Optional fields left empty are not part of the shown calculation.
+  const inputs = () => GEOMETRIC_FIELDS[kind].map((f) => parseDecimalInput(input[f]) ?? '').filter((v) => v !== '');
   if (kind === 'concrete') {
     const r = concreteVolume(input);
     return r.ok ? { ok: true, kind, inputs: inputs(), value: { volumeM3: r.value.volumeM3.toString() } } : { ok: false, kind, errors: r.errors };
@@ -170,6 +173,58 @@ export function runGeometricCalculator(
   }
   const r = tileCount(input);
   return r.ok
-    ? { ok: true, kind, inputs: inputs(), value: { tileAreaM2: r.value.tileAreaM2.toString(), count: r.value.count.toString() } }
+    ? {
+        ok: true,
+        kind,
+        inputs: inputs(),
+        value: {
+          tileAreaM2: r.value.tileAreaM2.toString(),
+          count: r.value.count.toString(),
+          ...(r.value.boxes ? { boxes: r.value.boxes.toString(), piecesPerBox: parseDecimalInput(input.piecesPerBox) ?? '' } : {}),
+        },
+      }
     : { ok: false, kind, errors: r.errors };
+}
+
+/** What a calculator result can add to the quantity table (FR-MAT-01; owner's decision of 1 Dec 2026). The finish area is not a material. */
+export type TableMaterial = 'concrete' | 'tiles' | 'tileBoxes' | 'blocks' | 'paint' | 'cement' | 'sand';
+
+/** How a line was calculated, for its source in the quantity table: the typed numbers (normalised) and whether a stored coefficient
+ * it used is still unreviewed (live review of 1 Dec 2026: an unreviewed number must stay marked wherever it goes). */
+export interface TableLineBasis {
+  kind: GeometricKind;
+  typed: Partial<Record<GeometricField, string>>;
+  unreviewedCoefficients: boolean;
+}
+
+/** The lines a result offers to the quantity table, with the quantity as calculated (no waste: the owner adds the engineer's there). */
+export function quantityTableLines(
+  calculation: GeometricCalculation,
+  input: Partial<Record<GeometricField, string | null>>,
+): { material: TableMaterial; qty: string; basis: TableLineBasis }[] {
+  if (!calculation.ok) return [];
+  const v = calculation.value;
+  const typed: Partial<Record<GeometricField, string>> = {};
+  for (const f of GEOMETRIC_FIELDS[calculation.kind]) {
+    const n = parseDecimalInput(input[f]);
+    if (n !== null) typed[f] = n;
+  }
+  const c = calculation.coefficients;
+  const basis: TableLineBasis = { kind: calculation.kind, typed, unreviewedCoefficients: c ? !c.dryFactor.approved || !c.cementDensity.approved : false };
+  const line = (material: TableMaterial, qty: string) => ({ material, qty, basis });
+  switch (calculation.kind) {
+    case 'concrete':
+      return [line('concrete', v.volumeM3!)];
+    case 'tiles':
+      // Bought by the box when the owner typed the pieces per box.
+      return [v.boxes ? line('tileBoxes', v.boxes) : line('tiles', v.count!)];
+    case 'blocks':
+      return [line('blocks', v.count!)];
+    case 'paint':
+      return [line('paint', v.litres!)];
+    case 'mortar':
+      return [line('cement', v.bags!), line('sand', v.sandM3!)];
+    default:
+      return [];
+  }
 }

@@ -1,5 +1,7 @@
 import type { PriceFailure } from '../application/prices';
 import type { PriceErrorCode, PriceKind } from '../domain/price';
+import type { TableLineBasis } from '../application/calculators';
+import { SOURCE_MAX } from '../domain/quantities';
 
 // Arabic text for the price log. Wording from the design: S24.1 «سجل الأسعار», S24.2 «تاريخ سعر …», S24.3 «إضافة سعر».
 // The design's «بيانات توضيحية» and «أمثلة تصميمية» were demo notes; the app says instead that it never forecasts.
@@ -178,6 +180,8 @@ export const calcTextAr = {
       areaM2: 'المساحة · م²',
       tileLengthCm: 'طول البلاطة · سم',
       tileWidthCm: 'عرض البلاطة · سم',
+      elementCount: 'عدد العناصر المتشابهة',
+      piecesPerBox: 'عدد القطع في الكرتونة',
       wallAreaM2: 'مساحة الجدار · م²',
       openingsM2: 'مساحة الفتحات · م²',
       blockLengthCm: 'طول الطوبة · سم',
@@ -193,6 +197,8 @@ export const calcTextAr = {
     },
     hints: {
       openingsM2: 'الأبواب والنوافذ، تُطرح من المساحة. اتركه فارغًا إن لم توجد.',
+      elementCount: 'مثل 12 عمودًا بالأبعاد نفسها. اتركه فارغًا لعنصر واحد.',
+      piecesPerBox: 'مكتوب على الكرتونة. اكتبه لتعرف عدد الكراتين.',
       jointMm: 'كما يحدده المهندس أو المقاول.',
       coverageM2PerL: 'من ملصق العلبة.',
       canL: 'من العلبة.',
@@ -223,7 +229,25 @@ export const calcTextAr = {
       mortar: 'لمونة البناء أو اللياسة',
     } as Partial<Record<string, string>>,
     noAdditions: 'دون إضافات',
+    /** «إضافة إلى جدول الكميات» (1 Dec 2026): the material and unit each result adds. */
+    toTable: {
+      title: 'إلى جدول الكميات',
+      add: (material: string) => `إضافة ${material} إلى جدول الكميات`,
+      hint: 'يفتح «إضافة بند» بالكمية المحسوبة. راجعها مع جدول المهندس، وأضف نسبة الهدر منه، ثم احفظ.',
+      /** The calculation itself, so the line can be checked later (live review of 1 Dec 2026). See tableSourceAr. */
+      unreviewed: 'بمعاملات غير مراجَعة',
+      materials: {
+        concrete: { material: 'خرسانة', unit: 'م³' },
+        tiles: { material: 'بلاط', unit: 'قطعة' },
+        tileBoxes: { material: 'بلاط', unit: 'كرتونة' },
+        blocks: { material: 'طوب', unit: 'طوبة' },
+        paint: { material: 'دهان', unit: 'لتر' },
+        cement: { material: 'أسمنت', unit: 'كيس' },
+        sand: { material: 'رمل', unit: 'م³' },
+      },
+    },
     tilesNote: (tileArea: string) => `مساحة البلاطة ${tileArea} م² · مقرّبة لأعلى إلى قطعة كاملة، دون هدر أو قص`,
+    tilesBoxes: (boxes: string, boxesWord: string, perBox: string) => `= ${boxes} ${boxesWord} (${perBox} في الكرتونة، مقرّبة لأعلى)`,
     disclaimer: 'مدخلات توضيحية، وليست توصية بسمك أو أبعاد إنشائية.',
     submit: 'احسب',
     backToCalculators: 'العودة للحاسبات',
@@ -265,7 +289,35 @@ export const COUNT_WORDS = {
   blocks: { one: 'طوبة', two: 'طوبتان', few: 'طوبات', many: 'طوبة' },
   bags: { one: 'كيس', two: 'كيسان', few: 'أكياس', many: 'كيسًا' },
   cans: { one: 'علبة', two: 'علبتان', few: 'علب', many: 'علبة' },
+  boxes: { one: 'كرتونة', two: 'كرتونتان', few: 'كراتين', many: 'كرتونة' },
 } satisfies Record<string, CountWordAr>;
+
+/** The source of a quantity-table line made by a calculator, cut to the field's 80 characters with «…» (SOURCE_MAX, FR-MAT-01). */
+export function tableSourceAr(basis: TableLineBasis): string {
+  const t = basis.typed;
+  const n = (v: string | undefined) => v ?? '';
+  let text: string;
+  switch (basis.kind) {
+    case 'concrete':
+      text = `حاسبة الخرسانة: ${[t.lengthM, t.widthM, t.thicknessM, t.elementCount].filter(Boolean).join(' × ')} م`;
+      break;
+    case 'tiles':
+      text = `حاسبة البلاط: ${n(t.areaM2)} م² ÷ بلاطة ${n(t.tileLengthCm)}×${n(t.tileWidthCm)} سم${t.piecesPerBox ? `، ${t.piecesPerBox} في الكرتونة` : ''}`;
+      break;
+    case 'blocks':
+      text = `حاسبة الطوب: ${n(t.wallAreaM2)} م²${t.openingsM2 ? ` ناقص ${t.openingsM2}` : ''}، طوبة ${n(t.blockLengthCm)}×${n(t.blockHeightCm)} سم، عراميس ${n(t.jointMm)} مم`;
+      break;
+    case 'paint':
+      text = `حاسبة الدهان: ${n(t.areaM2)} م²${t.openingsM2 ? ` ناقص ${t.openingsM2}` : ''}، ${n(t.coats)} أوجه، ${n(t.coverageM2PerL)} م²/لتر`;
+      break;
+    case 'mortar':
+      text = `حاسبة المونة: ${n(t.volumeM3)} م³ بخلطة ${n(t.cementPart)}:${n(t.sandPart)}${basis.unreviewedCoefficients ? `، ${calcTextAr.geometric.toTable.unreviewed}` : ''}`;
+      break;
+    default:
+      text = 'حاسبة في ركيزة';
+  }
+  return text.length <= SOURCE_MAX ? text : `${text.slice(0, SOURCE_MAX - 1)}…`;
+}
 
 // The quantity table and purchases (3.3 slice 2). Wording from the design: S20.1 «بنود المواد», S20.2 «تفاصيل بند»,
 // S21.1 «تسجيل شراء». The design's example numbers are not reused.

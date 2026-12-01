@@ -1,7 +1,7 @@
 import Decimal from 'decimal.js';
 import { describe, expect, it } from 'vitest';
 import type { MortarCoefficients, RebarCoefficient } from '../domain/calculators';
-import { getCalculatorCoefficients, getRebarCalculator, isGeometricKind, runGeometricCalculator } from './calculators';
+import { getCalculatorCoefficients, getRebarCalculator, isGeometricKind, quantityTableLines, runGeometricCalculator } from './calculators';
 
 // Test data (the app reads the coefficient from the database, with its review status).
 const COEFF: RebarCoefficient = { divisor: new Decimal(162), status: 'unreviewed', source: 'S22.2', reviewedBy: null, reviewedOn: null };
@@ -79,5 +79,40 @@ describe('blocks, paint, cement and sand (FR-MAT-05)', () => {
   it('reads the mortar coefficients only for cement and sand', async () => {
     expect(await getCalculatorCoefficients(reader(COEFF), 'mortar')).toBe(MORTAR);
     expect(await getCalculatorCoefficients(reader(COEFF), 'blocks')).toBeNull();
+  });
+});
+
+describe('quantityTableLines (1 Dec 2026)', () => {
+  it('offers the calculated quantity of each material, two lines for cement and sand, none for an area or an error', () => {
+    const concrete = { lengthM: '0.3', widthM: '0.3', thicknessM: '3', elementCount: '١٢' };
+    expect(quantityTableLines(runGeometricCalculator('concrete', concrete), concrete)).toEqual([
+      {
+        material: 'concrete',
+        qty: '3.24',
+        basis: { kind: 'concrete', typed: { lengthM: '0.3', widthM: '0.3', thicknessM: '3', elementCount: '12' }, unreviewedCoefficients: false },
+      },
+    ]);
+    const mortar = { volumeM3: '2', cementPart: '1', sandPart: '4', bagKg: '50' };
+    const lines = quantityTableLines(runGeometricCalculator('mortar', mortar, MORTAR), mortar);
+    expect(lines.map((l) => [l.material, l.qty])).toEqual([
+      ['cement', '12'],
+      ['sand', '2.4'],
+    ]);
+    // MORTAR has one approved and one unreviewed coefficient: the lines stay marked.
+    expect(lines.every((l) => l.basis.unreviewedCoefficients)).toBe(true);
+    const area = { lengthM: '4', widthM: '3' };
+    expect(quantityTableLines(runGeometricCalculator('area', area), area)).toEqual([]);
+    expect(quantityTableLines(runGeometricCalculator('tiles', { areaM2: '' }), { areaM2: '' })).toEqual([]);
+  });
+
+  it('sends tiles by the box when the pieces per box are typed', () => {
+    const boxes = { areaM2: '13.5', tileLengthCm: '60', tileWidthCm: '60', piecesPerBox: '4' };
+    expect(quantityTableLines(runGeometricCalculator('tiles', boxes), boxes).map((l) => [l.material, l.qty])).toEqual([['tileBoxes', '10']]);
+  });
+
+  it('marks nothing when both mortar coefficients are approved', () => {
+    const approved = { ...MORTAR, cementDensity: { ...MORTAR.cementDensity, status: 'approved' as const, reviewedBy: 'م. مراجع', reviewedOn: '2026-12-01' } };
+    const mortar = { volumeM3: '2', cementPart: '1', sandPart: '4', bagKg: '50' };
+    expect(quantityTableLines(runGeometricCalculator('mortar', mortar, approved), mortar)[0].basis.unreviewedCoefficients).toBe(false);
   });
 });

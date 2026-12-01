@@ -156,42 +156,57 @@ export function calculateRebar(input: RebarInput, coefficient: RebarCoefficient 
 
 export type CalcResult<F extends string, R> = { ok: true; value: R } | { ok: false; errors: CalcError<F>[] };
 
-export type VolumeField = 'lengthM' | 'widthM' | 'thicknessM';
-/** S23.2 «حجم الخرسانة»: length × width × thickness, in m³ (3 places). */
+/** «عدد العناصر المتشابهة» (1 Dec 2026): optional, a whole number; empty means one element. */
+const ELEMENTS = { max: LIMITS.count, whole: true, optional: true } as const;
+
+export type VolumeField = 'lengthM' | 'widthM' | 'thicknessM' | 'elementCount';
+/** S23.2 «حجم الخرسانة»: length × width × thickness × the number of identical elements, in m³ (3 places). */
 export function concreteVolume(input: Partial<Record<VolumeField, string | null>>): CalcResult<VolumeField, { volumeM3: Decimal }> {
   const { errors, values } = readAll<VolumeField>(input, {
     lengthM: { max: LIMITS.lengthM },
     widthM: { max: LIMITS.lengthM },
     thicknessM: { max: LIMITS.lengthM },
+    elementCount: ELEMENTS,
   });
   if (errors.length > 0) return { ok: false, errors };
-  return { ok: true, value: { volumeM3: values.lengthM!.times(values.widthM!).times(values.thicknessM!).toDecimalPlaces(3) } };
+  const one = values.lengthM!.times(values.widthM!).times(values.thicknessM!);
+  return { ok: true, value: { volumeM3: one.times(values.elementCount ?? 1).toDecimalPlaces(3) } };
 }
 
-export type AreaField = 'lengthM' | 'widthM';
-/** S23.1 «مساحة التشطيب»: length × width, in m² (3 places). */
+export type AreaField = 'lengthM' | 'widthM' | 'elementCount';
+/** S23.1 «مساحة التشطيب»: length × width × the number of identical surfaces, in m² (3 places). */
 export function finishArea(input: Partial<Record<AreaField, string | null>>): CalcResult<AreaField, { areaM2: Decimal }> {
-  const { errors, values } = readAll<AreaField>(input, { lengthM: { max: LIMITS.lengthM }, widthM: { max: LIMITS.lengthM } });
+  const { errors, values } = readAll<AreaField>(input, { lengthM: { max: LIMITS.lengthM }, widthM: { max: LIMITS.lengthM }, elementCount: ELEMENTS });
   if (errors.length > 0) return { ok: false, errors };
-  return { ok: true, value: { areaM2: values.lengthM!.times(values.widthM!).toDecimalPlaces(3) } };
+  return { ok: true, value: { areaM2: values.lengthM!.times(values.widthM!).times(values.elementCount ?? 1).toDecimalPlaces(3) } };
 }
 
-export type TileField = 'areaM2' | 'tileLengthCm' | 'tileWidthCm';
+export type TileField = 'areaM2' | 'tileLengthCm' | 'tileWidthCm' | 'piecesPerBox';
 /**
  * S23.1 «عدد البلاط»: area ÷ tile area, rounded UP to whole tiles (half a tile is still a tile to buy). No waste or
  * cutting allowance: that is an engineering value the app does not invent.
  */
-export function tileCount(input: Partial<Record<TileField, string | null>>): CalcResult<TileField, { tileAreaM2: Decimal; count: Decimal }> {
+export function tileCount(
+  input: Partial<Record<TileField, string | null>>,
+): CalcResult<TileField, { tileAreaM2: Decimal; count: Decimal; boxes: Decimal | null }> {
   const { errors, values } = readAll<TileField>(input, {
     areaM2: { max: LIMITS.areaM2 },
     tileLengthCm: { max: LIMITS.tileCm },
     tileWidthCm: { max: LIMITS.tileCm },
+    // «عدد القطع في الكرتونة» (1 Dec 2026): optional, from the box; tiles are bought by the box.
+    piecesPerBox: { max: LIMITS.count, whole: true, optional: true },
   });
   if (errors.length > 0) return { ok: false, errors };
   const tileArea = values.tileLengthCm!.times(values.tileWidthCm!).div(10000);
+  const count = values.areaM2!.div(tileArea).toDecimalPlaces(0, Decimal.ROUND_CEIL);
   return {
     ok: true,
-    value: { tileAreaM2: tileArea.toDecimalPlaces(4), count: values.areaM2!.div(tileArea).toDecimalPlaces(0, Decimal.ROUND_CEIL) },
+    value: {
+      tileAreaM2: tileArea.toDecimalPlaces(4),
+      count,
+      // Whole boxes, rounded up: an opened box is still a box to buy.
+      boxes: values.piecesPerBox ? count.div(values.piecesPerBox).toDecimalPlaces(0, Decimal.ROUND_CEIL) : null,
+    },
   };
 }
 
