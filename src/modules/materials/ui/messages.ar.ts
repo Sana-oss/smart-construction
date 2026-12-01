@@ -201,13 +201,13 @@ export const calcTextAr = {
       sandPart: 'من المهندس، مثل 4 في خلطة 1 : 4.',
       bagKg: 'مكتوب على الكيس.',
     } as Record<string, string>,
-    blocksNote: (net: string, face: string) => `المساحة الصافية ${net} م² · وجه الطوبة مع العراميس ${face} م² · مقرّب لأعلى، دون هدر أو كسر`,
-    paintNote: (cans: string, net: string) => `${cans} علبة · المساحة الصافية ${net} م² · دون هدر`,
+    blocksNote: (net: string, faceL: string, faceH: string) => `المساحة الصافية ${net} م² · وجه الطوبة مع العراميس ${faceL} × ${faceH} سم · مقرّب لأعلى، دون هدر أو كسر`,
+    paintNote: (cans: string, cansWord: string, net: string) => `${cans} ${cansWord} · المساحة الصافية ${net} م² · دون هدر`,
     mortarCement: 'الأسمنت',
     mortarCementNote: (kg: string, m3: string) => `${kg} كجم (${m3} م³)`,
     mortarSand: 'الرمل',
     mortarDry: 'الحجم الجاف للخلطة',
-    mortarBagsNote: 'مقرّبة لأعلى إلى كيس كامل، دون هدر',
+    mortarBagsNote: (exact: string) => `${exact} كيس بالضبط، مقرّبة لأعلى إلى كيس كامل، دون هدر`,
     coefficientsTitle: 'المعاملات المستخدمة',
     dryFactor: 'معامل الحجم الجاف للمونة',
     cementDensity: 'كثافة الأسمنت · كجم/م³',
@@ -216,6 +216,12 @@ export const calcTextAr = {
     source: (s: string) => `المصدر: ${s}`,
     noCoefficient: 'لا توجد معاملات مسجّلة للمونة، فلا يعرض النظام رقمًا. تُضاف حين تُسجَّل وتُراجَع.',
     subtitle: 'مثال حسابي لعنصر مستطيل',
+    /** The new calculators are not about one rectangle (live test of 1 Dec 2026). */
+    subtitles: {
+      blocks: 'لجدار أو عدة جدران، بمساحتها الإجمالية',
+      paint: 'لمساحة أو عدة مساحات مجموعة',
+      mortar: 'لمونة البناء أو اللياسة',
+    } as Partial<Record<string, string>>,
     noAdditions: 'دون إضافات',
     tilesNote: (tileArea: string) => `مساحة البلاطة ${tileArea} م² · مقرّبة لأعلى إلى قطعة كاملة، دون هدر أو قص`,
     disclaimer: 'مدخلات توضيحية، وليست توصية بسمك أو أبعاد إنشائية.',
@@ -232,6 +238,34 @@ export const calcErrorsAr: Record<'required' | 'invalid_number' | 'must_be_posit
   must_be_whole: 'اكتب عددًا صحيحًا.',
   openings_too_large: 'مساحة الفتحات أكبر من المساحة أو تساويها.',
 };
+
+/** The forms of a counted word: one (and 100, 200…), two, 3 to 10, 11 to 99. */
+export interface CountWordAr {
+  one: string;
+  two: string;
+  few: string;
+  many: string;
+}
+
+/**
+ * The counted word after a whole number, by Arabic grammar on the last two digits (live test of 1 Dec 2026: «9 كيس» → «9 أكياس»).
+ * 1 كيس, 2 كيسان, 3–10 أكياس, 11–99 كيسًا; 100, 101, 102, 200… كيس; 103–110 أكياس; 111–199 كيسًا.
+ */
+export function countWordAr(n: number, w: CountWordAr): string {
+  const rem = n % 100;
+  if (n >= 100 && rem <= 2) return w.one;
+  if (rem === 1) return w.one;
+  if (rem === 2) return w.two;
+  if (rem >= 3 && rem <= 10) return w.few;
+  return w.many;
+}
+
+export const COUNT_WORDS = {
+  tiles: { one: 'قطعة', two: 'قطعتان', few: 'قطع', many: 'قطعة' },
+  blocks: { one: 'طوبة', two: 'طوبتان', few: 'طوبات', many: 'طوبة' },
+  bags: { one: 'كيس', two: 'كيسان', few: 'أكياس', many: 'كيسًا' },
+  cans: { one: 'علبة', two: 'علبتان', few: 'علب', many: 'علبة' },
+} satisfies Record<string, CountWordAr>;
 
 // The quantity table and purchases (3.3 slice 2). Wording from the design: S20.1 «بنود المواد», S20.2 «تفاصيل بند»,
 // S21.1 «تسجيل شراء». The design's example numbers are not reused.

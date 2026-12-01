@@ -101,6 +101,7 @@ describe('blockCount (FR-MAT-05)', () => {
     if (!r.ok) return;
     expect(r.value.netAreaM2.toString()).toBe('18');
     expect(r.value.blockFaceM2.toString()).toBe('0.0861');
+    expect([r.value.faceLengthCm.toString(), r.value.faceHeightCm.toString()]).toEqual(['41', '21']);
     expect(r.value.count.toString()).toBe('210');
   });
 
@@ -162,7 +163,7 @@ describe('mortarMaterials (FR-MAT-05)', () => {
   it('rounds the bags up', () => {
     const r = mortarMaterials({ volumeM3: '1', cementPart: '1', sandPart: '3', bagKg: '50' }, MORTAR);
     // 1.5 × ¼ = 0.375 m³ = 375 kg → 7.5 → 8 bags.
-    expect(r.ok && r.value.bags.toString()).toBe('8');
+    expect(r.ok && [r.value.cementKg.toString(), r.value.bagsExact.toString(), r.value.bags.toString()]).toEqual(['375', '7.5', '8']);
   });
 
   it('shows no number without the stored coefficients', () => {

@@ -9,7 +9,7 @@ import { formatAmount } from '@/shared-kernel';
 import { GEOMETRIC_FIELDS, OPTIONAL_FIELDS, type CoefficientView, type GeometricCalculation, type GeometricKind } from '../application/calculators';
 import { CalcField } from './CalcField';
 import { BackIcon } from './icons';
-import { calcTextAr } from './messages.ar';
+import { calcTextAr, COUNT_WORDS, countWordAr } from './messages.ar';
 import { CALCULATORS_PATH, calculatorPath } from './routes';
 import styles from './materials.module.css';
 
@@ -49,7 +49,9 @@ export function GeometricCalculator({ kind, values, calculation }: Props) {
   const noCoefficient = calculation !== null && !calculation.ok && 'noCoefficient' in calculation;
   const formId = `calc-${kind}`;
 
-  let result: { value: string; note: ReactNode; extra?: ReactNode } | null = null;
+  // `unit` replaces the calculator's unit when it is a counted word («9 أكياس», not «9 كيس»).
+  let result: { value: string; unit?: string; note: ReactNode; extra?: ReactNode } | null = null;
+  const counted = (n: string, words: (typeof COUNT_WORDS)[keyof typeof COUNT_WORDS]) => countWordAr(Number(n), words);
   if (calculation?.ok) {
     const v = calculation.value;
     // An optional field left empty (no openings) has no number to show.
@@ -62,14 +64,21 @@ export function GeometricCalculator({ kind, values, calculation }: Props) {
     );
     if (kind === 'concrete') result = { value: v.volumeM3!, note: shown };
     else if (kind === 'area') result = { value: v.areaM2!, note: shown };
-    else if (kind === 'tiles') result = { value: v.count!, note: g.tilesNote(formatAmount(v.tileAreaM2!)) };
-    else if (kind === 'blocks') result = { value: v.count!, note: g.blocksNote(formatAmount(v.netAreaM2!), formatAmount(v.blockFaceM2!)) };
-    else if (kind === 'paint') result = { value: v.litres!, note: g.paintNote(formatAmount(v.cans!), formatAmount(v.netAreaM2!)) };
+    else if (kind === 'tiles') result = { value: v.count!, unit: counted(v.count!, COUNT_WORDS.tiles), note: g.tilesNote(formatAmount(v.tileAreaM2!)) };
+    else if (kind === 'blocks')
+      result = {
+        value: v.count!,
+        unit: counted(v.count!, COUNT_WORDS.blocks),
+        note: g.blocksNote(formatAmount(v.netAreaM2!), formatAmount(v.faceLengthCm!), formatAmount(v.faceHeightCm!)),
+      };
+    else if (kind === 'paint')
+      result = { value: v.litres!, note: g.paintNote(formatAmount(v.cans!), counted(v.cans!, COUNT_WORDS.cans), formatAmount(v.netAreaM2!)) };
     else {
       const c = calculation.coefficients!;
       result = {
         value: v.bags!,
-        note: g.mortarBagsNote,
+        unit: counted(v.bags!, COUNT_WORDS.bags),
+        note: g.mortarBagsNote(formatAmount(v.bagsExact!)),
         extra: (
           <>
             <ul className={styles.list}>
@@ -111,7 +120,7 @@ export function GeometricCalculator({ kind, values, calculation }: Props) {
         </Link>
         <div className={styles.headerText}>
           <h1 className={styles.title}>{text.title}</h1>
-          <p className={styles.subtitle}>{g.subtitle}</p>
+          <p className={styles.subtitle}>{g.subtitles[kind] ?? g.subtitle}</p>
         </div>
       </header>
 
@@ -120,7 +129,7 @@ export function GeometricCalculator({ kind, values, calculation }: Props) {
           <div className={styles.summaryCard} role="status">
             <small>{text.resultLabel}</small>
             <strong>
-              {ltr(result.value)} {text.unit}
+              {ltr(result.value)} {result.unit ?? text.unit}
             </strong>
             <p>{result.note}</p>
           </div>

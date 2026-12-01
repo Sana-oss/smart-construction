@@ -104,8 +104,9 @@ test.describe.serial('quantity calculators (3.3)', () => {
     await page.getByLabel(/ارتفاع الطوبة/).fill('20');
     await page.getByLabel(/سمك العراميس/).fill('10');
     await page.getByRole('button', { name: 'احسب', exact: true }).click();
-    await expect(page.getByRole('status')).toContainText('210 طوبة');
+    await expect(page.getByRole('status')).toContainText('210 طوبات');
     await expect(page.getByRole('status')).toContainText('المساحة الصافية 18 م²');
+    await expect(page.getByRole('status')).toContainText('41 × 21 سم');
     await expectNoSidewaysScroll(page);
 
     // Openings as large as the wall are refused.
@@ -122,7 +123,7 @@ test.describe.serial('quantity calculators (3.3)', () => {
     await page.getByLabel(/حجم العلبة/).fill('4');
     await page.getByRole('button', { name: 'احسب', exact: true }).click();
     await expect(page.getByRole('status')).toContainText('16.67 لتر');
-    await expect(page.getByRole('status')).toContainText('5 علبة');
+    await expect(page.getByRole('status')).toContainText('5 علب ');
 
     // Cement and sand: a result in whole bags, and both stored coefficients marked unreviewed with their sources.
     await page.getByRole('link', { name: 'العودة للحاسبات' }).click();
@@ -132,7 +133,8 @@ test.describe.serial('quantity calculators (3.3)', () => {
     await page.getByLabel(/جزء الرمل/).fill('4');
     await page.getByLabel(/وزن كيس الأسمنت/).fill('50');
     await page.getByRole('button', { name: 'احسب', exact: true }).click();
-    await expect(page.getByRole('status')).toContainText('كيس');
+    await expect(page.getByRole('status')).toContainText('9 أكياس');
+    await expect(page.getByRole('status')).toContainText('8.01 كيس بالضبط');
     const coefficients = page.getByRole('list', { name: 'المعاملات المستخدمة' }).getByRole('listitem');
     await expect(coefficients).toHaveCount(2);
     await expect(coefficients.filter({ hasText: 'غير مراجَع من مهندس' })).toHaveCount(2);

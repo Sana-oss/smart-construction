@@ -214,7 +214,7 @@ export type BlockField = 'wallAreaM2' | 'openingsM2' | 'blockLengthCm' | 'blockH
  */
 export function blockCount(
   input: Partial<Record<BlockField, string | null>>,
-): CalcResult<BlockField, { netAreaM2: Decimal; blockFaceM2: Decimal; count: Decimal }> {
+): CalcResult<BlockField, { netAreaM2: Decimal; faceLengthCm: Decimal; faceHeightCm: Decimal; blockFaceM2: Decimal; count: Decimal }> {
   const { errors, values } = readAll<BlockField>(input, {
     wallAreaM2: { max: LIMITS.areaM2 },
     openingsM2: { max: LIMITS.areaM2, optional: true, allowZero: true },
@@ -226,10 +226,19 @@ export function blockCount(
   const net = netArea(values.wallAreaM2!, values.openingsM2, 'openingsM2');
   if (!net.ok) return { ok: false, errors: [net.error] };
   const jointCm = values.jointMm!.div(10);
-  const face = values.blockLengthCm!.plus(jointCm).times(values.blockHeightCm!.plus(jointCm)).div(10000);
+  const faceLength = values.blockLengthCm!.plus(jointCm);
+  const faceHeight = values.blockHeightCm!.plus(jointCm);
+  const face = faceLength.times(faceHeight).div(10000);
   return {
     ok: true,
-    value: { netAreaM2: net.value.toDecimalPlaces(3), blockFaceM2: face.toDecimalPlaces(4), count: net.value.div(face).toDecimalPlaces(0, Decimal.ROUND_CEIL) },
+    value: {
+      netAreaM2: net.value.toDecimalPlaces(3),
+      // Shown as «41 × 21 سم» (live test of 1 Dec: 0.0861 m² showed as 0.086).
+      faceLengthCm: faceLength,
+      faceHeightCm: faceHeight,
+      blockFaceM2: face.toDecimalPlaces(4),
+      count: net.value.div(face).toDecimalPlaces(0, Decimal.ROUND_CEIL),
+    },
   };
 }
 
@@ -279,7 +288,9 @@ export type MortarField = 'volumeM3' | 'cementPart' | 'sandPart' | 'bagKg';
 export interface MortarResult {
   dryVolumeM3: Decimal;
   cementM3: Decimal;
+  /** To 2 places, and the exact bag count before rounding up (live test of 1 Dec: «400 kg» beside «9 bags» looked wrong). */
   cementKg: Decimal;
+  bagsExact: Decimal;
   bags: Decimal;
   sandM3: Decimal;
   coefficients: MortarCoefficients;
@@ -312,7 +323,8 @@ export function mortarMaterials(
     value: {
       dryVolumeM3: dry.toDecimalPlaces(3),
       cementM3: cementM3.toDecimalPlaces(3),
-      cementKg: cementKg.toDecimalPlaces(0),
+      cementKg: cementKg.toDecimalPlaces(2),
+      bagsExact: cementKg.div(values.bagKg!).toDecimalPlaces(2),
       bags: cementKg.div(values.bagKg!).toDecimalPlaces(0, Decimal.ROUND_CEIL),
       sandM3: dry.times(values.sandPart!).div(parts).toDecimalPlaces(3),
       coefficients,

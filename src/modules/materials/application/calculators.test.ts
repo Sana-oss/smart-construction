@@ -55,7 +55,7 @@ describe('blocks, paint, cement and sand (FR-MAT-05)', () => {
       ok: true,
       kind: 'blocks',
       inputs: ['20', '2', '40', '20', '10'],
-      value: { netAreaM2: '18', blockFaceM2: '0.0861', count: '210' },
+      value: { netAreaM2: '18', faceLengthCm: '41', faceHeightCm: '21', blockFaceM2: '0.0861', count: '210' },
     });
     expect(runGeometricCalculator('paint', { areaM2: '100', coats: '2', coverageM2PerL: '12', canL: '4' })).toMatchObject({
       ok: true,
