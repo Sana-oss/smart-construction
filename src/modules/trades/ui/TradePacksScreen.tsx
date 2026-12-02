@@ -39,7 +39,16 @@ export function TradePacksScreen({ phase, packs, backHref, budgets = {} }: Props
             <Link key={v.pack.trade} href={tradePackPath(v.pack.trade, phase.id)} className={styles.row}>
               <span className={styles.rowText}>
                 <strong>{v.pack.title}</strong>
-                <small>{[stateAr(v), budgets[v.pack.trade] ? planTextAr.listBudget(budgets[v.pack.trade]!) : null].filter(Boolean).join(' · ')}</small>
+                <small>
+                  {stateAr(v)}
+                  {/* The estimate stays on one line: «15,000 د.ل» never splits (live test of 2 Dec 2026). */}
+                  {budgets[v.pack.trade] && (
+                    <>
+                      {' · '}
+                      <span className={styles.nowrap}>{planTextAr.listBudget(budgets[v.pack.trade]!)}</span>
+                    </>
+                  )}
+                </small>
               </span>
               {v.pack.status === 'unreviewed' && <span className={styles.tag}>{t.unreviewed}</span>}
             </Link>
