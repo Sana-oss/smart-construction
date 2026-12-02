@@ -10,6 +10,7 @@ import { WEEKLY_REPORT_PATH } from '@/modules/notifications';
 import { DESIGN_REFS_PATH, getMyProject, PROJECTS_PATH, SETUP_DETAILS_PATH } from '@/modules/projects';
 import { isFeatureEnabled } from '@/platform/feature-flags';
 import { BottomNav } from '../_shell/BottomNav';
+import { TOUR_PATH } from '../_shell/tour';
 import { morePageTextAr as t } from '../messages.ar';
 import styles from './more.module.css';
 
@@ -26,6 +27,8 @@ export default async function MorePage() {
   const showSync = access.canWriteMoney && (await isFeatureEnabled('offline'));
   // 3.6: the assistant, for every member (feature flag 'assistant').
   const showAssistant = await isFeatureEnabled('assistant');
+  // Phase B (2 Dec 2026): the guided tour, for every member (feature flag 'tour').
+  const showTour = await isFeatureEnabled('tour');
 
   const row = (href: string, title: string, note: string) => (
     <Link href={href} className={`${styles.row} ${styles.link}`}>
@@ -58,6 +61,7 @@ export default async function MorePage() {
             {access.isOwner && row(SHARE_PATH, t.share, t.shareNote)}
             {access.isOwner && row(WEEKLY_REPORT_PATH, t.weeklyReport, t.weeklyReportNote)}
             {showAssistant && row(ASSISTANT_PATH, t.assistant, t.assistantNote)}
+            {showTour && row(TOUR_PATH, t.tour, t.tourNote)}
             {showSync && row(SYNC_PATH, t.sync, t.syncNote)}
             {row(SETTINGS_PATH, t.settings, t.settingsNote)}
           </div>

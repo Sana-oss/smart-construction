@@ -24,6 +24,7 @@ import { DESIGN_REFS_PATH, PHASES_PATH, PROJECT_HOME_PATH, PROJECTS_PATH } from 
 import { concretePath, issuesPath, READINESS_PATH } from '@/modules/quality';
 import { isFeatureEnabled, type FeatureFlag } from '@/platform/feature-flags';
 import { appGuideTextAr as t } from '../messages.ar';
+import { TOUR_PATH } from './tour';
 
 const screen = (
   id: string,
@@ -62,6 +63,8 @@ export const APP_SCREENS: readonly GuideScreen[] = [
   screen('weekly-report', t.weeklyReport, WEEKLY_REPORT_PATH, 'owner'),
   screen('S04.1', t.settings, SETTINGS_PATH, 'member'),
   screen('S33.1', t.sync, SYNC_PATH, 'write', 'offline'),
+  // Phase B (2 Dec 2026): the guided tour, so «كيف أستعمل التطبيق؟» can open it.
+  screen('tour', t.tour, TOUR_PATH, 'member', 'tour'),
 ];
 
 /** The screens this user may open now: their access (D11) and the feature flags that are on (R6). Server only (reads the flags). */

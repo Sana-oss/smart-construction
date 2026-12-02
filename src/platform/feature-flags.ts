@@ -11,7 +11,8 @@ import { createServerSupabase } from './supabase/server';
 // 'assistant' (28 Nov 2026, FR-KNW-05): the knowledge base and the assistant (3.6). Same rule: no row = on; ('assistant', false) = off.
 // 'trades' (29 Nov 2026): the trade packs (3.22). Same rule: no row = on; ('trades', false) = off.
 // 'videos' (30 Nov 2026): the learning videos (0046). Same rule: no row = on; ('videos', false) = off.
-export type FeatureFlag = 'offline' | 'handover' | 'voice' | 'assistant' | 'trades' | 'videos';
+// 'tour' (2 Dec 2026): the guided tour «جولة في التطبيق» (phase B of docs/ai_agent_audit.md). Same rule: no row = on; ('tour', false) = off.
+export type FeatureFlag = 'offline' | 'handover' | 'voice' | 'assistant' | 'trades' | 'videos' | 'tour';
 
 export const isFeatureEnabled = cache(async (flag: FeatureFlag): Promise<boolean> => {
   const supabase = await createServerSupabase();

@@ -61,13 +61,13 @@ export async function MemberSummary({ project, tasks, today, roleTitle, moreHref
       </header>
 
       <div className={styles.content}>
-        <div className={styles.summaryCard}>
+        <div className={styles.summaryCard} data-tour="home-summary">
           <small>{t.progress}</small>
           <strong>{progress === null ? t.noProgress : `${progress}%`}</strong>
           <p>{current ? t.currentPhase(current.name) : t.noCurrentPhase}</p>
         </div>
 
-        <nav className={styles.list} aria-label={t.heading}>
+        <nav className={styles.list} aria-label={t.heading} data-tour="home-list">
           <Row href={step.href} title={t.nextStep} note={step.note} value={step.action} />
           <Row
             href={PHASES_PATH}
