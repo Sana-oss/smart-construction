@@ -1,0 +1,116 @@
+/* The guided tour (phase B). A layer over the whole screen that catches taps (the page underneath is not used during the tour),
+   a highlight around one element (its huge shadow darkens everything else), and a bubble on the other half of the screen.
+   Logical properties for layout (RTL); the highlight's top/left are coordinates from the page, set inline. */
+
+.layer {
+  position: fixed;
+  inset: 0;
+  z-index: 100; /* above the bottom navigation (10) */
+}
+
+.spot {
+  position: fixed;
+  border-radius: 14px;
+  outline: 2px solid var(--color-accent);
+  box-shadow: 0 0 0 100vmax rgb(0 0 0 / 0.65);
+  pointer-events: none;
+  transition:
+    top 0.25s ease,
+    left 0.25s ease,
+    width 0.25s ease,
+    height 0.25s ease;
+}
+
+.bubble {
+  position: fixed;
+  inset-inline: var(--space-4);
+  max-inline-size: 448px;
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: 1px solid rgb(182 186 186 / 0.333);
+  border-radius: var(--radius-card);
+  background: var(--color-card);
+  color: var(--color-text);
+  text-align: start;
+}
+
+.atTop {
+  inset-block-start: max(var(--space-4), env(safe-area-inset-top));
+}
+
+.atBottom {
+  inset-block-end: max(var(--space-4), env(safe-area-inset-bottom));
+}
+
+.count {
+  color: var(--color-text-muted);
+  font-size: 12px;
+}
+
+.title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.body {
+  margin: 0;
+  font-size: 15px;
+  line-height: 24px;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-block-start: var(--space-2);
+}
+
+.primary,
+.secondary,
+.link {
+  min-block-size: 44px;
+  padding-block: var(--space-2);
+  padding-inline: var(--space-5);
+  border-radius: var(--radius-button);
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.primary {
+  border: 1px solid rgb(144 170 252 / 0.4);
+  background: var(--color-primary);
+  color: var(--color-text);
+  font-weight: 700;
+}
+
+.secondary {
+  border: 1px solid rgb(182 186 186 / 0.5);
+  background: transparent;
+  color: inherit;
+}
+
+.link {
+  margin-inline-start: auto;
+  border: 0;
+  background: transparent;
+  color: var(--color-accent);
+  text-decoration: underline;
+}
+
+.primary:focus-visible,
+.secondary:focus-visible,
+.link:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spot {
+    transition: none;
+  }
+}

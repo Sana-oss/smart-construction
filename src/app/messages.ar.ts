@@ -62,7 +62,38 @@ export const morePageTextAr = {
   syncNote: 'المصروفات المحفوظة على هذا الجهاز بلا اتصال',
   documents: 'وثائق المشروع',
   documentsNote: 'المخططات والعقود والفواتير والتصاريح',
+  // Phase B (2 Dec 2026): the guided tour.
+  tour: 'جولة في التطبيق',
+  tourNote: 'تعرّف على الشاشة الرئيسية والتنقل في دقيقة',
   account: 'الحساب',
+};
+
+// The guided tour (phase B of docs/ai_agent_audit.md, 2 Dec 2026; src/app/_shell/GuidedTour.tsx). Each step names the element it shows
+// by its data-tour attribute; a step whose element is not on the page (a member without money) is skipped. Usage texts only.
+export const tourTextAr = {
+  count: (n: number, of: number) => `${n} من ${of}`,
+  next: 'التالي',
+  back: 'السابق',
+  done: 'إنهاء الجولة',
+  skip: 'تخطَّ الجولة',
+  steps: [
+    { anchor: 'home-summary', title: 'ملخص مشروعك', body: 'هنا نسبة الإنجاز والمرحلة التي يعمل فيها المشروع الآن.' },
+    {
+      anchor: 'home-list',
+      title: 'كل شيء في سطر',
+      body: 'الخطوة التالية وأهم أقسام مشروعك وأرقامها. اضغط أي سطر لتفتح تفاصيله.',
+    },
+    { anchor: 'home-quick-expense', title: 'مصروف سريع', body: 'سجّل أي مصروف من هنا: الاسم والمبلغ والنوع، أو قله بصوتك.' },
+    { anchor: 'nav-home', title: 'الرئيسية', body: 'ترجعك إلى هذه الشاشة من أي مكان.' },
+    { anchor: 'nav-expenses', title: 'المصروفات', body: 'كل مصروفاتك، مع البحث والتصفية وتقرير المصروفات.' },
+    { anchor: 'nav-phases', title: 'المراحل', body: 'كل مرحلة بمهامها وتواريخها، وقوائم الفحص قبل الصب، ودليل المرحلة.' },
+    { anchor: 'nav-materials', title: 'المواد', body: 'جدول الكميات والمشتريات والحاسبات.' },
+    {
+      anchor: 'nav-more',
+      title: 'المزيد',
+      body: 'الميزانية والوثائق والصور والأعضاء والإعدادات، و«المساعد» لتسأله عن مشروعك أو عن مكان أي شاشة.',
+    },
+  ],
 };
 
 // «لا صلاحية» (decision D11, slice 3): shown to a member who opens a screen that is not theirs (money, the owner's, or another area).
@@ -106,4 +137,5 @@ export const appGuideTextAr = {
   weeklyReport: { title: 'التقرير الأسبوعي', does: 'رسالة بالبريد كل أسبوع عن مشروعك' },
   settings: { title: 'الإعدادات', does: 'إعدادات الحساب' },
   sync: { title: 'حالة المزامنة', does: 'المصروفات المحفوظة على هذا الجهاز بلا اتصال' },
+  tour: { title: 'جولة في التطبيق', does: 'جولة قصيرة تعرّفك على الشاشة الرئيسية والتنقل، لمن يستعمل التطبيق أول مرة' },
 };

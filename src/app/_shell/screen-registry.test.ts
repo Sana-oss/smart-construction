@@ -11,8 +11,12 @@ describe('APP_SCREENS', () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  it('points only to paths of this app, without a phase or an item in the address', () => {
-    for (const s of APP_SCREENS) expect(s.path, s.id).toMatch(/^\/[a-z/-]*$/);
+  it('points only to paths of this app, without a phase or an item in the address (only the tour has ?tour=1)', () => {
+    for (const s of APP_SCREENS.filter((x) => x.id !== 'tour')) expect(s.path, s.id).toMatch(/^\/[a-z/-]*$/);
+  });
+
+  it('opens the guided tour from the home screen, behind its flag', () => {
+    expect(APP_SCREENS.find((s) => s.id === 'tour')).toMatchObject({ path: '/?tour=1', access: 'member', flag: 'tour' });
   });
 
   it('has a title and a sentence for every screen, with no digits (the number guard would accept them)', () => {

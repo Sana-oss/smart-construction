@@ -70,7 +70,7 @@ export async function BottomNav({ active }: { active: NavTab }) {
   const access = await getMyAccess();
   const tabs = TABS.filter((x) => x.tab !== 'expenses' || access === null || access.canSeeMoney);
   const link = ({ tab, href, label }: { tab: NavTab; href: string; label: string }) => (
-    <Link key={tab} href={href} className={styles.item} aria-current={active === tab ? 'page' : undefined}>
+    <Link key={tab} href={href} className={styles.item} aria-current={active === tab ? 'page' : undefined} data-tour={`nav-${tab}`}>
       <Icon name={tab} />
       <span>{label}</span>
     </Link>

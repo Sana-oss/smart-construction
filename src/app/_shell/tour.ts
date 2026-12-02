@@ -1,0 +1,46 @@
+// The guided tour «جولة في التطبيق» (phase B of docs/ai_agent_audit.md; owner's decision of 2 Dec 2026: no library). Pure: no DOM, no
+// React, so every rule here is unit-tested; GuidedTour.tsx only measures the page and draws.
+//
+// Decisions:
+//  - The tour opens only on request (/?tour=1, from «المزيد» or the assistant), never by itself: it reads nothing and writes nothing.
+//  - Each step names an element by its data-tour attribute. A step whose element is not on the page is skipped, so a member without
+//    money (no «المصروفات» tab, no quick-expense button, D11) simply gets a shorter tour.
+//  - Geometry is in viewport pixels (getBoundingClientRect), which are physical: here top/left are coordinates, not layout, so they do
+//    not follow the RTL rule for logical CSS properties.
+
+export interface TourStep {
+  /** The value of the element's data-tour attribute. */
+  anchor: string;
+  title: string;
+  body: string;
+}
+
+export const TOUR_PARAM = 'tour';
+/** Where the tour starts: the home screen, with ?tour=1. */
+export const TOUR_PATH = `/?${TOUR_PARAM}=1`;
+
+export interface Box {
+  top: number;
+  left: number;
+  width: number;
+  height: number;
+}
+
+/** The steps whose element is on the page, in order. */
+export function presentSteps(steps: readonly TourStep[], isPresent: (anchor: string) => boolean): TourStep[] {
+  return steps.filter((s) => isPresent(s.anchor));
+}
+
+/** The bubble goes on the half of the screen the highlighted element is NOT in, so it never covers it. */
+export function bubblePlacement(target: Box, viewportHeight: number): 'top' | 'bottom' {
+  return target.top + target.height / 2 > viewportHeight / 2 ? 'top' : 'bottom';
+}
+
+/** The highlight around the element: `pad` pixels larger on every side, kept inside the viewport. */
+export function spotlight(target: Box, pad: number, viewport: { width: number; height: number }): Box {
+  const top = Math.max(0, target.top - pad);
+  const left = Math.max(0, target.left - pad);
+  const bottom = Math.min(viewport.height, target.top + target.height + pad);
+  const right = Math.min(viewport.width, target.left + target.width + pad);
+  return { top, left, width: Math.max(0, right - left), height: Math.max(0, bottom - top) };
+}

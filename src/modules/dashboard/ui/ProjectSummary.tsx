@@ -98,13 +98,13 @@ export async function ProjectSummary({ project, tasks, today, firstName, moreHre
       </header>
 
       <div className={styles.content}>
-        <div className={styles.summaryCard}>
+        <div className={styles.summaryCard} data-tour="home-summary">
           <small>{t.progress}</small>
           <strong>{progress === null ? t.noProgress : `${progress}%`}</strong>
           <p>{current ? t.currentPhase(current.name) : t.noCurrentPhase}</p>
         </div>
 
-        <nav className={styles.list} aria-label={t.heading}>
+        <nav className={styles.list} aria-label={t.heading} data-tour="home-list">
           <Row href={step.href} title={t.nextStep} note={step.note} value={step.action} />
           <Row
             href={EXPENSES_PATH}
@@ -186,7 +186,7 @@ export async function ProjectSummary({ project, tasks, today, firstName, moreHre
 
         {/* Design S07.1: the quick-expense button. */}
         {project.access.canWriteMoney && (
-          <Link href={EXPENSE_NEW_PATH} className={styles.primary}>
+          <Link href={EXPENSE_NEW_PATH} className={styles.primary} data-tour="home-quick-expense">
             {t.addExpense}
           </Link>
         )}
