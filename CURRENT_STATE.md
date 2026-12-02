@@ -15,6 +15,8 @@ which stays switched on (Sundays). Scheduled runs checked on 23 Nov: 09:00, 13:0
 
 **Database:** migrations `0001`–`0050`, all applied to staging `rakeeza-staging` (0044 engineering review content on 28 Nov; 0045 trade packs on 29 Nov; 0046 learning videos on 30 Nov; 0047 mortar coefficients on 1 Dec; 0048 project design references, 0049 pour record and 0050 trade pack plans on 2 Dec). Next number: **0051**.
 
+**Last verified (2 Dec, `main` @ `5ebf185`, after #89):** 947 unit tests; build OK; CI `db` job green on every PR up to #90 (all migrations 0001–0050 and every `rls_*` test on a throwaway Postgres); **full e2e on staging against a production build: 122 passed, 1 skipped (HEIC) of 123, 44 spec files, 31.6 minutes**; no storage files left; 80 test accounts cleaned.
+
 **Last verified (23 Nov, S05/S06 + 3.20 slice 2):** 783 unit tests; 81 DB test files; build OK; full e2e on staging against a PRODUCTION
 build 108 passed / 1 skipped (HEIC) of 109; after merging 3.20 slice 2 into this branch, a new build re-ran offline, receipt, share-report,
 share-link and journey green (share-link once failed at sign-up, a passing staging auth hiccup, and re-ran 7/7). All 44 Mermaid diagrams
