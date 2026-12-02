@@ -9,6 +9,9 @@ export const PROJECTS_PATH = '/projects';
 export const PROJECT_HOME_PATH = '/';
 /** Phases screen (design S09.1) and one phase's status and dates. */
 export const PHASES_PATH = '/phases';
+/** The project's design references (engineering review §5.4): read by every member, edited by the owner. */
+export const DESIGN_REFS_PATH = '/project-design';
+export const DESIGN_REFS_EDIT_PATH = '/project-design/edit';
 export const phasePath = (phaseId: string) => `/phases/${phaseId}`;
 /** One phase's status and dates form (FR-PRJ-03); the phase page itself shows its tasks (FR-PRJ-04). */
 export const phaseSchedulePath = (phaseId: string) => `/phases/${phaseId}/schedule`;

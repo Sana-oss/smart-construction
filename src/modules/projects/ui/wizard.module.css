@@ -467,3 +467,10 @@ ul.list > li + li {
 .rowDivider {
   border-block-start: 1px solid rgb(255 255 255 / 0.125);
 }
+
+/* The design references (§5.4) are a definition list: each value sits under its name, with no browser indent. */
+.list dd {
+  margin: 0;
+  margin-block-start: var(--space-1);
+  overflow-wrap: anywhere;
+}

@@ -38,6 +38,12 @@ export { PhaseScheduleForm } from './ui/PhaseScheduleForm';
 export { PhaseDetail } from './ui/PhaseDetail';
 // The structural-change warning (engineering review §5.3), for other modules' screens (extra works and changes).
 export { StructuralWarning } from './ui/StructuralWarning';
+// The project's design references (engineering review §5.4; migration 0048).
+export { DesignRefsScreen } from './ui/DesignRefsScreen';
+export { DesignRefsForm } from './ui/DesignRefsForm';
+export { getDesignRefsView } from './ui/queries';
+export { designRefsTextAr } from './ui/messages.ar';
+export { DESIGN_REFS_PATH, DESIGN_REFS_EDIT_PATH } from './ui/routes';
 export { phasesTextAr } from './ui/messages.ar';
 export {
   SETUP_DETAILS_PATH,

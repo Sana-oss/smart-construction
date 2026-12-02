@@ -214,6 +214,10 @@ read-only share link); hard-blocking phase closure or work start; WhatsApp, supp
   blocking) on the pages of phases 1–3, in the wizard when «إضافة طابق» is chosen, and on the extra-works form. First of the deferred
   slices (owner's choice); project settings (§5.4), pour-log fields (§5.2) and the pack budget (S29) remain.
 
+- **Project design references (1 Dec, migration 0048; engineering review §5.4):** code/specification and version, designing engineer,
+  office, drawings reference, last revision date; all optional, typed by the owner, nothing suggested; the code is free text with a
+  warning not to present an international code as Libya's. Owner edits, every member reads; own table (projects is money-gated).
+
 ## Rejected / failed approaches
 - SECURITY DEFINER RPCs for checklists (violates the 0004/0006 rule) → triggers + flags instead.
 - Overloading `update_phase_schedule` with a defaulted extra parameter (ambiguous API call) → drop and re-create.

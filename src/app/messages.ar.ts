@@ -41,6 +41,8 @@ export const morePageTextAr = {
   pricesNote: 'ما دفعته وعروض الموردين بتواريخها',
   cashflow: 'الالتزامات والدخل',
   cashflowNote: 'متابعة السيولة خلال 30 يومًا',
+  designRefs: 'بيانات التصميم والمخططات',
+  designRefsNote: 'الكود والمهندس المصمم ومرجع المخططات',
   photos: 'صور الموقع',
   photosNote: 'سجل مرئي حسب المرحلة والتاريخ',
   share: 'المشاركة مع المهندس',

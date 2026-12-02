@@ -10,6 +10,8 @@ import type { ProjectAccess } from '../domain/project-access';
 import { supabaseProjectGateway } from '../infra/supabase-project-gateway';
 import type { PhaseTask } from '../application/tasks';
 import { supabaseTaskGateway } from '../infra/supabase-task-gateway';
+import { getDesignRefs } from '../application/design-refs';
+import { supabaseDesignRefsStore } from '../infra/supabase-design-refs-store';
 import { PROJECTS_PATH } from './routes';
 
 /**
@@ -47,4 +49,9 @@ export async function getPhaseTemplate(): Promise<TemplatePhase[]> {
 /** All tasks of the project, oldest first (FR-PRJ-04). */
 export async function getProjectTasks(projectId: string): Promise<PhaseTask[]> {
   return supabaseTaskGateway(await createServerSupabase()).projectTasks(projectId);
+}
+
+/** The project's design references (§5.4), or null when none were saved. */
+export async function getDesignRefsView(projectId: string) {
+  return getDesignRefs(supabaseDesignRefsStore(await createServerSupabase()), projectId);
 }
