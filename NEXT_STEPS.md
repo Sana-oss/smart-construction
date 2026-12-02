@@ -14,8 +14,8 @@ from here, stabilise and prepare the delivery rather than open new features.
    checklists of 0044, the five trade packs of 0045, the 30 learning videos (§1.7), the rebar coefficient 162 and the two mortar
    coefficients (§1.6). On his written answer: one migration that sets `status`, `reviewed_by`, `reviewed_on` (and `source`) per item,
    and raise the assistant's `ENTRIES_MAX` (30) because 0044 holds 50 entries.
-3. **Full e2e regression on staging (running 2 Dec):** every spec against a local production build; fix what it finds; clean the
-   test accounts (`scripts/e2e-cleanup.sql`). The last full run before this was on 23 Nov.
+3. ~~Full e2e regression on staging~~ **done 2 Dec:** all 44 spec files against a production build of `main` @ `5ebf185`: 122 passed,
+   1 skipped (HEIC), nothing to fix; 80 test accounts cleaned, no files left.
 4. **The UX polish slice** (see «After all features» below).
 5. **Delivery preparation:** the committee documents and diagrams brought up to date with what was built after 23 Nov, a short user
    guide, and the designer's review of the screens that had no design (expenses report, share link, design references, pour results).
