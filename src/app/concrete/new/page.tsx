@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation';
 import { todayInTripoli } from '@/shared-kernel';
 import { getSignedInUserId, SIGN_IN_PATH } from '@/modules/identity';
+import { PHOTOS_PATH } from '@/modules/documents';
 import { getMyProject, SETUP_DETAILS_PATH } from '@/modules/projects';
 import { concretePath, concreteTextAr, PourForm } from '@/modules/quality';
 
@@ -14,6 +15,6 @@ export default async function NewPourPage({ searchParams }: { searchParams: Prom
   const { phase } = await searchParams;
   const phaseId = project.phases.some((p) => p.id === phase) ? phase! : null;
   return (
-    <PourForm phases={project.phases.map((p) => ({ id: p.id, name: p.name }))} phaseId={phaseId} today={todayInTripoli()} backHref={concretePath(phaseId)} />
+    <PourForm phases={project.phases.map((p) => ({ id: p.id, name: p.name }))} phaseId={phaseId} today={todayInTripoli()} backHref={concretePath(phaseId)} photosHref={PHOTOS_PATH} />
   );
 }

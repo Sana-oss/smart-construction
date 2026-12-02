@@ -1,6 +1,6 @@
 import { isUuid } from '@/shared-kernel';
 import Decimal from 'decimal.js';
-import { dueReminders, pourTotals, validatePour, type PourError, type PourInput, type Reminder, type ReminderKind } from '../domain/concrete';
+import { dueReminders, pourTotals, validatePour, type PourError, type PourInput, type Reminder, type ReminderKind, type PourElementType, type PourFollowUp, type PourFollowUpField, validatePourFollowUp } from '../domain/concrete';
 
 // Use cases: the concrete log (3.13; FR-QLT-04, FR-QLT-05; design S27.1, S27.2). Run on the server as the signed-in user,
 // under RLS. The database stamps «تمّ» and audits every change and deletion (0030).
@@ -22,6 +22,12 @@ export interface PourRecord {
   curingDoneAt: string | null;
   formworkDoneAt: string | null;
   note: string | null;
+  /** Engineering review §5.2 (0049). */
+  elementType: PourElementType | null;
+  designGrade: string | null;
+  testResults: string | null;
+  inspectedBy: string | null;
+  inspectedOn: string | null;
   createdAt: string;
 }
 
@@ -39,6 +45,11 @@ export interface NewPourRecord {
   curingUntil: string | null;
   formworkOn: string | null;
   note: string | null;
+  elementType: PourElementType | null;
+  designGrade: string | null;
+  testResults: string | null;
+  inspectedBy: string | null;
+  inspectedOn: string | null;
   clientOpId: string;
 }
 
@@ -50,6 +61,8 @@ export interface PourStore {
   /** Marks a reminder done (the database stamps when), or undoes it. */
   setDone(projectId: string, id: string, kind: ReminderKind, done: boolean): Promise<{ status: 'done' } | { status: 'failed'; reason: PourFailure }>;
   remove(projectId: string, id: string): Promise<{ status: 'done' } | { status: 'failed'; reason: PourFailure }>;
+  /** §5.2: the test results and the inspection, updated after the pour. */
+  updateFollowUp(projectId: string, id: string, f: PourFollowUp): Promise<{ status: 'done' } | { status: 'failed'; reason: PourFailure }>;
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -110,4 +123,21 @@ export async function markReminder(store: PourStore, projectId: string, id: stri
 export async function removePour(store: PourStore, projectId: string, id: string) {
   if (!isUuid(id)) return { status: 'failed' as const, reason: 'not_found' as const };
   return store.remove(projectId, id.toLowerCase());
+}
+
+export type UpdateFollowUpResult = { ok: true } | { ok: false; kind: 'invalid'; errors: PourError[] } | { ok: false; kind: 'failed'; reason: PourFailure };
+
+/** Engineering review §5.2: the results of the required tests and the inspection, recorded on the pour page when they arrive. */
+export async function updatePourFollowUp(
+  store: PourStore,
+  projectId: string,
+  id: string,
+  input: Partial<Record<PourFollowUpField, string | null>>,
+  today: string,
+): Promise<UpdateFollowUpResult> {
+  if (!isUuid(id)) return { ok: false, kind: 'failed', reason: 'not_found' };
+  const v = validatePourFollowUp(input, today);
+  if (!v.ok) return { ok: false, kind: 'invalid', errors: v.errors };
+  const r = await store.updateFollowUp(projectId, id.toLowerCase(), v.value);
+  return r.status === 'done' ? { ok: true } : { ok: false, kind: 'failed', reason: r.reason };
 }

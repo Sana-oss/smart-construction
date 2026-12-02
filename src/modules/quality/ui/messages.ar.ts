@@ -362,6 +362,19 @@ export const concreteTextAr = {
     engineerHint: 'انسخها من تعليمات المهندس؛ النظام لا يقترح مددًا، ويذكّرك قبلها بيومين.',
     note: 'ملاحظات',
     docsNote: 'تُرفق نتائج الاختبارات والمستندات في وثائق المرحلة.',
+    // Engineering review §5.2 (0049)
+    elementType: 'نوع العنصر',
+    elementTypes: { footing: 'قاعدة', column: 'عمود', beam: 'كمرة', slab: 'سقف', other: 'غير ذلك' } as Record<string, string>,
+    noElementType: 'لم يُحدَّد',
+    designGrade: 'درجة الخرسانة المطلوبة حسب التصميم',
+    designGradeHint: 'كما هي مكتوبة في المخططات لهذا العنصر. لا يفترض النظام درجة، ولا أن كل العناصر بالدرجة نفسها.',
+    inspectionGroup: 'المعاينة قبل الصب',
+    inspectedBy: 'اسم المهندس الذي عاين التسليح والشدة',
+    inspectedOn: 'تاريخ اعتماد المعاينة',
+    testResults: 'نتائج الاختبارات المطلوبة',
+    testResultsHint: 'كما وصلت من المختبر أو المهندس. يمكن إضافتها لاحقًا من صفحة الصبة.',
+    photosHint: 'صور قبل الصب وأثناءه وبعده: صوّرها في صور المرحلة.',
+    photosLink: 'فتح صور الموقع',
     submit: 'حفظ السجل',
     submitting: 'جارٍ الحفظ…',
   },
@@ -385,6 +398,14 @@ export const concreteTextAr = {
     delete: 'حذف الصبة',
     deleteConfirm: 'حذف هذه الصبة؟ يبقى أثرها في سجل التدقيق.',
     changed: 'حُدّث التذكير.',
+    elementType: 'نوع العنصر',
+    designGrade: 'الدرجة المطلوبة حسب التصميم',
+    inspection: 'المعاينة',
+    inspectionValue: (by: string | null, on: string | null) => [by, on].filter(Boolean).join(' · '),
+    testResults: 'نتائج الاختبارات',
+    followUp: 'تحديث النتائج والمعاينة',
+    followUpSaved: 'حُدّثت النتائج والمعاينة.',
+    noResults: 'لم تُسجَّل بعد',
   },
 
   dashboard: { title: 'سجل الخرسانة', reminders: (n: number) => (n === 1 ? 'تذكير واحد' : `${n} تذكيرات`), none: 'لا تذكيرات' },
@@ -403,6 +424,7 @@ export const pourErrorsAr = {
   invalid_date: 'التاريخ غير صحيح.',
   date_in_future: 'تاريخ الصب لا يكون بعد اليوم.',
   before_pour: 'هذا الموعد لا يكون قبل تاريخ الصب.',
+  inspection_in_future: 'تاريخ المعاينة لا يكون بعد اليوم.',
   invalid_reference: 'اختر من القائمة.',
 } as const;
 
@@ -441,3 +463,12 @@ export const handoverTextAr = {
   gapNotCreated: 'قائمة التسليم لم تُنشأ',
   gapIncomplete: (checked: number, total: number) => `قائمة التسليم لم تكتمل (${checked} من ${total})`,
 } as const;
+
+/** The results and inspection update on the pour page (engineering review §5.2). */
+export const pourFollowUpTextAr = {
+  pageTitle: 'النتائج والمعاينة',
+  title: 'النتائج والمعاينة',
+  submit: 'حفظ',
+  submitting: 'جارٍ الحفظ…',
+  cancel: 'إلغاء',
+};

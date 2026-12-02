@@ -38,3 +38,5 @@ export const concretePath = (phaseId?: string | null) => (phaseId ? `/concrete?p
 export const newPourPath = (phaseId?: string | null) => (phaseId ? `/concrete/new?phase=${encodeURIComponent(phaseId)}` : '/concrete/new');
 /** One pour, with its reminders. */
 export const pourPath = (id: string) => `/concrete/${id}`;
+/** The results and inspection of one pour (engineering review §5.2). */
+export const pourFollowUpPath = (id: string) => `/concrete/${id}/results`;

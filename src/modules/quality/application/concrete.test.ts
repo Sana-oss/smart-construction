@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addPour, getConcreteLog, getPour, markReminder, removePour, type PourRecord, type PourStore } from './concrete';
+import { addPour, getConcreteLog, getPour, markReminder, removePour, updatePourFollowUp, type PourRecord, type PourStore } from './concrete';
 
 const PROJECT = '0b9d3c1a-2e4f-4a6b-8c7d-9e0f1a2b3c4d';
 const PHASE = '7f1c0d2e-5b8a-4c3d-9e6f-1a2b3c4d5e6f';
@@ -25,6 +25,12 @@ function fakeStore() {
       const at = done ? '2026-11-20T12:00:00Z' : null;
       if (kind === 'curing') r.curingDoneAt = at;
       else r.formworkDoneAt = at;
+      return { status: 'done' };
+    },
+    async updateFollowUp(_p, id, f) {
+      const r = rows.find((x) => x.id === id);
+      if (!r) return { status: 'failed', reason: 'not_found' };
+      Object.assign(r, f);
       return { status: 'done' };
     },
     async remove(_p, id) {
@@ -82,5 +88,45 @@ describe('deleting a pour', () => {
     expect(await removePour(store, PROJECT, id)).toEqual({ status: 'done' });
     expect(await getPour(store, PROJECT, id)).toBeNull();
     expect(await removePour(store, PROJECT, 'x')).toEqual({ status: 'failed', reason: 'not_found' });
+  });
+});
+
+describe('the pour record of the engineering review §5.2', () => {
+  it('stores the element type, the design grade and the inspection with the pour, all optional', async () => {
+    const { store } = fakeStore();
+    const r = await addPour(
+      store,
+      PROJECT,
+      [PHASE],
+      pour({ clientOpId: op(41), elementType: 'column', designGrade: 'كما في المخططات', inspectedBy: 'م. المعاين', inspectedOn: '2026-11-11' }),
+      TODAY,
+    );
+    expect(r.ok).toBe(true);
+    const saved = await getPour(store, PROJECT, r.ok ? r.id : '');
+    expect(saved).toMatchObject({ elementType: 'column', designGrade: 'كما في المخططات', inspectedBy: 'م. المعاين', inspectedOn: '2026-11-11', testResults: null });
+    const plain = await addPour(store, PROJECT, [PHASE], pour({ clientOpId: op(42) }), TODAY);
+    expect(plain.ok && (await getPour(store, PROJECT, plain.id))?.elementType).toBeNull();
+  });
+
+  it('refuses an unknown element type and an inspection date in the future', async () => {
+    const r = await addPour(fakeStore().store, PROJECT, [PHASE], pour({ clientOpId: op(43), elementType: 'wall', inspectedOn: '2026-11-21' }), TODAY);
+    expect(!r.ok && r.kind === 'invalid' && r.errors).toEqual([
+      { field: 'inspectedOn', code: 'inspection_in_future' },
+      { field: 'elementType', code: 'invalid_reference' },
+    ]);
+  });
+
+  it('updates the results and the inspection later, checked the same way', async () => {
+    const { store } = fakeStore();
+    const r = await addPour(store, PROJECT, [PHASE], pour({ clientOpId: op(44) }), TODAY);
+    const id = r.ok ? r.id : '';
+    expect(await updatePourFollowUp(store, PROJECT, id, { testResults: '  نتيجة المختبر  ', inspectedBy: 'م. المعاين' }, TODAY)).toEqual({ ok: true });
+    expect(await getPour(store, PROJECT, id)).toMatchObject({ testResults: 'نتيجة المختبر', inspectedBy: 'م. المعاين', inspectedOn: null });
+    expect(await updatePourFollowUp(store, PROJECT, id, { inspectedBy: 'م' }, TODAY)).toEqual({
+      ok: false,
+      kind: 'invalid',
+      errors: [{ field: 'inspectedBy', code: 'too_short' }],
+    });
+    expect(await updatePourFollowUp(store, PROJECT, 'not-a-uuid', {}, TODAY)).toEqual({ ok: false, kind: 'failed', reason: 'not_found' });
   });
 });

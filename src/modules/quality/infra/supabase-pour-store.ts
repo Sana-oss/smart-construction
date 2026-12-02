@@ -35,11 +35,16 @@ interface PourRow {
   curing_done_at: string | null;
   formwork_done_at: string | null;
   note: string | null;
+  element_type: PourRecord['elementType'];
+  design_grade: string | null;
+  test_results: string | null;
+  inspected_by: string | null;
+  inspected_on: string | null;
   created_at: string;
 }
 
 const COLUMNS =
-  'id, location, poured_on, supplier, qty_m3::text, cube_samples, mix_ref, delivery_ref, phase_id, curing_until, formwork_on, curing_done_at, formwork_done_at, note, created_at';
+  'id, location, poured_on, supplier, qty_m3::text, cube_samples, mix_ref, delivery_ref, phase_id, curing_until, formwork_on, curing_done_at, formwork_done_at, note, element_type, design_grade, test_results, inspected_by, inspected_on, created_at';
 
 export function supabasePourStore(supabase: SupabaseClient): PourStore {
   return {
@@ -64,6 +69,11 @@ export function supabasePourStore(supabase: SupabaseClient): PourStore {
           curingDoneAt: r.curing_done_at,
           formworkDoneAt: r.formwork_done_at,
           note: r.note,
+          elementType: r.element_type,
+          designGrade: r.design_grade,
+          testResults: r.test_results,
+          inspectedBy: r.inspected_by,
+          inspectedOn: r.inspected_on,
           createdAt: r.created_at,
         }),
       );
@@ -85,6 +95,11 @@ export function supabasePourStore(supabase: SupabaseClient): PourStore {
           curing_until: p.curingUntil,
           formwork_on: p.formworkOn,
           note: p.note,
+          element_type: p.elementType,
+          design_grade: p.designGrade,
+          test_results: p.testResults,
+          inspected_by: p.inspectedBy,
+          inspected_on: p.inspectedOn,
           client_op_id: p.clientOpId,
         })
         .select('id')
@@ -109,6 +124,17 @@ export function supabasePourStore(supabase: SupabaseClient): PourStore {
       const { data, error } = await supabase
         .from('concrete_pours')
         .update({ [column]: done ? new Date().toISOString() : null })
+        .eq('project_id', projectId)
+        .eq('id', id)
+        .select('id');
+      if (error) return { status: 'failed', reason: mapPourError(error) };
+      return (data ?? []).length === 0 ? { status: 'failed', reason: 'not_found' } : { status: 'done' };
+    },
+
+    async updateFollowUp(projectId, id, f) {
+      const { data, error } = await supabase
+        .from('concrete_pours')
+        .update({ test_results: f.testResults, inspected_by: f.inspectedBy, inspected_on: f.inspectedOn })
         .eq('project_id', projectId)
         .eq('id', id)
         .select('id');

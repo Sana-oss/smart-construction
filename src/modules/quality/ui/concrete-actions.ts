@@ -8,13 +8,31 @@ import { redirect } from 'next/navigation';
 import { todayInTripoli } from '@/shared-kernel';
 import { getMyProject } from '@/modules/projects';
 import { createServerSupabase } from '@/platform/supabase/server';
-import { addPour, markReminder, removePour } from '../application/concrete';
-import type { PourField } from '../domain/concrete';
+import { addPour, markReminder, removePour, updatePourFollowUp } from '../application/concrete';
+import type { PourField, PourFollowUpField } from '../domain/concrete';
 import { supabasePourStore } from '../infra/supabase-pour-store';
 import { pourErrorsAr, pourFailedAr } from './messages.ar';
 import { concretePath, pourPath } from './routes';
 
-const FIELDS = ['element', 'pouredOn', 'supplier', 'qtyM3', 'cubeSamples', 'mixRef', 'deliveryRef', 'phaseId', 'curingUntil', 'formworkOn', 'note', 'clientOpId'] as const;
+const FIELDS = [
+  'element',
+  'pouredOn',
+  'supplier',
+  'qtyM3',
+  'cubeSamples',
+  'mixRef',
+  'deliveryRef',
+  'phaseId',
+  'curingUntil',
+  'formworkOn',
+  'note',
+  'elementType',
+  'designGrade',
+  'inspectedBy',
+  'inspectedOn',
+  'testResults',
+  'clientOpId',
+] as const;
 
 export interface PourFormState {
   fieldErrors?: Partial<Record<PourField, string>>;
@@ -55,4 +73,28 @@ export async function deletePourAction(id: string, phaseId: string | null): Prom
   revalidatePath('/', 'layout');
   const back = concretePath(phaseId);
   redirect(r.status === 'done' ? `${back}${back.includes('?') ? '&' : '?'}done=deleted` : pourPath(id));
+}
+
+const FOLLOW_UP_FIELDS: PourFollowUpField[] = ['testResults', 'inspectedBy', 'inspectedOn'];
+
+export interface PourFollowUpState {
+  fieldErrors?: Partial<Record<PourFollowUpField, string>>;
+  formError?: string;
+  values?: Partial<Record<PourFollowUpField, string>>;
+}
+
+/** Engineering review §5.2: the test results and the inspection, after the pour. Bound to one pour by the page. */
+export async function updatePourFollowUpAction(id: string, _prev: PourFollowUpState, form: FormData): Promise<PourFollowUpState> {
+  const values = Object.fromEntries(FOLLOW_UP_FIELDS.map((k) => [k, String(form.get(k) ?? '')])) as Record<PourFollowUpField, string>;
+  const project = await getMyProject();
+  if (!project) return { formError: pourFailedAr.no_project, values };
+  const result = await updatePourFollowUp(supabasePourStore(await createServerSupabase()), project.id, id, values, todayInTripoli());
+  if (!result.ok) {
+    if (result.kind === 'failed') return { formError: pourFailedAr[result.reason], values };
+    const fieldErrors: PourFollowUpState['fieldErrors'] = {};
+    for (const e of result.errors) if (e.field === 'testResults' || e.field === 'inspectedBy' || e.field === 'inspectedOn') fieldErrors[e.field] ??= pourErrorsAr[e.code];
+    return { fieldErrors, values };
+  }
+  revalidatePath('/', 'layout');
+  redirect(`${pourPath(id)}?done=followup`);
 }
