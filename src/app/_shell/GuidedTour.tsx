@@ -8,7 +8,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { tourTextAr as t } from '../messages.ar';
-import { bubblePlacement, isTall, presentSteps, spotlight, type Box, type TourStep } from './tour';
+import { bubblePlacement, isTall, presentSteps, spotlight, TOUR_SEEN_KEY, type Box, type TourStep } from './tour';
 import styles from './tour.module.css';
 
 const PAD = 6;
@@ -18,8 +18,24 @@ const visible = (anchor: string) => {
   return !!el && el.getClientRects().length > 0;
 };
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+// The "seen" mark (tourStart in tour.ts). A browser that keeps no storage counts as "seen", so the tour never comes back on every visit.
+const seenHere = () => {
+  try {
+    return window.localStorage.getItem(TOUR_SEEN_KEY) === '1';
+  } catch {
+    return true;
+  }
+};
+const markSeen = () => {
+  try {
+    window.localStorage.setItem(TOUR_SEEN_KEY, '1');
+  } catch {
+    // Nothing to keep: see seenHere.
+  }
+};
 
-export function GuidedTour({ steps }: { steps: readonly TourStep[] }) {
+/** `once`: open only if this device has not seen the tour (a member's first visit). Closing it, any way, marks it seen. */
+export function GuidedTour({ steps, once = false }: { steps: readonly TourStep[]; once?: boolean }) {
   const [shown, setShown] = useState<TourStep[] | null>(null);
   const [index, setIndex] = useState(0);
   const [box, setBox] = useState<Box | null>(null);
@@ -28,8 +44,8 @@ export function GuidedTour({ steps }: { steps: readonly TourStep[] }) {
 
   // The steps whose element is on this page (a member without money has fewer). Measured once the page is drawn.
   useEffect(() => {
-    setShown(presentSteps(steps, visible));
-  }, [steps]);
+    setShown(once && seenHere() ? [] : presentSteps(steps, visible));
+  }, [steps, once]);
 
   const step = shown?.[index] ?? null;
 
@@ -64,7 +80,8 @@ export function GuidedTour({ steps }: { steps: readonly TourStep[] }) {
 
   const close = useCallback(() => {
     setShown([]);
-    // Drop ?tour=1 so going back or reloading does not start it again.
+    markSeen();
+    // Drop ?tour=1 (or ?welcome=1) so going back or reloading does not start it again.
     window.history.replaceState(null, '', window.location.pathname);
   }, []);
 

@@ -2,7 +2,8 @@
 // React, so every rule here is unit-tested; GuidedTour.tsx only measures the page and draws.
 //
 // Decisions:
-//  - The tour opens only on request (/?tour=1, from «المزيد» or the assistant), never by itself: it reads nothing and writes nothing.
+//  - The tour opens on request (/?tour=1, from «المزيد» or the assistant), and by itself only once for a new user (tourStart below).
+//    It reads nothing and writes nothing on the server; the "seen" mark stays on the device.
 //  - Each step names an element by its data-tour attribute. A step whose element is not on the page is skipped, so a member without
 //    money (no «المصروفات» tab, no quick-expense button, D11) simply gets a shorter tour.
 //  - Geometry is in viewport pixels (getBoundingClientRect), which are physical: here top/left are coordinates, not layout, so they do
@@ -18,6 +19,22 @@ export interface TourStep {
 export const TOUR_PARAM = 'tour';
 /** Where the tour starts: the home screen, with ?tour=1. */
 export const TOUR_PATH = `/?${TOUR_PARAM}=1`;
+
+/**
+ * Where the tour opens by itself (owner's decision of 2 Dec 2026, «الجمع بينهما»):
+ *  - an owner, once, right after creating the first project (the wizard sends them home with ?welcome=1);
+ *  - a member (engineer or contractor, who never sees the wizard), once per device, the first time the home screen opens.
+ * Anyone can open it again from «المزيد» or the assistant (?tour=1). The "seen" mark is kept on the device only (no table).
+ */
+export const TOUR_SEEN_KEY = 'rakeeza.tour-seen';
+
+export type TourStart = 'now' | 'once' | 'no';
+
+/** 'now': open it; 'once': open it unless this device has seen it; 'no': do not. The flag 'tour' (R6) is checked apart. */
+export function tourStart(input: { asked: boolean; firstProject: boolean; isOwner: boolean }): TourStart {
+  if (input.asked || (input.firstProject && input.isOwner)) return 'now';
+  return input.isOwner ? 'no' : 'once';
+}
 
 export interface Box {
   top: number;

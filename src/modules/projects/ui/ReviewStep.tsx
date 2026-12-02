@@ -12,7 +12,7 @@ import { validateBudget, validateProjectDetails } from '../domain/project-setup'
 import { createFirstProjectAction } from './actions';
 import { LayersIcon, UsersIcon, WalletIcon } from './icons';
 import { wizardTextAr } from './messages.ar';
-import { PROJECT_HOME_PATH, SETUP_BUDGET_PATH, SETUP_DETAILS_PATH } from './routes';
+import { PROJECT_HOME_PATH, PROJECT_WELCOME_PATH, SETUP_BUDGET_PATH, SETUP_DETAILS_PATH } from './routes';
 import { useWizardDraft } from './use-wizard-draft';
 import { WizardShell } from './WizardShell';
 import styles from './wizard.module.css';
@@ -38,7 +38,7 @@ export function ReviewStep({ template }: { template: TemplatePhase[] }) {
       const result = await createFirstProjectAction(draft);
       if (result.ok) {
         clear();
-        router.replace(PROJECT_HOME_PATH);
+        router.replace(result.firstProject ? PROJECT_WELCOME_PATH : PROJECT_HOME_PATH);
         router.refresh();
         return;
       }

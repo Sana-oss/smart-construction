@@ -84,7 +84,7 @@ export function tripoliDate(offsetDays: number): string {
  * Walks the first-project wizard (designs S02.1, S02.2, S02.3, S02.5) and waits for the dashboard.
  * Spent before the app: 5,000 (the journey test checks the total). Each page is checked for sideways scrolling.
  */
-export async function createFirstProjectThroughUi(page: Page, projectName: string) {
+export async function createFirstProjectThroughUi(page: Page, projectName: string, options: { keepTour?: boolean } = {}) {
   // Step 1: project details.
   await expectNoSidewaysScroll(page);
   await page.getByLabel('اسم المشروع').fill(projectName);
@@ -113,6 +113,12 @@ export async function createFirstProjectThroughUi(page: Page, projectName: strin
   await expect(page.getByText(projectName)).toBeVisible();
   await page.getByRole('button', { name: 'فتح لوحة المشروع' }).click();
   await expect(page.getByRole('heading', { name: 'لوحة المشروع' })).toBeVisible();
+  // The owner's very first project opens the guided tour once (/?welcome=1, 2 Dec 2026); a later project does not. Tests that are
+  // not about the tour skip it; tour.spec.ts keeps it (keepTour).
+  if (!options.keepTour && new URL(page.url()).searchParams.get('welcome') === '1') {
+    await page.getByRole('dialog').getByRole('button', { name: 'تخطَّ الجولة' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  }
 }
 
 /**
