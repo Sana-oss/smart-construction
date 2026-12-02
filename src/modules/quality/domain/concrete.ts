@@ -19,6 +19,12 @@ export const POUR_MIX_REF_MAX = 80;
 export const POUR_DELIVERY_REF_MAX = 40;
 export const POUR_NOTE_MAX = 200;
 export const CUBE_SAMPLES_MAX = 1000;
+/** Engineering review §5.2 (0049): the pour record's added fields, all optional and typed by the owner. */
+export const POUR_ELEMENT_TYPES = ['footing', 'column', 'beam', 'slab', 'other'] as const;
+export type PourElementType = (typeof POUR_ELEMENT_TYPES)[number];
+export const POUR_GRADE_MAX = 40;
+export const POUR_TEST_RESULTS_MAX = 300;
+export const POUR_INSPECTOR_MAX = 80;
 /** numeric(10,3): at most 7 digits before the point. */
 const QTY_MAX = new Decimal('9999999.999');
 
@@ -34,6 +40,11 @@ export type PourField =
   | 'curingUntil'
   | 'formworkOn'
   | 'note'
+  | 'elementType'
+  | 'designGrade'
+  | 'testResults'
+  | 'inspectedBy'
+  | 'inspectedOn'
   | 'clientOpId';
 export type PourErrorCode =
   | 'required'
@@ -47,6 +58,7 @@ export type PourErrorCode =
   | 'invalid_date'
   | 'date_in_future'
   | 'before_pour'
+  | 'inspection_in_future'
   | 'invalid_reference';
 export interface PourError {
   field: PourField;
@@ -71,6 +83,15 @@ export interface PourInput {
   /** The engineer's formwork-removal date, copied by the owner (FR-QLT-05). */
   formworkOn?: string | null;
   note?: string | null;
+  /** §5.2: footing, column, beam, slab or other. */
+  elementType?: string | null;
+  /** §5.2: the grade the design requires, as written in the drawings (no default). */
+  designGrade?: string | null;
+  /** §5.2: the required tests' results, as given; usually added later on the pour page. */
+  testResults?: string | null;
+  /** §5.2: the engineer who inspected the reinforcement and formwork, and the date the inspection was approved. */
+  inspectedBy?: string | null;
+  inspectedOn?: string | null;
   /** Made once by the page: a resent form records nothing new (0002's client_op_id). */
   clientOpId?: string | null;
 }
@@ -87,6 +108,11 @@ export interface NewPour {
   curingUntil: string | null;
   formworkOn: string | null;
   note: string | null;
+  elementType: PourElementType | null;
+  designGrade: string | null;
+  testResults: string | null;
+  inspectedBy: string | null;
+  inspectedOn: string | null;
   clientOpId: string;
 }
 
@@ -164,14 +190,71 @@ export function validatePour(
   const curingUntil = reminderDate('curingUntil', input.curingUntil);
   const formworkOn = reminderDate('formworkOn', input.formworkOn);
 
+  const followUp = checkFollowUp(input, today, push);
+
+  const elementTypeRaw = clean(input.elementType) || null;
+  const elementType = elementTypeRaw === null ? null : (POUR_ELEMENT_TYPES as readonly string[]).includes(elementTypeRaw) ? (elementTypeRaw as PourElementType) : null;
+  if (elementTypeRaw !== null && elementType === null) push('elementType', 'invalid_reference');
+  const designGrade = optional('designGrade', input.designGrade, POUR_GRADE_MAX);
+
   const clientOpId = clean(input.clientOpId).toLowerCase();
   if (!isUuid(clientOpId)) push('clientOpId', 'required');
 
   if (errors.length > 0 || qtyM3 === null) return { ok: false, errors };
   return {
     ok: true,
-    value: { element, pouredOn, supplier, qtyM3, cubeSamples, mixRef, deliveryRef, phaseId, curingUntil, formworkOn, note, clientOpId },
+    value: {
+      element,
+      pouredOn,
+      supplier,
+      qtyM3,
+      cubeSamples,
+      mixRef,
+      deliveryRef,
+      phaseId,
+      curingUntil,
+      formworkOn,
+      note,
+      elementType,
+      designGrade,
+      ...followUp,
+      clientOpId,
+    },
   };
+}
+
+export type PourFollowUpField = 'testResults' | 'inspectedBy' | 'inspectedOn';
+export interface PourFollowUp {
+  testResults: string | null;
+  inspectedBy: string | null;
+  inspectedOn: string | null;
+}
+
+/** The test results and the inspection, checked the same way on the add form and on the later update (§5.2). */
+function checkFollowUp(
+  input: Partial<Record<PourFollowUpField, string | null>>,
+  today: string,
+  push: (field: PourField, code: PourErrorCode) => void,
+): PourFollowUp {
+  const testResults = clean(input.testResults) || null;
+  if (testResults !== null && length(testResults) > POUR_TEST_RESULTS_MAX) push('testResults', 'too_long');
+  const inspectedBy = clean(input.inspectedBy) || null;
+  if (inspectedBy !== null && length(inspectedBy) < POUR_TEXT_MIN) push('inspectedBy', 'too_short');
+  else if (inspectedBy !== null && length(inspectedBy) > POUR_INSPECTOR_MAX) push('inspectedBy', 'too_long');
+  const inspectedOn = (input.inspectedOn ?? '').trim() || null;
+  if (inspectedOn !== null && !isIsoDate(inspectedOn)) push('inspectedOn', 'invalid_date');
+  else if (inspectedOn !== null && inspectedOn > today) push('inspectedOn', 'inspection_in_future');
+  return { testResults, inspectedBy, inspectedOn };
+}
+
+/** §5.2: the results and the inspection, updated on the pour page after the pour (the lab's results come days later). */
+export function validatePourFollowUp(
+  input: Partial<Record<PourFollowUpField, string | null>>,
+  today: string,
+): { ok: true; value: PourFollowUp } | { ok: false; errors: PourError[] } {
+  const errors: PourError[] = [];
+  const value = checkFollowUp(input, today, (field, code) => errors.push({ field, code }));
+  return errors.length > 0 ? { ok: false, errors } : { ok: true, value };
 }
 
 // ---------------------------------------------------------------------------------------------------------------

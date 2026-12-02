@@ -218,6 +218,10 @@ read-only share link); hard-blocking phase closure or work start; WhatsApp, supp
   office, drawings reference, last revision date; all optional, typed by the owner, nothing suggested; the code is free text with a
   warning not to present an international code as Libya's. Owner edits, every member reads; own table (projects is money-gated).
 
+- **Pour record (2 Dec, migration 0049; engineering review §5.2):** element type, design grade (typed, no default), inspecting
+  engineer and inspection date (not in the future), test results (text, often added later on the pour page). Photos stay in the
+  phase photos with a link (owner's choice).
+
 ## Rejected / failed approaches
 - SECURITY DEFINER RPCs for checklists (violates the 0004/0006 rule) → triggers + flags instead.
 - Overloading `update_phase_schedule` with a defaulted extra parameter (ambiguous API call) → drop and re-create.

@@ -1,5 +1,6 @@
 import { notFound, redirect } from 'next/navigation';
 import { getSignedInUserId, SIGN_IN_PATH } from '@/modules/identity';
+import { PHOTOS_PATH } from '@/modules/documents';
 import { getMyProject, SETUP_DETAILS_PATH } from '@/modules/projects';
 import { concretePath, concreteTextAr, getPourView, PourDetail } from '@/modules/quality';
 import { BottomNav } from '../../_shell/BottomNav';
@@ -22,7 +23,8 @@ export default async function PourPage({ params, searchParams }: { params: Promi
         pour={pour}
         phaseName={phase?.name ?? null}
         backHref={concretePath(phase?.id)}
-        notice={done === 'added' || done === 'changed' ? done : null}
+        notice={done === 'added' || done === 'changed' || done === 'followup' ? done : null}
+        photosHref={PHOTOS_PATH}
       />
       <BottomNav active={phase ? 'phases' : 'home'} />
     </>

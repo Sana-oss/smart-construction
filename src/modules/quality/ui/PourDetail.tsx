@@ -9,6 +9,7 @@ import { ConfirmFormButton } from './ConfirmFormButton';
 import { deletePourAction, markReminderAction } from './concrete-actions';
 import { BackIcon } from './icons';
 import { concreteTextAr as t } from './messages.ar';
+import { pourFollowUpPath } from './routes';
 import styles from './quality.module.css';
 
 const dateAr = (iso: string) =>
@@ -20,10 +21,12 @@ interface Props {
   pour: PourRecord;
   phaseName: string | null;
   backHref: string;
-  notice?: 'added' | 'changed' | null;
+  notice?: 'added' | 'changed' | 'followup' | null;
+  /** The phase's photos (documents module), for the review's photos before, during and after the pour (§5.2). */
+  photosHref?: string | null;
 }
 
-export function PourDetail({ pour, phaseName, backHref, notice = null }: Props) {
+export function PourDetail({ pour, phaseName, backHref, notice = null, photosHref = null }: Props) {
   const d = t.detail;
   const row = (title: string, value: ReactNode) =>
     value !== null && value !== '' && (
@@ -64,7 +67,7 @@ export function PourDetail({ pour, phaseName, backHref, notice = null }: Props) 
       <div className={styles.scroll}>
         {notice && (
           <p role="status" className={styles.info}>
-            {notice === 'added' ? t.log.added : d.changed}
+            {notice === 'added' ? t.log.added : notice === 'followup' ? d.followUpSaved : d.changed}
           </p>
         )}
         <ul className={styles.list} aria-label={d.pageTitle}>
@@ -80,8 +83,37 @@ export function PourDetail({ pour, phaseName, backHref, notice = null }: Props) 
           {row(d.mixRef, pour.mixRef)}
           {row(d.deliveryRef, pour.deliveryRef)}
           {row(d.phase, phaseName)}
+          {row(d.elementType, pour.elementType ? t.form.elementTypes[pour.elementType] : null)}
+          {row(d.designGrade, pour.designGrade)}
           {row(d.note, pour.note)}
         </ul>
+
+        {/* Engineering review §5.2: the inspection before the pour and the required tests' results, often added later. */}
+        <section aria-labelledby="pour-follow-up">
+          <h2 id="pour-follow-up" className={styles.label}>
+            {d.followUp}
+          </h2>
+          <ul className={styles.list} aria-label={d.followUp}>
+            <li className={styles.listRow}>
+              <span className={styles.rowText}>
+                <strong>{d.inspection}</strong>
+                <small>{d.inspectionValue(pour.inspectedBy, pour.inspectedOn ? dateAr(pour.inspectedOn) : null) || d.noResults}</small>
+              </span>
+            </li>
+            <li className={styles.listRow}>
+              <span className={styles.rowText}>
+                <strong>{d.testResults}</strong>
+                <small>{pour.testResults ?? d.noResults}</small>
+              </span>
+            </li>
+          </ul>
+          <Link href={pourFollowUpPath(pour.id)} className={styles.secondary}>
+            {d.followUp}
+          </Link>
+          <p className={styles.hint}>
+            {t.form.photosHint} {photosHref && <Link href={photosHref}>{t.form.photosLink}</Link>}
+          </p>
+        </section>
 
         <section aria-labelledby="engineer-dates">
           <h2 id="engineer-dates" className={styles.label}>
