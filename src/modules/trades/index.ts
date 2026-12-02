@@ -5,7 +5,7 @@
 
 export { TradePacksScreen } from './ui/TradePacksScreen';
 export { TradePackScreen } from './ui/TradePackScreen';
-export { getAppliedPackCount, getPhasePacksView } from './ui/queries';
-export { tradesTextAr } from './ui/messages.ar';
+export { getAppliedPackCount, getPhasePacksView, getPhasePlansView } from './ui/queries';
+export { planTextAr, tradesTextAr } from './ui/messages.ar';
 export { tradePackPath, tradesPath } from './ui/routes';
 export { isTradeKey, type TradeKey } from './domain/packs';

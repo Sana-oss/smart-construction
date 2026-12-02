@@ -57,3 +57,29 @@ export function gapTextAr(g: PlasterGap, packs: readonly PackRecord[]): string {
   const name = packs.find((p) => p.trade === g.trade)?.title ?? g.trade;
   return g.kind === 'not_created' ? tradesTextAr.gapNotCreated(name) : tradesTextAr.gapIncomplete(name, g.checked, g.total);
 }
+
+/** A pack's plan in a phase (3.22 slice 2; design S29.2 «الميزانية التقديرية»، «ربط الحزمة بعقد ودفعات»; 1 Dec 2026). */
+export const planTextAr = {
+  title: 'الميزانية والعقد',
+  budget: 'الميزانية التقديرية',
+  budgetLabel: 'الميزانية التقديرية · د.ل',
+  budgetHint: 'تقديرك لتكلفة هذه الحزمة. لا تُضاف إلى ميزانية المشروع ولا تغيّر تنبيهاتها.',
+  noBudget: 'لم تُحدَّد',
+  lyd: 'د.ل',
+  contract: 'العقد',
+  contractLabel: 'عقد الحزمة',
+  noContract: 'بلا عقد',
+  noContracts: 'لا عقود في المشروع بعد. أضف العقد من «العقود والدفعات» ثم اربطه هنا.',
+  openContract: 'فتح العقد',
+  save: 'حفظ',
+  saving: 'جارٍ الحفظ…',
+  saved: 'حُفظت الميزانية والعقد.',
+  review: 'راجع الكميات والمواصفات قبل الاعتماد.',
+  listBudget: (amount: string) => `تقديرية ${amount} د.ل`,
+  errors: {
+    invalid_number: 'اكتب مبلغًا، مثل 15000',
+    too_large: 'المبلغ كبير جدًا.',
+    unknown_contract: 'اختر عقدًا من القائمة.',
+    failed: 'تعذّر الحفظ. الميزانية والعقد يعدّلهما مالك المشروع.',
+  },
+};

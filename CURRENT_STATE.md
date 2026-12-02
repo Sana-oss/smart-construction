@@ -13,7 +13,7 @@ which stays switched on (Sundays). Scheduled runs checked on 23 Nov: 09:00, 13:0
 `Arefak-Uni/P12` is a mirror of `main`, updated once a week from the owner's computer (this session cannot reach it). Untracked by rule:
 `.claude/`, `AGENTS.md` (never commit). `.env.local` (public staging URL and key) is git-ignored.
 
-**Database:** migrations `0001`–`0048`, all applied to staging `rakeeza-staging` (0044 engineering review content on 28 Nov; 0045 trade packs on 29 Nov; 0046 learning videos on 30 Nov; 0047 mortar coefficients on 1 Dec; 0048 project design references on 2 Dec). **`0049_pour_log_fields` (2 Dec) is written and NOT yet applied to staging.** Next number: **0050**.
+**Database:** migrations `0001`–`0048`, all applied to staging `rakeeza-staging` (0044 engineering review content on 28 Nov; 0045 trade packs on 29 Nov; 0046 learning videos on 30 Nov; 0047 mortar coefficients on 1 Dec; 0048 project design references on 2 Dec). **`0049_pour_log_fields` and `0050_trade_pack_plans` (2 Dec) are written and NOT yet applied to staging.** Next number: **0051**.
 
 **Last verified (23 Nov, S05/S06 + 3.20 slice 2):** 783 unit tests; 81 DB test files; build OK; full e2e on staging against a PRODUCTION
 build 108 passed / 1 skipped (HEIC) of 109; after merging 3.20 slice 2 into this branch, a new build re-ran offline, receipt, share-report,
