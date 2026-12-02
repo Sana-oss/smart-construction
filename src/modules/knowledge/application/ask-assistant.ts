@@ -9,7 +9,9 @@ import {
   NO_DATA_AR,
   OUT_OF_SCOPE_AR,
   type FactLine,
+  type ScreenLink,
 } from '../domain/assistant';
+import type { GuideScreen } from '../domain/app-guide';
 import type { Citation, KbEntry } from '../domain/phase-guide';
 
 export type ModelResult = { ok: true; text: string; provider?: number; model?: string } | { ok: false; reason: 'quota' | 'unavailable' | 'not_configured' };
@@ -37,13 +39,21 @@ export interface AssistantDeps {
 
 export type AssistantReply =
   | { kind: 'invalid'; error: 'too_short' | 'too_long' }
-  | { kind: 'answered'; question: string; answer: string; cited: { entryId: string; title: string; citation: Citation }[] }
+  | {
+      kind: 'answered';
+      question: string;
+      answer: string;
+      cited: { entryId: string; title: string; citation: Citation }[];
+      /** «افتح» links to app screens (the app guide, 2 Dec 2026): built from the screens the app gave, never from the model's text. */
+      screens: ScreenLink[];
+    }
   /** No model gave a usable answer: the screen says so and shows the facts sheet plainly (owner's decision). */
   | { kind: 'unavailable'; question: string; reason: 'limited' | 'unavailable'; facts: FactLine[] };
 
 export async function askAssistant(
   deps: AssistantDeps,
-  input: { projectId: string; question: string; facts: FactLine[] },
+  /** `screens`: the app screens this user may open (already filtered by access and flags); none = no app guide. */
+  input: { projectId: string; question: string; facts: FactLine[]; screens?: GuideScreen[] },
 ): Promise<AssistantReply> {
   const q = checkQuestion(input.question);
   if (!q.ok) return { kind: 'invalid', error: q.error };
@@ -56,15 +66,16 @@ export async function askAssistant(
     entries = []; // the facts alone can still answer a money or phase question
   }
 
-  const prompt = buildAssistantPrompt(input.facts, entries, question);
-  const r = await deps.ask(prompt, (text) => checkAnswer(text, input.facts, entries, question).ok);
-  const checked = r.ok ? checkAnswer(r.text, input.facts, entries, question) : null;
+  const screens = input.screens ?? [];
+  const prompt = buildAssistantPrompt(input.facts, entries, question, screens);
+  const r = await deps.ask(prompt, (text) => checkAnswer(text, input.facts, entries, question, screens).ok);
+  const checked = r.ok ? checkAnswer(r.text, input.facts, entries, question, screens) : null;
 
   let reply: AssistantReply;
   let row: AssistantLogRow;
   if (r.ok && checked?.ok) {
     const outcome: LogOutcome = checked.answer.includes(OUT_OF_SCOPE_AR) ? 'refused' : checked.answer.includes(NO_DATA_AR) ? 'no_approved_info' : 'answered';
-    reply = { kind: 'answered', question, answer: checked.answer, cited: checked.cited };
+    reply = { kind: 'answered', question, answer: checked.answer, cited: checked.cited, screens: checked.screens };
     row = {
       projectId: input.projectId,
       question,

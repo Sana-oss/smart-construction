@@ -71,7 +71,15 @@ export function AssistantScreen({ action, backHref, withMoney }: Props) {
                 {t.rakeeza} · {t.rakeezaAnswer}
               </span>
               {reply.kind === 'answered' ? (
-                <p>{reply.answer}</p>
+                <>
+                  <p>{reply.answer}</p>
+                  {/* The app guide (2 Dec 2026): links the APP built for screens this user may open; the user taps, nothing opens alone. */}
+                  {reply.screens.map((s) => (
+                    <Link key={s.id} href={s.path} className={styles.secondary}>
+                      {t.openScreen(s.title)}
+                    </Link>
+                  ))}
+                </>
               ) : (
                 <>
                   <p>{reply.reason === 'limited' ? t.limited : t.unavailable}</p>

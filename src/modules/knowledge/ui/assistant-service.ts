@@ -3,12 +3,20 @@
 
 import { createServerSupabase } from '@/platform/supabase/server';
 import { askAssistant, type AssistantReply } from '../application/ask-assistant';
+import type { GuideScreen } from '../domain/app-guide';
 import type { FactLine } from '../domain/assistant';
 import { aiAssistantModel } from '../infra/ai-assistant';
 import { writeAssistantLog } from '../infra/supabase-assistant-log';
 import { listApprovedEntries } from '../infra/supabase-kb-store';
 
-export async function answerQuestion(input: { userId: string; projectId: string; question: string; facts: FactLine[] }): Promise<AssistantReply> {
+export async function answerQuestion(input: {
+  userId: string;
+  projectId: string;
+  question: string;
+  facts: FactLine[];
+  /** The app screens this user may open (the app guide); the app filters them. */
+  screens?: GuideScreen[];
+}): Promise<AssistantReply> {
   const client = await createServerSupabase();
   return askAssistant(
     {
@@ -16,6 +24,6 @@ export async function answerQuestion(input: { userId: string; projectId: string;
       ask: aiAssistantModel(input.userId),
       log: (row) => writeAssistantLog(client, row),
     },
-    { projectId: input.projectId, question: input.question, facts: input.facts },
+    { projectId: input.projectId, question: input.question, facts: input.facts, screens: input.screens },
   );
 }

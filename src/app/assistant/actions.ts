@@ -4,6 +4,8 @@
 // the dashboard writes the facts sheet (it may read finance, materials and quality), the knowledge module asks and checks. The project
 // and the user come from the session, never from the browser; the facts are read with the user's own rights (RLS), so a member without
 // money gets no money line. The AI writes nothing (R7): the only write is the user's own review log row.
+// The app guide (2 Dec 2026, read only): the screens this user may open (their access, D11, and the flags that are on, R6) come from the
+// app's registry, never from the browser; the assistant may only point to one of them.
 
 import { todayInTripoli } from '@/shared-kernel';
 import { getAssistantFacts } from '@/modules/dashboard';
@@ -11,13 +13,18 @@ import { getSignedInUserId } from '@/modules/identity';
 import { answerQuestion, type AssistantState } from '@/modules/knowledge';
 import { getMyProject } from '@/modules/projects';
 import { isFeatureEnabled } from '@/platform/feature-flags';
+import { getVisibleScreens } from '../_shell/screen-registry';
 
 export async function askAssistantAction(_prev: AssistantState, form: FormData): Promise<AssistantState> {
   const [userId, project, on] = await Promise.all([getSignedInUserId(), getMyProject(), isFeatureEnabled('assistant')]);
   if (!userId || !project || !on) return { reply: null, error: 'not_allowed' };
   const raw = form.get('question');
   const question = typeof raw === 'string' ? raw : '';
-  const facts = await getAssistantFacts(project, todayInTripoli());
-  const reply = await answerQuestion({ userId, projectId: project.id, question, facts });
+  const { canSeeMoney, canWriteMoney, isOwner } = project.access;
+  const [facts, screens] = await Promise.all([
+    getAssistantFacts(project, todayInTripoli()),
+    getVisibleScreens({ canSeeMoney, canWriteMoney, isOwner }),
+  ]);
+  const reply = await answerQuestion({ userId, projectId: project.id, question, facts, screens });
   return { reply, error: null };
 }

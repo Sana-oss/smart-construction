@@ -42,13 +42,15 @@ export const assistantTextAr = {
   subtitle: 'استكشف بيانات المشروع المسجلة',
   cardSmall: 'كيف أساعدك؟',
   cardTitle: 'اسأل عن مشروعك',
-  cardBody: 'مصروفاتك ومراحلك وموادك في ملخص واضح',
-  cardBodyNoMoney: 'مراحلك وعيوبك المفتوحة في ملخص واضح',
+  cardBody: 'مصروفاتك ومراحلك وموادك في ملخص واضح، وأين تجد كل شيء في التطبيق',
+  cardBodyNoMoney: 'مراحلك وعيوبك المفتوحة في ملخص واضح، وأين تجد كل شيء في التطبيق',
   questionLabel: 'اكتب سؤالك',
   placeholder: 'كم صرفنا على المشروع؟',
-  /** Quick questions (S32.1 «Quick links»): the design's first, then others the facts sheet can answer. */
-  suggestions: ['كم صرفنا على المشروع؟', 'ما المرحلة الحالية وما حالتها؟', 'هل تجاوزت أي مادة الكمية المسموحة؟'],
-  suggestionsNoMoney: ['ما المرحلة الحالية وما حالتها؟', 'كم عيبًا مفتوحًا في المشروع؟'],
+  /** Quick questions (S32.1 «Quick links»): the design's first, then others the facts sheet can answer; the last one asks the app guide. */
+  suggestions: ['كم صرفنا على المشروع؟', 'ما المرحلة الحالية وما حالتها؟', 'هل تجاوزت أي مادة الكمية المسموحة؟', 'أين أجد تقرير المصروفات؟'],
+  suggestionsNoMoney: ['ما المرحلة الحالية وما حالتها؟', 'كم عيبًا مفتوحًا في المشروع؟', 'أين أضيف صورة من الموقع؟'],
+  /** The app guide (2 Dec 2026): a link under the answer to the screen it names. */
+  openScreen: (title: string) => `افتح: ${title}`,
   ask: 'اسأل',
   asking: 'جارٍ تجهيز الإجابة…',
   privacy: 'يُرسل سؤالك مع ملخص أرقام مشروعك ومراحله (بلا أسماء ولا هواتف ولا ملاحظات) إلى خدمة ذكاء اصطناعي خارجية. يُحفظ السؤال والإجابة في سجل مراجعة لا يراه غيرك.',
