@@ -5,8 +5,9 @@
 import Link from 'next/link';
 import type { PhasePackView } from '../application/packs';
 import { ApplyPackForm } from './ApplyPackForm';
+import { PackPlanForm } from './PackPlanForm';
 import { BackIcon } from './icons';
-import { tradesTextAr as t } from './messages.ar';
+import { planTextAr as p, tradesTextAr as t } from './messages.ar';
 import styles from './trades.module.css';
 
 interface Props {
@@ -18,9 +19,21 @@ interface Props {
   checklistHref: string | null;
   calculatorsHref: string;
   contractsHref: string | null;
+  /**
+   * The pack's plan in this phase (3.22 slice 2; S29.2), for those who may see money; null otherwise. `canEdit`: those who may write
+   * money (the owner). Amounts arrive formatted by the page's domain call (rule R5).
+   */
+  plan: {
+    budget: string | null;
+    budgetRaw: string | null;
+    contract: { id: string; title: string; href: string } | null;
+    contracts: { id: string; title: string }[];
+    canEdit: boolean;
+    saved: boolean;
+  } | null;
 }
 
-export function TradePackScreen({ phase, view, backHref, canApply, checklistHref, calculatorsHref, contractsHref }: Props) {
+export function TradePackScreen({ phase, view, backHref, canApply, checklistHref, calculatorsHref, contractsHref, plan }: Props) {
   const { pack, state } = view;
   return (
     <main className={styles.screen}>
@@ -63,6 +76,44 @@ export function TradePackScreen({ phase, view, backHref, canApply, checklistHref
             </p>
           )}
         </section>
+
+        {plan && (
+          <section aria-labelledby="pack-plan">
+            <h2 id="pack-plan" className={styles.sectionTitle}>
+              {p.title}
+            </h2>
+            {plan.saved && (
+              <p role="status" className={styles.info}>
+                {p.saved}
+              </p>
+            )}
+            <div className={styles.list} role="list" aria-label={p.title}>
+              <div className={styles.row} role="listitem">
+                <span className={styles.rowText}>
+                  <strong>{p.budget}</strong>
+                  <small>{p.review}</small>
+                </span>
+                <span>{plan.budget === null ? p.noBudget : <><bdi dir="ltr">{plan.budget}</bdi> {p.lyd}</>}</span>
+              </div>
+              <div className={styles.row} role="listitem">
+                <span className={styles.rowText}>
+                  <strong>{p.contract}</strong>
+                  <small>{plan.contract ? plan.contract.title : p.noContract}</small>
+                </span>
+                {plan.contract && <Link href={plan.contract.href}>{p.openContract}</Link>}
+              </div>
+            </div>
+            {plan.canEdit && (
+              <PackPlanForm
+                trade={pack.trade}
+                phaseId={phase.id}
+                budgetLyd={plan.budgetRaw}
+                contractId={plan.contract?.id ?? null}
+                contracts={plan.contracts}
+              />
+            )}
+          </section>
+        )}
 
         <section aria-labelledby="pack-mistakes">
           <h2 id="pack-mistakes" className={styles.sectionTitle}>

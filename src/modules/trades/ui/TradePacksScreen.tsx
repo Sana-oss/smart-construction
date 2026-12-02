@@ -1,10 +1,10 @@
 // The trade packs of one phase «حزم التشطيب» (3.22 slice 1; FR-TRD-01, FR-TRD-02; design S29.1). Server Component: the state of each
-// pack comes from the trades domain (packState); this file only displays it. The design's per-pack budget is slice 2.
+// pack comes from the trades domain (packState); this file only displays it. The estimate per pack is slice 2 (1 Dec 2026).
 
 import Link from 'next/link';
 import type { PhasePackView } from '../application/packs';
 import { BackIcon } from './icons';
-import { tradesTextAr as t } from './messages.ar';
+import { planTextAr, tradesTextAr as t } from './messages.ar';
 import { tradePackPath } from './routes';
 import styles from './trades.module.css';
 
@@ -12,12 +12,14 @@ interface Props {
   phase: { id: string; name: string };
   packs: PhasePackView[];
   backHref: string;
+  /** The estimate of each pack, formatted, for those who may see money (3.22 slice 2); empty otherwise. */
+  budgets?: Partial<Record<string, string>>;
 }
 
 const stateAr = (v: PhasePackView) =>
   v.state.kind === 'not_applied' ? t.notApplied : v.state.kind === 'complete' ? t.complete : t.progress(v.state.checked, v.state.total);
 
-export function TradePacksScreen({ phase, packs, backHref }: Props) {
+export function TradePacksScreen({ phase, packs, backHref, budgets = {} }: Props) {
   return (
     <main className={styles.screen}>
       <header className={styles.header}>
@@ -37,7 +39,7 @@ export function TradePacksScreen({ phase, packs, backHref }: Props) {
             <Link key={v.pack.trade} href={tradePackPath(v.pack.trade, phase.id)} className={styles.row}>
               <span className={styles.rowText}>
                 <strong>{v.pack.title}</strong>
-                <small>{stateAr(v)}</small>
+                <small>{[stateAr(v), budgets[v.pack.trade] ? planTextAr.listBudget(budgets[v.pack.trade]!) : null].filter(Boolean).join(' · ')}</small>
               </span>
               {v.pack.status === 'unreviewed' && <span className={styles.tag}>{t.unreviewed}</span>}
             </Link>

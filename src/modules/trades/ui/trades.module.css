@@ -268,3 +268,29 @@
   font-size: 14px;
   font-weight: 700;
 }
+
+/* A pack's plan (3.22 slice 2): the estimate and the contract, and the owner's small form. */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.field + .field {
+  margin-block-start: var(--space-3);
+}
+
+.label {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.input {
+  min-block-size: 48px;
+  padding-inline: var(--space-3);
+  border: 1px solid rgb(255 255 255 / 0.2);
+  border-radius: 12px;
+  background: var(--color-bg);
+  color: inherit;
+  font: inherit;
+}

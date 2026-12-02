@@ -222,6 +222,10 @@ read-only share link); hard-blocking phase closure or work start; WhatsApp, supp
   engineer and inspection date (not in the future), test results (text, often added later on the pour page). Photos stay in the
   phase photos with a link (owner's choice).
 
+- **3.22 slice 2, pack estimate and contract (2 Dec, migration 0050; design S29.2):** per pack and phase, the owner's estimate
+  (money) and one of the project's contracts (weak reference). An estimate only: not a budget line, finance untouched. Read with money
+  access, written by the owner.
+
 ## Rejected / failed approaches
 - SECURITY DEFINER RPCs for checklists (violates the 0004/0006 rule) → triggers + flags instead.
 - Overloading `update_phase_schedule` with a defaulted extra parameter (ambiguous API call) → drop and re-create.

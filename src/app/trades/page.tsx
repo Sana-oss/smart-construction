@@ -1,7 +1,8 @@
 import { notFound, redirect } from 'next/navigation';
 import { getSignedInUserId, SIGN_IN_PATH } from '@/modules/identity';
 import { getMyProject, phasePath, SETUP_DETAILS_PATH } from '@/modules/projects';
-import { getPhasePacksView, tradesTextAr, TradePacksScreen } from '@/modules/trades';
+import { formatAmount } from '@/shared-kernel';
+import { getPhasePacksView, getPhasePlansView, tradesTextAr, TradePacksScreen } from '@/modules/trades';
 import { isFeatureEnabled } from '@/platform/feature-flags';
 import { BottomNav } from '../_shell/BottomNav';
 
@@ -17,10 +18,15 @@ export default async function TradesPage({ searchParams }: { searchParams: Promi
   const { phase: phaseId } = await searchParams;
   const phase = project.phases.find((p) => p.id === phaseId);
   if (!phase) notFound();
-  const packs = await getPhasePacksView(project.id, phase.id);
+  const [packs, plans] = await Promise.all([
+    getPhasePacksView(project.id, phase.id),
+    project.access.canSeeMoney ? getPhasePlansView(project.id, phase.id) : Promise.resolve([]),
+  ]);
+  // 3.22 slice 2: each pack's estimate, money, for those who may see it (RLS returns nothing to the others anyway).
+  const budgets = Object.fromEntries(plans.filter((p) => p.budgetLyd).map((p) => [p.trade, formatAmount(p.budgetLyd!)]));
   return (
     <>
-      <TradePacksScreen phase={{ id: phase.id, name: phase.name }} packs={packs} backHref={phasePath(phase.id)} />
+      <TradePacksScreen phase={{ id: phase.id, name: phase.name }} packs={packs} backHref={phasePath(phase.id)} budgets={budgets} />
       <BottomNav active="phases" />
     </>
   );
