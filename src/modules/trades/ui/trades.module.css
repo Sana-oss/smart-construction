@@ -294,3 +294,8 @@
   color: inherit;
   font: inherit;
 }
+
+/* An amount with its currency never splits across lines. */
+.nowrap {
+  white-space: nowrap;
+}

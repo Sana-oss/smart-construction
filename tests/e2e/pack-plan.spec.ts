@@ -45,4 +45,6 @@ test('the owner records a pack estimate and links one of the project contracts',
   // The packs list shows the estimate.
   await page.goto(`/trades?phase=${phaseId}`);
   await expect(page.getByRole('navigation', { name: 'حزم التشطيب' }).getByRole('link').first()).toContainText('تقديرية 15,000 د.ل');
+  // On one line, never «د.ل» alone under the number.
+  await expect(page.getByText('تقديرية 15,000 د.ل', { exact: true })).toHaveCSS('white-space', 'nowrap');
 });
