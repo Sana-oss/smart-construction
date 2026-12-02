@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { FactLine } from '../domain/assistant';
 import { ENGINEER_LINE_AR, NO_DATA_AR, OUT_OF_SCOPE_AR } from '../domain/assistant';
+import type { GuideScreen } from '../domain/app-guide';
 import type { KbEntry } from '../domain/phase-guide';
 import { askAssistant, type AssistantDeps, type AssistantLogRow, type ModelResult } from './ask-assistant';
 
@@ -97,5 +98,21 @@ describe('askAssistant', () => {
       },
     });
     expect(await askAssistant(d, input)).toMatchObject({ kind: 'answered' });
+  });
+  it('points to an app screen the app gave, and tries the next model when a marker was not given', async () => {
+    const screens: GuideScreen[] = [{ id: 'S14.1', title: 'مصروف سريع', does: 'تسجيل مصروف جديد', path: '/expenses/new', access: 'money', flag: null }];
+    const { d, logs } = deps([
+      { ok: true, text: 'افتح [S2].' },
+      { ok: true, text: 'سجّله من المصروف السريع [S1].', provider: 1, model: 'm' },
+    ]);
+    const r = await askAssistant(d, { ...input, question: 'أين أسجل مصروفًا؟', screens });
+    expect(r).toEqual({
+      kind: 'answered',
+      question: 'أين أسجل مصروفًا؟',
+      answer: 'سجّله من المصروف السريع.',
+      cited: [],
+      screens: [{ id: 'S14.1', title: 'مصروف سريع', path: '/expenses/new' }],
+    });
+    expect(logs[0]).toMatchObject({ outcome: 'answered', answer: 'سجّله من المصروف السريع.' });
   });
 });

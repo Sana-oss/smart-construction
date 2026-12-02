@@ -13,6 +13,7 @@ import {
   withoutListMarkers,
   type FactLine,
 } from './assistant';
+import type { GuideScreen } from './app-guide';
 import type { KbEntry } from './phase-guide';
 
 // Placeholders only: no engineering content (CLAUDE.md).
@@ -105,7 +106,7 @@ describe('buildAssistantPrompt', () => {
 describe('checkAnswer', () => {
   it('accepts an answer whose numbers all come from the facts', () => {
     const r = checkAnswer('المصروف المسجل ١٢٥٬٠٠٠ د.ل من ميزانية 450,000 د.ل، أي 27%.', facts, [], 'كم صرفنا؟');
-    expect(r).toEqual({ ok: true, answer: 'المصروف المسجل ١٢٥٬٠٠٠ د.ل من ميزانية 450,000 د.ل، أي 27%.', cited: [] });
+    expect(r).toEqual({ ok: true, answer: 'المصروف المسجل ١٢٥٬٠٠٠ د.ل من ميزانية 450,000 د.ل، أي 27%.', cited: [], screens: [] });
   });
 
   it('refuses an answer that computes a number not given (e.g. the remaining amount)', () => {
@@ -122,6 +123,7 @@ describe('checkAnswer', () => {
       ok: true,
       answer: `افحص هذا. وهذا أيضًا. ${ENGINEER_LINE_AR}`,
       cited: [{ entryId: 'e1', title: 'عنوان تجريبي', citation: { reviewedBy: 'م. مراجع', reviewedOn: '2026-11-28', source: 'مصدر تجريبي' } }],
+      screens: [],
     });
   });
 
@@ -198,5 +200,52 @@ describe('checkAnswer and bracket tags', () => {
   it('does not count a number inside a removed tag, and refuses an answer that was only a tag', () => {
     expect(checkAnswer('المصروف 125,000 د.ل. [المصدر 7]', facts, [], 'كم؟')).toMatchObject({ ok: true, answer: 'المصروف 125,000 د.ل.' });
     expect(checkAnswer('[بيانات المشروع]', facts, [], 'س؟')).toEqual({ ok: false, error: 'empty' });
+  });
+});
+
+describe('the app guide: screens (2 Dec 2026, read only)', () => {
+  const screens: GuideScreen[] = [
+    { id: 'S14.1', title: 'مصروف سريع', does: 'تسجيل مصروف جديد', path: '/expenses/new', access: 'money', flag: null },
+    { id: 'S28.1', title: 'العيوب', does: 'متابعة العيوب المفتوحة', path: '/issues', access: 'member', flag: null },
+  ];
+
+  it('leaves the prompt as before when no screen is given', () => {
+    const { system, user } = buildAssistantPrompt(facts, [], 'س؟');
+    expect(user).not.toContain('شاشات التطبيق');
+    expect(system).not.toContain('[S1]');
+  });
+
+  it('lists the screens with their markers, without their paths', () => {
+    const { system, user } = buildAssistantPrompt(facts, [], 'أين أسجل مصروفًا؟', screens);
+    expect(user).toContain('شاشات التطبيق:\n[S1] مصروف سريع: تسجيل مصروف جديد\n[S2] العيوب: متابعة العيوب المفتوحة');
+    expect(user).not.toContain('/expenses/new');
+    expect(system).toContain('[S1]');
+    expect(system).toContain('لا تكتب روابط');
+  });
+
+  it('turns [S1] into the app own link, once, and takes the marker out', () => {
+    const r = checkAnswer('سجّل المصروف من شاشة المصروف السريع [S1]. ثم راجعه [ S1 ].', facts, [], 'أين أسجل مصروفًا؟', screens);
+    expect(r).toEqual({
+      ok: true,
+      answer: 'سجّل المصروف من شاشة المصروف السريع. ثم راجعه.',
+      cited: [],
+      screens: [{ id: 'S14.1', title: 'مصروف سريع', path: '/expenses/new' }],
+    });
+  });
+
+  it('refuses a marker of a screen that was not given (e.g. hidden from a member without money)', () => {
+    expect(checkAnswer('افتح [S3].', facts, [], 'س؟', screens)).toEqual({ ok: false, error: 'unknown_screen' });
+    expect(checkAnswer('افتح [S1].', facts, [], 'س؟')).toEqual({ ok: false, error: 'unknown_screen' });
+  });
+
+  it('does not count the marker number as an invented number, and adds no engineer line', () => {
+    const r = checkAnswer('العيوب هنا [S2].', facts, [], 'أين العيوب؟', screens);
+    expect(r).toMatchObject({ ok: true, answer: 'العيوب هنا.' });
+  });
+
+  it('keeps at most three links', () => {
+    const many: GuideScreen[] = Array.from({ length: 5 }, (_, i) => ({ ...screens[1], id: `x${i}` }));
+    const r = checkAnswer('هنا [S1] [S2] [S3] [S4] [S5].', facts, [], 'س؟', many);
+    expect(r.ok && r.screens.map((s) => s.id)).toEqual(['x0', 'x1', 'x2']);
   });
 });
