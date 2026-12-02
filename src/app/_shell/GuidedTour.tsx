@@ -8,7 +8,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { tourTextAr as t } from '../messages.ar';
-import { bubblePlacement, presentSteps, spotlight, type Box, type TourStep } from './tour';
+import { bubblePlacement, isTall, presentSteps, spotlight, type Box, type TourStep } from './tour';
 import styles from './tour.module.css';
 
 const PAD = 6;
@@ -46,7 +46,10 @@ export function GuidedTour({ steps }: { steps: readonly TourStep[] }) {
   // Bring the step's element into view, then follow it while anything scrolls or the screen turns.
   useEffect(() => {
     if (!step) return;
-    element(step.anchor)?.scrollIntoView({ block: 'center', behavior: reducedMotion() ? 'auto' : 'smooth' });
+    const el = element(step.anchor);
+    // A tall element (see isTall) goes to the top of the screen, so its first lines are highlighted and the bubble sits below them.
+    const tall = !!el && isTall({ top: 0, left: 0, width: 0, height: el.getBoundingClientRect().height }, window.innerHeight);
+    el?.scrollIntoView({ block: tall ? 'start' : 'center', behavior: reducedMotion() ? 'auto' : 'smooth' });
     measure();
     const frame = requestAnimationFrame(measure);
     document.addEventListener('scroll', measure, { capture: true, passive: true });

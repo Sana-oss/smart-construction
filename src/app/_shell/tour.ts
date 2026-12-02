@@ -31,16 +31,35 @@ export function presentSteps(steps: readonly TourStep[], isPresent: (anchor: str
   return steps.filter((s) => isPresent(s.anchor));
 }
 
-/** The bubble goes on the half of the screen the highlighted element is NOT in, so it never covers it. */
+/**
+ * The share of the screen's height a highlight may take. An element taller than this (the home list on a phone) is scrolled to the
+ * top and only its upper part is highlighted, so the bubble keeps the lower part of the screen (live test of 2 Dec 2026).
+ */
+export const TALL_SHARE = 0.55;
+
+/** Whether the element is too tall to highlight whole with room left for the bubble. */
+export function isTall(target: Box, viewportHeight: number): boolean {
+  return target.height > viewportHeight * TALL_SHARE;
+}
+
+/**
+ * The bubble goes on the half of the screen the highlighted element is NOT in, so it never covers it. A tall element starts at the
+ * top of the screen, so its bubble goes at the bottom.
+ */
 export function bubblePlacement(target: Box, viewportHeight: number): 'top' | 'bottom' {
+  if (isTall(target, viewportHeight)) return 'bottom';
   return target.top + target.height / 2 > viewportHeight / 2 ? 'top' : 'bottom';
 }
 
-/** The highlight around the element: `pad` pixels larger on every side, kept inside the viewport. */
+/**
+ * The highlight around the element: `pad` pixels larger on every side, kept inside the viewport. A tall element is cut at
+ * TALL_SHARE of the screen's height.
+ */
 export function spotlight(target: Box, pad: number, viewport: { width: number; height: number }): Box {
   const top = Math.max(0, target.top - pad);
   const left = Math.max(0, target.left - pad);
-  const bottom = Math.min(viewport.height, target.top + target.height + pad);
+  const limit = isTall(target, viewport.height) ? viewport.height * TALL_SHARE : viewport.height;
+  const bottom = Math.min(limit, target.top + target.height + pad);
   const right = Math.min(viewport.width, target.left + target.width + pad);
   return { top, left, width: Math.max(0, right - left), height: Math.max(0, bottom - top) };
 }
