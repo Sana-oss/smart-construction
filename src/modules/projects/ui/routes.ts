@@ -7,6 +7,9 @@ export const SETUP_REVIEW_PATH = '/setup/review';
 export const PROJECTS_PATH = '/projects';
 /** Where an owner with a project lands (the dashboard later, FR-DSH-01). */
 export const PROJECT_HOME_PATH = '/';
+/** Added by the wizard when the owner's very first project was just created (the home screen opens the guided tour once). */
+export const WELCOME_PARAM = 'welcome';
+export const PROJECT_WELCOME_PATH = `${PROJECT_HOME_PATH}?${WELCOME_PARAM}=1`;
 /** Phases screen (design S09.1) and one phase's status and dates. */
 export const PHASES_PATH = '/phases';
 /** The project's design references (engineering review §5.4): read by every member, edited by the owner. */

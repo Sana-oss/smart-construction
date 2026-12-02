@@ -1,6 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 import { loadEnvConfig } from '@next/env';
-import { VERCEL_STATE_FILE } from './tests/e2e/vercel-share.setup';
+import { E2E_STATE_FILE } from './tests/e2e/vercel-share.setup';
 
 // End-to-end tests (week-1 task 15: NFR-SEC-01 stranger test through the app, NFR-USE-02 phone first).
 // They drive a real browser at phone size against a running app, which talks to the STAGING Supabase project.
@@ -25,11 +25,12 @@ export default defineConfig({
   timeout: 120_000,
   expect: { timeout: 15_000 },
   reporter: [['list'], ['html', { open: 'never' }]],
-  // Vercel site behind Vercel's sign-in: E2E_VERCEL_SHARE_URL (a temporary share link) lets the tests in.
+  // The browser state every test starts from: the guided tour marked seen, and on a Vercel site behind Vercel's sign-in,
+  // the access cookie from E2E_VERCEL_SHARE_URL (a temporary share link). See tests/e2e/vercel-share.setup.ts.
   globalSetup: './tests/e2e/vercel-share.setup.ts',
   use: {
     baseURL,
-    storageState: process.env.E2E_VERCEL_SHARE_URL ? VERCEL_STATE_FILE : undefined,
+    storageState: E2E_STATE_FILE,
     locale: 'ar-LY',
     timezoneId: 'Africa/Tripoli',
     trace: 'retain-on-failure',

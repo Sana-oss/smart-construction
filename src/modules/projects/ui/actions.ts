@@ -12,7 +12,8 @@ import { toFieldErrors } from './field-errors';
 import { createFailedAr, wizardTextAr, type SetupFieldErrors } from './messages.ar';
 
 export type CreateProjectState =
-  | { ok: true }
+  // firstProject: the owner had no project before (none active, owned or invited): the home screen opens the guided tour once.
+  | { ok: true; firstProject: boolean }
   | { ok: false; message: string; fieldErrors?: SetupFieldErrors; needsConfirmation?: boolean };
 
 const TEXT_FIELDS = [
@@ -43,13 +44,14 @@ function sanitize(raw: unknown): WizardDraft {
 
 export async function createFirstProjectAction(raw: unknown): Promise<CreateProjectState> {
   const gateway = supabaseProjectGateway(await createServerSupabase());
+  const firstProject = (await gateway.activeProjectIds()).length === 0;
   const result = await createFirstProject(gateway, sanitize(raw));
 
   if (result.ok) {
     // The new project is the one the owner works on now.
     await writeActiveProjectCookie(result.projectId);
     revalidatePath('/', 'layout');
-    return { ok: true };
+    return { ok: true, firstProject };
   }
   switch (result.kind) {
     case 'invalid':

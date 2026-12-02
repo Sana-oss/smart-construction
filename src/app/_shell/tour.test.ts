@@ -1,11 +1,26 @@
 import { describe, expect, it } from 'vitest';
-import { bubblePlacement, isTall, presentSteps, spotlight, TALL_SHARE, TOUR_PATH, type TourStep } from './tour';
+import { bubblePlacement, isTall, presentSteps, spotlight, TALL_SHARE, TOUR_PATH, tourStart, type TourStep } from './tour';
 
 const step = (anchor: string): TourStep => ({ anchor, title: anchor, body: anchor });
 
 describe('TOUR_PATH', () => {
   it('opens the home screen with ?tour=1', () => {
     expect(TOUR_PATH).toBe('/?tour=1');
+  });
+});
+
+describe('tourStart', () => {
+  it('opens when asked (?tour=1), for anyone', () => {
+    expect(tourStart({ asked: true, firstProject: false, isOwner: true })).toBe('now');
+    expect(tourStart({ asked: true, firstProject: false, isOwner: false })).toBe('now');
+  });
+  it('opens for an owner right after the first project, and otherwise never by itself', () => {
+    expect(tourStart({ asked: false, firstProject: true, isOwner: true })).toBe('now');
+    expect(tourStart({ asked: false, firstProject: false, isOwner: true })).toBe('no');
+  });
+  it('opens once per device for a member (engineer or contractor), who never sees the wizard', () => {
+    expect(tourStart({ asked: false, firstProject: false, isOwner: false })).toBe('once');
+    expect(tourStart({ asked: false, firstProject: true, isOwner: false })).toBe('once');
   });
 });
 
