@@ -32,6 +32,15 @@ export const FORECAST_MIN_SPAN_DAYS = 60;
 
 export type NotEnoughReason = 'too_few_points' | 'too_short_span' | 'too_far_ahead' | 'target_before_data';
 
+/**
+ * Where the forecast starts from (owner's decision q23, 3 Dec 2026):
+ *   'line'       the trend line itself at the target date;
+ *   'last_trend' the latest recorded value, moved by the line's slope for the days to the target. It follows a price that sits
+ *                far from its long-run line (the dollar in December 2026) instead of pulling it back to the line.
+ * forecastSeries backtests both and keeps the one that was less wrong on the past.
+ */
+export type ForecastMethod = 'line' | 'last_trend';
+
 export type Forecast =
   | {
       ok: true;
@@ -67,7 +76,7 @@ function dayNumber(date: string): number {
 const pct = (from: Decimal, to: Decimal) => to.minus(from).div(from).times(100).toFixed(2);
 
 /** The value expected on `target` ("YYYY-MM-DD"), with its range, from the dated values; or why the data is not enough. */
-export function forecastAt(values: readonly DatedValue[], target: string): Forecast {
+export function forecastAt(values: readonly DatedValue[], target: string, method: ForecastMethod = 'line'): Forecast {
   const pts = [...values].map((v) => ({ day: dayNumber(v.date), date: v.date, y: new D(v.value) })).sort((a, b) => a.day - b.day);
   const n = pts.length;
   if (n < FORECAST_MIN_POINTS) return { ok: false, reason: 'too_few_points', points: n };
@@ -100,7 +109,7 @@ export function forecastAt(values: readonly DatedValue[], target: string): Forec
   const s = sse.div(n - 2).sqrt();
 
   const x0 = new D(targetDay - first.day);
-  const expected = line(x0);
+  const expected = method === 'line' ? line(x0) : latest.y.plus(slope.times(targetDay - latest.day));
   const spread = tValue(n - 2).times(s).times(new D(1).plus(new D(1).div(n)).plus(x0.minus(meanX).pow(2).div(sxx)).sqrt());
   const low = Decimal.max(expected.minus(spread), 0); // a price is never below zero
   const high = expected.plus(spread);
@@ -148,12 +157,17 @@ interface PastTrial {
 }
 
 /** Every past value that could be "forecast" `horizonDays` ahead from the values known then (within the window), and how it went. */
-function pastTrials(values: readonly DatedValue[], horizonDays: number, windowDays: number | null): PastTrial[] {
+function pastTrials(
+  values: readonly DatedValue[],
+  horizonDays: number,
+  windowDays: number | null,
+  method: ForecastMethod = 'line',
+): PastTrial[] {
   const pts = [...values].sort((a, b) => dayNumber(a.date) - dayNumber(b.date));
   const trials: PastTrial[] = [];
   for (const actual of pts) {
     const known = inWindow(pts, dayNumber(actual.date) - horizonDays, windowDays);
-    const f = forecastAt(known, actual.date);
+    const f = forecastAt(known, actual.date, method);
     if (!f.ok) continue;
     const y = new D(actual.value);
     if (y.isZero() || f.expected.isZero()) continue;
@@ -194,12 +208,14 @@ export function backtest(values: readonly DatedValue[], horizonDays: number, win
 //   2. Sort those fractions and cut off the most extreme 5% at each end; what is left is where 90% of past mistakes fell.
 //   3. The range = expected × (1 + smallest kept fraction) .. expected × (1 + largest kept fraction).
 // The screen then says, honestly, "in the past the real value fell inside this range N times out of 10".
-// Which part of the past to draw the line through (q22) is chosen the same way: each candidate window is backtested, and the one with
-// the smallest mean error wins; the screen shows which window was used.
+// Which part of the past to draw the line through (q22), and whether to start from the line or from the latest value (q23), are
+// chosen the same way: each candidate is backtested, and the one with the smallest mean error wins; the screen shows which was used.
 // ---------------------------------------------------------------------------------------------------------------------------------
 
 /** Candidate windows in days (null = all the history), longest first, so a tie keeps more data. Design values (q22). */
 export const FORECAST_WINDOWS: readonly (number | null)[] = [null, 365, 180];
+/** Candidate methods, simplest first, so a tie keeps the line (q23). */
+export const FORECAST_METHODS: readonly ForecastMethod[] = ['line', 'last_trend'];
 /** Share of past mistakes the range should cover (q21: "9 times out of 10"). */
 export const FORECAST_RANGE_COVERAGE = '0.9';
 /** Below this many past trials, the past mistakes say too little: the range falls back to the formula, and the screen says so. */
@@ -209,6 +225,8 @@ export type SeriesForecast =
   | (Extract<Forecast, { ok: true }> & {
       /** How many days of history the line was drawn through; null = all of it. */
       windowDays: number | null;
+      /** Whether the forecast starts from the line or from the latest value (q23). */
+      method: ForecastMethod;
       /** Days from the latest value to the target. */
       horizonDays: number;
       /** Where the range came from: the method's past mistakes (q21), or the formula when the past is too short to test. */
@@ -241,20 +259,24 @@ export function forecastSeries(values: readonly DatedValue[], target: string): S
   const latestDay = dayNumber(all[all.length - 1]!.date);
   const horizonDays = Math.max(1, dayNumber(target) - latestDay);
 
-  // q22: backtest every window that can still forecast this far ahead; keep the smallest mean error (ties keep the longer window).
-  let best: { windowDays: number | null; forecast: Extract<Forecast, { ok: true }>; trials: PastTrial[] } | null = null;
+  // q22, q23: backtest every window and method that can still forecast this far ahead; keep the smallest mean error (a tie keeps
+  // the one tried first: the longer window, then the line).
+  type Candidate = { windowDays: number | null; method: ForecastMethod; forecast: Extract<Forecast, { ok: true }>; trials: PastTrial[] };
+  let best: Candidate | null = null;
   for (const windowDays of FORECAST_WINDOWS) {
-    const forecast = forecastAt(inWindow(all, latestDay, windowDays), target);
-    if (!forecast.ok) continue;
-    const trials = pastTrials(all, horizonDays, windowDays);
-    if (trials.length < FORECAST_MIN_TRIALS) continue;
-    if (best === null || meanPct(trials).lt(meanPct(best.trials))) best = { windowDays, forecast, trials };
+    for (const method of FORECAST_METHODS) {
+      const forecast = forecastAt(inWindow(all, latestDay, windowDays), target, method);
+      if (!forecast.ok) continue;
+      const trials = pastTrials(all, horizonDays, windowDays, method);
+      if (trials.length < FORECAST_MIN_TRIALS) continue;
+      if (best === null || meanPct(trials).lt(meanPct(best.trials))) best = { windowDays, method, forecast, trials };
+    }
   }
 
   if (best === null) {
     // Too little past to test: the formula's range on all the data, labelled as such on the screen.
     const b = backtest(all, horizonDays);
-    return { ...plain, windowDays: null, horizonDays, range: 'formula', ...b };
+    return { ...plain, windowDays: null, method: 'line', horizonDays, range: 'formula', ...b };
   }
 
   // q21: the range from where 90% of the past mistakes fell.
@@ -273,6 +295,7 @@ export function forecastSeries(values: readonly DatedValue[], target: string): S
     lowPct: pct(forecast.last, low),
     highPct: pct(forecast.last, high),
     windowDays: best.windowDays,
+    method: best.method,
     horizonDays,
     range: 'past_errors',
     tested: trials.length,

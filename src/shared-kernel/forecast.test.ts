@@ -60,6 +60,15 @@ describe('forecastAt', () => {
     expect(forecastAt(straight, day(-1))).toEqual({ ok: false, reason: 'target_before_data', points: 7 });
   });
 
+  it("'last_trend' starts from the latest value and adds the line's slope", () => {
+    // The ±4 zig-zag is symmetric around the middle, so the slope stays 0.5 a day; the latest value is 145 + 4 = 149.
+    const f = forecastAt(noisy, day(120), 'last_trend');
+    expect(f.ok).toBe(true);
+    if (!f.ok) return;
+    expect(f.expected.toFixed(3)).toBe('164.000'); // 149 + 0.5 × 30
+    expect(forecastAt(straight, day(120), 'last_trend')).toEqual(forecastAt(straight, day(120))); // the same on an exact line
+  });
+
   it('never gives a price below zero', () => {
     const falling = [0, 15, 30, 45, 60, 75, 90].map((d, i) => ({ date: day(d), value: String(Math.max(1, 90 - d) + (i % 2 === 0 ? 3 : 0)) }));
     const f = forecastAt(falling, day(170));
@@ -103,7 +112,8 @@ describe('forecastSeries (range from past mistakes, q21; window by backtest, q22
     expect(f.expected.toFixed(3)).toBe('163.000');
     expect(f.low.toFixed(3)).toBe('163.000');
     expect(f.high.toFixed(3)).toBe('163.000');
-    expect(f).toMatchObject({ range: 'past_errors', windowDays: null, horizonDays: 28, meanErrorPct: '0.00', insideRangePct: '100' });
+    // Both methods are exact on a line; the tie keeps the simpler one.
+    expect(f).toMatchObject({ range: 'past_errors', windowDays: null, method: 'line', horizonDays: 28, meanErrorPct: '0.00', insideRangePct: '100' });
     expect(f.tested).toBeGreaterThanOrEqual(FORECAST_MIN_TRIALS);
   });
 
@@ -130,11 +140,22 @@ describe('forecastSeries (range from past mistakes, q21; window by backtest, q22
     expect(f.expected.toFixed(3)).toBe('162.000'); // the recent line: 100 + 2 × (135 − 104)
   });
 
+  it('starts from the latest value when that was less wrong on the past (q23)', () => {
+    // A rising line with a step up of 20 every 26 weeks: the line through all of it lags behind; starting from the latest value
+    // and adding the slope does better a month ahead.
+    const steps = weekly(130, (i) => 100 + 0.5 * i + 20 * Math.floor(i / 26));
+    const f = forecastSeries(steps, day(129 * 7 + 28));
+    expect(f.ok).toBe(true);
+    if (!f.ok) return;
+    expect(f.method).toBe('last_trend');
+    expect(f.expected.gt(f.last)).toBe(true);
+  });
+
   it('with too short a past to test, keeps the formula range and says so', () => {
     const f = forecastSeries(straight, day(120));
     expect(f.ok).toBe(true);
     if (!f.ok) return;
-    expect(f).toMatchObject({ range: 'formula', windowDays: null, tested: 0, meanErrorPct: null });
+    expect(f).toMatchObject({ range: 'formula', windowDays: null, method: 'line', tested: 0, meanErrorPct: null });
     expect(f.expected.toFixed(3)).toBe('160.000');
   });
 

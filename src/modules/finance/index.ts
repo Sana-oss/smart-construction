@@ -1,5 +1,6 @@
 // Public API of the finance module. Other code imports ONLY from "@/modules/finance".
-// Owns tables: budget_categories, expenses, exchange_rates, contracts, payments, change_orders, obligations, expected_income.
+// Owns tables: budget_categories, expenses, exchange_rates, contracts, payments, change_orders, obligations, expected_income,
+// market_rates (global, written only by the weekly job as market_writer; 0051).
 
 // Domain (pure)
 export { budgetSummary, spentShareOfBudget, totalSpent, type BudgetSummary } from './domain/budget';
@@ -106,3 +107,9 @@ export { OfflineSync } from './ui/OfflineSync';
 export { SyncScreen } from './ui/SyncScreen';
 export { offlineTextAr } from './ui/messages.ar';
 export { SYNC_PATH } from './ui/routes';
+
+// Market exchange rate (FR-FIN-14, D12): the weekly job's use case, its two server-only adapters, and the day parser
+export { marketDayFrom, type MarketDay } from './domain/market-rate';
+export { recordTodaysRate, MARKET_RATE_SOURCE, type RecordRateResult, type RateSource, type RateStore } from './application/record-market-rate';
+export { fulusRateSource } from './infra/fulus-rate-source';
+export { marketWriterStore } from './infra/market-writer-store';

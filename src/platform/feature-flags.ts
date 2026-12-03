@@ -12,7 +12,9 @@ import { createServerSupabase } from './supabase/server';
 // 'trades' (29 Nov 2026): the trade packs (3.22). Same rule: no row = on; ('trades', false) = off.
 // 'videos' (30 Nov 2026): the learning videos (0046). Same rule: no row = on; ('videos', false) = off.
 // 'tour' (2 Dec 2026): the guided tour «جولة في التطبيق» (phase B of docs/ai_agent_audit.md). Same rule: no row = on; ('tour', false) = off.
-export type FeatureFlag = 'offline' | 'handover' | 'voice' | 'assistant' | 'trades' | 'videos' | 'tour';
+// 'forecast' (3 Dec 2026, D13, FR-DEC-06): the price forecast and the weekly market-rate job. Row inserted ON by migration 0051;
+// ('forecast', false) switches both off.
+export type FeatureFlag = 'offline' | 'handover' | 'voice' | 'assistant' | 'trades' | 'videos' | 'tour' | 'forecast';
 
 export const isFeatureEnabled = cache(async (flag: FeatureFlag): Promise<boolean> => {
   const supabase = await createServerSupabase();
