@@ -33,7 +33,10 @@ master section 8. Before changing scope or a decision, check `docs/project_chang
 - ~~Engineer/contractor accounts~~ — **reversed by the owner on 21 Nov 2026 (decision D11, change register):** several projects per owner and
   project members (owner / engineer / contractor, invited by phone number, money visibility set per member) ARE in scope. The read-only share link stays.
 - Hard-blocking phase closure or work start. Warn, require explicit owner confirmation, and log it (decision D2).
-- WhatsApp integration, supplier integrations, or live exchange-rate feeds.
+- WhatsApp integration, or supplier integrations (ordering or syncing with suppliers' systems).
+- ~~Live exchange-rate feeds~~ — **reversed by the owner on 3 Dec 2026 (decision D12, change register):** fetching Libyan market material
+  prices and the exchange rate from an outside source, for the continue-or-stop decision (3.7), IS in scope. Price forecasting stays
+  excluded; manual entry (3.10, 3.18) stays as the fallback. The sources are not decided yet: ask before building.
 
 **Built on internal analysis, not proven user demand:** 3.20 (offline) and 3.23 (stock count and handover). Keep each behind a
 feature flag (`offline`, `handover` in `feature_flags`) so it can be switched off without rebuilding anything else.
