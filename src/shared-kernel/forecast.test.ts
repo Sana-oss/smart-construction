@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { backtest, FORECAST_MIN_POINTS, FORECAST_MIN_SPAN_DAYS, forecastAt, type DatedValue } from './forecast';
+import {
+  backtest,
+  FORECAST_MIN_POINTS,
+  FORECAST_MIN_SPAN_DAYS,
+  FORECAST_MIN_TRIALS,
+  forecastAt,
+  forecastSeries,
+  type DatedValue,
+} from './forecast';
 
 // Test fixtures only: made-up series to check the arithmetic, not prices of any real material.
 
@@ -79,5 +87,59 @@ describe('backtest', () => {
 
   it('says nothing could be tested when the past is too short', () => {
     expect(backtest(straight, 30)).toEqual({ tested: 0, meanErrorPct: null, insideRangePct: null });
+  });
+});
+
+/** `n` weekly values from day 0, value = f(week index). */
+const weekly = (n: number, f: (i: number) => number): DatedValue[] =>
+  Array.from({ length: n }, (_, i) => ({ date: day(i * 7), value: String(f(i)) }));
+
+describe('forecastSeries (range from past mistakes, q21; window by backtest, q22)', () => {
+  it('on an exact line: no past mistakes, so the range is the expected value itself', () => {
+    const line = weekly(60, (i) => 100 + i);
+    const f = forecastSeries(line, day(59 * 7 + 28));
+    expect(f.ok).toBe(true);
+    if (!f.ok) return;
+    expect(f.expected.toFixed(3)).toBe('163.000');
+    expect(f.low.toFixed(3)).toBe('163.000');
+    expect(f.high.toFixed(3)).toBe('163.000');
+    expect(f).toMatchObject({ range: 'past_errors', windowDays: null, horizonDays: 28, meanErrorPct: '0.00', insideRangePct: '100' });
+    expect(f.tested).toBeGreaterThanOrEqual(FORECAST_MIN_TRIALS);
+  });
+
+  it('builds the range from where about 9 in 10 past mistakes fell, around the expected value', () => {
+    // A rising line with a repeating zig-zag of ±6, ±3, 0: the past mistakes vary, so the range has width.
+    const zig = [6, -3, 0, 3, -6, 0];
+    const f = forecastSeries(weekly(80, (i) => 200 + i + zig[i % 6]!), day(79 * 7 + 28));
+    expect(f.ok).toBe(true);
+    if (!f.ok) return;
+    expect(f.range).toBe('past_errors');
+    expect(f.low.lt(f.expected) && f.expected.lt(f.high)).toBe(true);
+    expect(Number(f.insideRangePct)).toBeGreaterThanOrEqual(90);
+    expect(Number(f.lowPct)).toBeLessThan(Number(f.changePct));
+    expect(Number(f.highPct)).toBeGreaterThan(Number(f.changePct));
+  });
+
+  it('picks the window that did best on the past: a recent window after the trend changed', () => {
+    // Flat at 100 for two years, then rising 2 a week for the last 30 weeks: the whole history drags the line flat and misses.
+    const regime = weekly(134, (i) => (i < 104 ? 100 : 100 + 2 * (i - 104)));
+    const f = forecastSeries(regime, day(133 * 7 + 14));
+    expect(f.ok).toBe(true);
+    if (!f.ok) return;
+    expect(f.windowDays).toBe(180);
+    expect(f.expected.toFixed(3)).toBe('162.000'); // the recent line: 100 + 2 × (135 − 104)
+  });
+
+  it('with too short a past to test, keeps the formula range and says so', () => {
+    const f = forecastSeries(straight, day(120));
+    expect(f.ok).toBe(true);
+    if (!f.ok) return;
+    expect(f).toMatchObject({ range: 'formula', windowDays: null, tested: 0, meanErrorPct: null });
+    expect(f.expected.toFixed(3)).toBe('160.000');
+  });
+
+  it('says the data is not enough exactly as forecastAt does', () => {
+    expect(forecastSeries(straight.slice(0, 3), day(100))).toEqual({ ok: false, reason: 'too_few_points', points: 3 });
+    expect(forecastSeries(straight, day(181))).toEqual({ ok: false, reason: 'too_far_ahead', points: 7 });
   });
 });

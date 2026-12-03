@@ -130,30 +130,153 @@ export interface Backtest {
   insideRangePct: string | null;
 }
 
-/**
- * How wrong this method would have been on the past: for each recorded value, forecast it `horizonDays` ahead from the values known
- * that many days before it, and compare. The screen shows this next to the forecast (D13), so the owner sees how far to trust it.
- */
-export function backtest(values: readonly DatedValue[], horizonDays: number): Backtest {
+/** The values from the last `windowDays` days before (and including) `untilDay`; all values up to it when the window is null. */
+function inWindow<T extends { date: string }>(pts: readonly T[], untilDay: number, windowDays: number | null): T[] {
+  return pts.filter((p) => {
+    const d = dayNumber(p.date);
+    return d <= untilDay && (windowDays === null || d >= untilDay - windowDays);
+  });
+}
+
+interface PastTrial {
+  /** (actual − expected) / expected: how far off the forecast was, as a fraction of what it said. */
+  relError: Decimal;
+  /** |expected − actual| / actual × 100, the error the owner reads. */
+  absErrorPct: Decimal;
+  /** Whether the actual value fell inside the formula's range. */
+  insideFormula: boolean;
+}
+
+/** Every past value that could be "forecast" `horizonDays` ahead from the values known then (within the window), and how it went. */
+function pastTrials(values: readonly DatedValue[], horizonDays: number, windowDays: number | null): PastTrial[] {
   const pts = [...values].sort((a, b) => dayNumber(a.date) - dayNumber(b.date));
-  let tested = 0;
-  let errorSum = new D(0);
-  let inside = 0;
+  const trials: PastTrial[] = [];
   for (const actual of pts) {
-    const cutoff = dayNumber(actual.date) - horizonDays;
-    const known = pts.filter((p) => dayNumber(p.date) <= cutoff);
+    const known = inWindow(pts, dayNumber(actual.date) - horizonDays, windowDays);
     const f = forecastAt(known, actual.date);
     if (!f.ok) continue;
     const y = new D(actual.value);
-    if (y.isZero()) continue;
-    tested += 1;
-    errorSum = errorSum.plus(f.expected.minus(y).abs().div(y).times(100));
-    if (y.gte(f.low) && y.lte(f.high)) inside += 1;
+    if (y.isZero() || f.expected.isZero()) continue;
+    trials.push({
+      relError: y.minus(f.expected).div(f.expected),
+      absErrorPct: f.expected.minus(y).abs().div(y).times(100),
+      insideFormula: y.gte(f.low) && y.lte(f.high),
+    });
   }
-  if (tested === 0) return { tested: 0, meanErrorPct: null, insideRangePct: null };
+  return trials;
+}
+
+const meanPct = (trials: readonly PastTrial[]) =>
+  trials.reduce((s, t) => s.plus(t.absErrorPct), new D(0)).div(trials.length);
+
+/**
+ * How wrong this method would have been on the past: for each recorded value, forecast it `horizonDays` ahead from the values known
+ * that many days before it (only the last `windowDays` of them, when given), and compare. The screen shows this next to the forecast
+ * (D13), so the owner sees how far to trust it.
+ */
+export function backtest(values: readonly DatedValue[], horizonDays: number, windowDays: number | null = null): Backtest {
+  const trials = pastTrials(values, horizonDays, windowDays);
+  if (trials.length === 0) return { tested: 0, meanErrorPct: null, insideRangePct: null };
+  const inside = trials.filter((t) => t.insideFormula).length;
   return {
-    tested,
-    meanErrorPct: errorSum.div(tested).toFixed(2),
-    insideRangePct: new D(inside).div(tested).times(100).toFixed(0),
+    tested: trials.length,
+    meanErrorPct: meanPct(trials).toFixed(2),
+    insideRangePct: new D(inside).div(trials.length).times(100).toFixed(0),
+  };
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------------
+// The forecast the screen shows (owner's decisions q21 and q22, 3 Dec 2026; docs/forecast_plan.md section 6.1).
+//
+// The first test on the real dollar series showed the textbook range above is too narrow: it says "95%" but caught only 35–72% of the
+// real values, because the Libyan dollar jumps. So the range shown is built from the method's own past mistakes instead (q21):
+//   1. Backtest: forecast every past value from what was known `horizon` days before it, and note how far off it was, as a fraction.
+//   2. Sort those fractions and cut off the most extreme 5% at each end; what is left is where 90% of past mistakes fell.
+//   3. The range = expected × (1 + smallest kept fraction) .. expected × (1 + largest kept fraction).
+// The screen then says, honestly, "in the past the real value fell inside this range N times out of 10".
+// Which part of the past to draw the line through (q22) is chosen the same way: each candidate window is backtested, and the one with
+// the smallest mean error wins; the screen shows which window was used.
+// ---------------------------------------------------------------------------------------------------------------------------------
+
+/** Candidate windows in days (null = all the history), longest first, so a tie keeps more data. Design values (q22). */
+export const FORECAST_WINDOWS: readonly (number | null)[] = [null, 365, 180];
+/** Share of past mistakes the range should cover (q21: "9 times out of 10"). */
+export const FORECAST_RANGE_COVERAGE = '0.9';
+/** Below this many past trials, the past mistakes say too little: the range falls back to the formula, and the screen says so. */
+export const FORECAST_MIN_TRIALS = 10;
+
+export type SeriesForecast =
+  | (Extract<Forecast, { ok: true }> & {
+      /** How many days of history the line was drawn through; null = all of it. */
+      windowDays: number | null;
+      /** Days from the latest value to the target. */
+      horizonDays: number;
+      /** Where the range came from: the method's past mistakes (q21), or the formula when the past is too short to test. */
+      range: 'past_errors' | 'formula';
+      /** The backtest at this window and horizon: how many past values were tried, the mean error, and how often the actual value
+       *  fell inside a range built the same way as this one. */
+      tested: number;
+      meanErrorPct: string | null;
+      insideRangePct: string | null;
+    })
+  | { ok: false; reason: NotEnoughReason; points: number };
+
+/** The fractions at the two ends of the middle `coverage` share of the sorted errors (nearest rank, no interpolation). */
+function middleShare(sorted: readonly Decimal[], coverage: Decimal): { lo: Decimal; hi: Decimal } {
+  const m = sorted.length;
+  const tail = new D(1).minus(coverage).div(2).times(m);
+  const loIdx = Math.min(m - 1, tail.floor().toNumber());
+  const hiIdx = Math.max(0, m - 1 - tail.floor().toNumber());
+  return { lo: sorted[loIdx]!, hi: sorted[hiIdx]! };
+}
+
+/**
+ * The value expected on `target`, with a range from the method's own past mistakes and the window that did best on the past; or why
+ * the data is not enough. This is what the screen shows (FR-DEC-06).
+ */
+export function forecastSeries(values: readonly DatedValue[], target: string): SeriesForecast {
+  const all = [...values].sort((a, b) => dayNumber(a.date) - dayNumber(b.date));
+  const plain = forecastAt(all, target);
+  if (!plain.ok) return plain;
+  const latestDay = dayNumber(all[all.length - 1]!.date);
+  const horizonDays = Math.max(1, dayNumber(target) - latestDay);
+
+  // q22: backtest every window that can still forecast this far ahead; keep the smallest mean error (ties keep the longer window).
+  let best: { windowDays: number | null; forecast: Extract<Forecast, { ok: true }>; trials: PastTrial[] } | null = null;
+  for (const windowDays of FORECAST_WINDOWS) {
+    const forecast = forecastAt(inWindow(all, latestDay, windowDays), target);
+    if (!forecast.ok) continue;
+    const trials = pastTrials(all, horizonDays, windowDays);
+    if (trials.length < FORECAST_MIN_TRIALS) continue;
+    if (best === null || meanPct(trials).lt(meanPct(best.trials))) best = { windowDays, forecast, trials };
+  }
+
+  if (best === null) {
+    // Too little past to test: the formula's range on all the data, labelled as such on the screen.
+    const b = backtest(all, horizonDays);
+    return { ...plain, windowDays: null, horizonDays, range: 'formula', ...b };
+  }
+
+  // q21: the range from where 90% of the past mistakes fell.
+  const { forecast, trials } = best;
+  const sorted = trials.map((t) => t.relError).sort((a, b) => a.comparedTo(b));
+  const { lo, hi } = middleShare(sorted, new D(FORECAST_RANGE_COVERAGE));
+  const inside = trials.filter((t) => t.relError.gte(lo) && t.relError.lte(hi)).length;
+  const expected = forecast.expected;
+  // The range always contains the expected value, and a price is never below zero.
+  const low = Decimal.max(Decimal.min(expected.times(new D(1).plus(lo)), expected), 0);
+  const high = Decimal.max(expected.times(new D(1).plus(hi)), expected);
+  return {
+    ...forecast,
+    low: money(low),
+    high: money(high),
+    lowPct: pct(forecast.last, low),
+    highPct: pct(forecast.last, high),
+    windowDays: best.windowDays,
+    horizonDays,
+    range: 'past_errors',
+    tested: trials.length,
+    meanErrorPct: meanPct(trials).toFixed(2),
+    insideRangePct: new D(inside).div(trials.length).times(100).toFixed(0),
   };
 }
