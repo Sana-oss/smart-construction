@@ -36,7 +36,18 @@ delete from public.project_members where project_id in (select id from e2e_proje
 set local session_replication_role = origin;
 delete from public.outbox_events where project_id in (select id from e2e_projects);
 delete from public.audit_log where project_id in (select id from e2e_projects) or actor_id in (select id from e2e_users);
+-- Market prices (0052, tests/e2e/market.spec.ts) are global, so deleting the accounts would leave them (their author becomes null).
+-- The test reviewer's suggestions and the prices made from them go first; the materials it added go after the accounts, once the
+-- test projects' quantity lines that point at them are gone.
+create temporary table e2e_market_materials on commit drop as
+  select id from public.market_materials where created_by in (select id from e2e_users);
+delete from public.market_material_prices where suggestion_id in
+  (select id from public.market_price_suggestions where suggested_by in (select id from e2e_users))
+  or material_id in (select id from e2e_market_materials);
+delete from public.market_price_suggestions where suggested_by in (select id from e2e_users)
+  or material_id in (select id from e2e_market_materials);
 delete from auth.users where id in (select id from e2e_users);
+delete from public.market_materials where id in (select id from e2e_market_materials);
 
 -- How many test accounts were removed (0 is fine).
 select count(*) as deleted_test_accounts from e2e_users;
