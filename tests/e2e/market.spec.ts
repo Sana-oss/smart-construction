@@ -50,7 +50,7 @@ test.describe.serial('market prices and their review (FR-MAT-11, 12, 14)', () =>
     // A suggestion with a link that is not a web page is refused and keeps what was typed (FR-MAT-12: no price without its source).
     await page.getByLabel(/^المادة/).selectOption({ label: `${material} · طن` });
     await page.getByLabel(/^السعر/).fill('1,250');
-    await page.getByLabel(/^تاريخ النشرة/).fill(tripoliDate(-2));
+    await page.getByLabel(/^تاريخ السعر/).fill(tripoliDate(-2));
     await page.getByLabel(/^رابط النشرة/).fill('not a link');
     await page.getByRole('button', { name: 'إضافة إلى القائمة' }).click();
     await expect(page.getByText('اكتب رابط صفحة يبدأ بـ https://')).toBeVisible();
