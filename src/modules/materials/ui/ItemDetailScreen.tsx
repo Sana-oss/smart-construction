@@ -6,9 +6,11 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { formatAmount } from '@/shared-kernel';
 import type { ItemDetail } from '../application/quantities';
+import type { LineMarketPrice, MarketMaterial } from '../domain/market';
 import { ConfirmActionButton } from './ConfirmActionButton';
 import { BackIcon } from './icons';
-import { qtyTextAr } from './messages.ar';
+import { linkItemToMarketAction } from './market-actions';
+import { marketTextAr, qtyTextAr } from './messages.ar';
 import { deleteItemAction } from './quantity-actions';
 import { MATERIALS_PATH, purchasePath } from './routes';
 import styles from './materials.module.css';
@@ -17,7 +19,7 @@ const t = qtyTextAr.item;
 const dayMonthAr = (iso: string) =>
   new Intl.DateTimeFormat('ar-LY', { day: 'numeric', month: 'long', timeZone: 'Africa/Tripoli' }).format(new Date(`${iso}T12:00:00Z`));
 
-export type ItemNotice = 'added' | 'purchased' | 'expense_pending' | 'expense_finished' | 'not_deleted' | null;
+export type ItemNotice = 'added' | 'purchased' | 'expense_pending' | 'expense_finished' | 'not_deleted' | 'linked' | 'unlinked' | 'link_failed' | null;
 
 interface Props {
   detail: ItemDetail;
@@ -25,9 +27,11 @@ interface Props {
   notice?: ItemNotice;
   /** The app's action that makes the missing expense of one purchase (it needs finance, so it comes from the app). */
   finishExpense: (purchaseId: string) => () => Promise<void>;
+  /** The line's market price and the list to link it (FR-MAT-11, FR-MAT-12); null while the 'forecast' flag is off. */
+  market?: { materials: MarketMaterial[]; market: LineMarketPrice } | null;
 }
 
-export function ItemDetailScreen({ detail, phaseName, notice = null, finishExpense }: Props) {
+export function ItemDetailScreen({ detail, phaseName, notice = null, finishExpense, market = null }: Props) {
   const { item, progress, purchases } = detail;
   const last = purchases[0];
   const unit = (v: Parameters<typeof formatAmount>[0], label: string) => (
@@ -50,6 +54,9 @@ export function ItemDetailScreen({ detail, phaseName, notice = null, finishExpen
     expense_pending: t.expensePendingNotice,
     expense_finished: t.expenseFinished,
     not_deleted: t.cannotDelete,
+    linked: marketTextAr.line.linked,
+    unlinked: marketTextAr.line.unlinked,
+    link_failed: marketTextAr.line.linkFailed,
   };
 
   return (
@@ -66,7 +73,7 @@ export function ItemDetailScreen({ detail, phaseName, notice = null, finishExpen
 
       <div className={styles.scroll}>
         {notice && (
-          <p role="status" className={notice === 'expense_pending' || notice === 'not_deleted' ? styles.errorSummary : styles.info}>
+          <p role="status" className={notice === 'expense_pending' || notice === 'not_deleted' || notice === 'link_failed' ? styles.errorSummary : styles.info}>
             {noticeText[notice]}
           </p>
         )}
@@ -88,6 +95,8 @@ export function ItemDetailScreen({ detail, phaseName, notice = null, finishExpen
           {item.source && row(t.source, item.source, '')}
           {item.verifiedBy && row(t.verifiedBy, item.verifiedBy, '')}
         </ul>
+
+        {market && <MarketSection itemId={item.id} linkedId={item.marketMaterialId ?? null} {...market} />}
 
         <section aria-labelledby="purchases-title">
           <h2 id="purchases-title" className={styles.label}>
@@ -133,5 +142,59 @@ export function ItemDetailScreen({ detail, phaseName, notice = null, finishExpen
         </Link>
       </div>
     </main>
+  );
+}
+
+const m = marketTextAr.line;
+
+/** FR-MAT-12: the market price of a linked line (its city's, else the general one); FR-MAT-11: link or unlink the line. */
+function MarketSection({ itemId, linkedId, materials, market }: { itemId: string; linkedId: string | null; materials: MarketMaterial[]; market: LineMarketPrice }) {
+  return (
+    <section aria-labelledby="market-title">
+      <h2 id="market-title" className={styles.label}>
+        {m.title}
+      </h2>
+      {market.kind === 'price' ? (
+        <ul className={styles.list} aria-label={m.title}>
+          <li className={styles.listRow}>
+            <span className={styles.rowText}>
+              <strong>{market.scope === 'city' && market.price.city ? m.city(market.price.city) : m.general}</strong>
+              <small>
+                {m.dated(dayMonthAr(market.price.observedOn))} ·{' '}
+                <a href={market.price.sourceUrl} target="_blank" rel="noopener noreferrer nofollow" className={styles.linkButton}>
+                  {m.source}
+                </a>
+              </small>
+            </span>
+            <span className={styles.rowValue}>
+              <bdi dir="ltr">{formatAmount(market.price.priceLyd)}</bdi> {m.perUnit(market.marketUnit)}
+            </span>
+          </li>
+        </ul>
+      ) : (
+        <p className={styles.hint}>{market.kind === 'other_unit' ? m.otherUnit(market.marketUnit) : market.kind === 'no_price' ? m.noPrice : m.notLinked}</p>
+      )}
+      {market.kind === 'price' && <p className={styles.hint}>{m.note}</p>}
+      {materials.length > 0 && (
+        <form action={linkItemToMarketAction.bind(null, itemId)} data-write="">
+          <div className={styles.field}>
+            <label htmlFor="marketMaterialId" className={styles.label}>
+              {m.linkLabel}
+            </label>
+            <select id="marketMaterialId" name="marketMaterialId" className={styles.input} defaultValue={linkedId ?? ''}>
+              <option value="">{m.linkNone}</option>
+              {materials.map((x) => (
+                <option key={x.id} value={x.id}>
+                  {x.name} · {x.unit}
+                </option>
+              ))}
+            </select>
+          </div>
+          <button type="submit" className={styles.secondary}>
+            {m.linkSubmit}
+          </button>
+        </form>
+      )}
+    </section>
   );
 }

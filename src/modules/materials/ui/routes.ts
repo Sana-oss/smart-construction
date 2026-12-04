@@ -36,3 +36,6 @@ export const purchasePath = (itemId: string) => `/materials/items/${itemId}/purc
 export const STOCK_PATH = '/materials/stock';
 /** One line's counts and the form to count it. */
 export const stockItemPath = (itemId: string) => `${STOCK_PATH}/${itemId}`;
+
+/** Review of market prices (FR-MAT-14): reviewers only; anyone else gets «not found». Behind the feature flag 'forecast'. */
+export const MARKET_REVIEW_PATH = '/market-review';

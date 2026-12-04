@@ -4,7 +4,7 @@ import { DOCUMENTS_PATH, PHOTOS_PATH } from '@/modules/documents';
 import { DECISION_PATH } from '@/modules/decisions';
 import { ASSISTANT_PATH } from '@/modules/knowledge';
 import { BUDGET_PATH, CASHFLOW_PATH, RATES_PATH, SYNC_PATH } from '@/modules/finance';
-import { PRICES_PATH } from '@/modules/materials';
+import { getMarketReviewView, MARKET_REVIEW_PATH, marketTextAr, PRICES_PATH } from '@/modules/materials';
 import { getSignedInUserId, MEMBERS_PATH, SETTINGS_PATH, SHARE_PATH, SIGN_IN_PATH, SignOutButton } from '@/modules/identity';
 import { WEEKLY_REPORT_PATH } from '@/modules/notifications';
 import { DESIGN_REFS_PATH, getMyProject, PROJECTS_PATH, SETUP_DETAILS_PATH } from '@/modules/projects';
@@ -29,6 +29,8 @@ export default async function MorePage() {
   const showAssistant = await isFeatureEnabled('assistant');
   // Phase B (2 Dec 2026): the guided tour, for every member (feature flag 'tour').
   const showTour = await isFeatureEnabled('tour');
+  // FR-MAT-14: the review of market prices, for reviewers only (market_reviewers, 0052; feature flag 'forecast').
+  const review = (await isFeatureEnabled('forecast')) ? await getMarketReviewView().catch(() => null) : null;
 
   const row = (href: string, title: string, note: string) => (
     <Link href={href} className={`${styles.row} ${styles.link}`}>
@@ -63,6 +65,7 @@ export default async function MorePage() {
             {showAssistant && row(ASSISTANT_PATH, t.assistant, t.assistantNote)}
             {showTour && row(TOUR_PATH, t.tour, t.tourNote)}
             {showSync && row(SYNC_PATH, t.sync, t.syncNote)}
+            {review && row(MARKET_REVIEW_PATH, marketTextAr.review.moreLink, marketTextAr.review.moreNote(review.pending.length))}
             {row(SETTINGS_PATH, t.settings, t.settingsNote)}
           </div>
           <div className={styles.account}>

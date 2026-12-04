@@ -4,10 +4,11 @@
 // quantities. No design screen for this form: built from the design's form fields (change register).
 
 import Link from 'next/link';
-import { useActionState } from 'react';
+import { useActionState, type ChangeEvent } from 'react';
+import type { MarketMaterial } from '../domain/market';
 import type { ItemField } from '../domain/quantities';
 import { BackIcon } from './icons';
-import { qtyTextAr } from './messages.ar';
+import { marketTextAr, qtyTextAr } from './messages.ar';
 import { addItemAction, type ItemFormState } from './quantity-actions';
 import styles from './materials.module.css';
 
@@ -18,15 +19,31 @@ export function ItemForm({
   phases,
   backHref,
   initial = {},
+  marketMaterials = [],
 }: {
   phases: { id: string; name: string }[];
   backHref: string;
   /** Values a calculator pre-filled (1 Dec 2026); what the owner typed and sent wins. */
   initial?: Partial<Record<ItemField, string>>;
+  /** FR-MAT-11: the market list to pick from (empty while the 'forecast' flag is off: the form is as before). */
+  marketMaterials?: MarketMaterial[];
 }) {
   const [state, formAction, pending] = useActionState(addItemAction, {} as ItemFormState);
   const errors = state.fieldErrors ?? {};
-  const values = state.values ?? initial;
+  const values: Partial<Record<ItemField | 'marketMaterialId', string>> = state.values ?? initial;
+  // Picking a market material fills its name and market unit (plan q6: the market unit, so its price applies as is); the owner may
+  // still change them. «Other» leaves what is typed.
+  const onPick = (e: ChangeEvent<HTMLSelectElement>) => {
+    const picked = marketMaterials.find((x) => x.id === e.currentTarget.value);
+    const form = e.currentTarget.form;
+    if (!picked || !form) return;
+    const set = (name: string, value: string) => {
+      const el = form.elements.namedItem(name);
+      if (el instanceof HTMLInputElement) el.value = value;
+    };
+    set('material', picked.name);
+    set('unit', picked.unit);
+  };
   const star = <span aria-hidden="true">*</span>;
   const optional = <small className={styles.optional}>({qtyTextAr.optional})</small>;
   const describedBy = (name: ItemField, hint: boolean) =>
@@ -86,6 +103,31 @@ export function ItemForm({
             </p>
           )}
           <p className={styles.hint}>{qtyTextAr.requiredHint}</p>
+          {marketMaterials.length > 0 && (
+            <div className={styles.field}>
+              <label htmlFor="marketMaterialId" className={styles.label}>
+                {marketTextAr.pick.label} {optional}
+              </label>
+              <select
+                id="marketMaterialId"
+                name="marketMaterialId"
+                className={styles.input}
+                defaultValue={values.marketMaterialId ?? ''}
+                onChange={onPick}
+                aria-describedby="marketMaterialId-hint"
+              >
+                <option value="">{marketTextAr.pick.none}</option>
+                {marketMaterials.map((x) => (
+                  <option key={x.id} value={x.id}>
+                    {x.name} · {x.unit}
+                  </option>
+                ))}
+              </select>
+              <p id="marketMaterialId-hint" className={styles.hint}>
+                {marketTextAr.pick.hint}
+              </p>
+            </div>
+          )}
           {input('material', t.material, { required: true })}
           {input('unit', t.unit, { required: true, hint: t.unitHint })}
           {input('plannedQty', t.plannedQty, { required: true, numeric: true })}

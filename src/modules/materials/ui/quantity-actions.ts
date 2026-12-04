@@ -10,11 +10,12 @@ import { getMyProject } from '@/modules/projects';
 import { createServerSupabase } from '@/platform/supabase/server';
 import { addItem, deleteItem } from '../application/quantities';
 import type { ItemField } from '../domain/quantities';
+import { supabaseMarketStore } from '../infra/supabase-market-store';
 import { supabaseQuantityStore } from '../infra/supabase-quantity-store';
 import { qtyErrorsAr, qtyFailedAr } from './messages.ar';
 import { itemPath, MATERIALS_PATH } from './routes';
 
-const FIELDS = ['material', 'unit', 'plannedQty', 'wastePct', 'phaseId', 'source', 'verifiedBy'] as const;
+const FIELDS = ['marketMaterialId', 'material', 'unit', 'plannedQty', 'wastePct', 'phaseId', 'source', 'verifiedBy'] as const;
 type Field = (typeof FIELDS)[number];
 
 export interface ItemFormState {
@@ -32,7 +33,10 @@ export async function addItemAction(_prev: ItemFormState, form: FormData): Promi
   if (values.phaseId && !project.phases.some((p) => p.id === values.phaseId.trim().toLowerCase())) {
     return { fieldErrors: { phaseId: qtyErrorsAr.invalid_reference }, values };
   }
-  const result = await addItem(supabaseQuantityStore(await createServerSupabase()), project.id, values);
+  const supabase = await createServerSupabase();
+  // FR-MAT-11: a picked market material must be one of the list (read under RLS); no pick reads nothing.
+  const marketMaterials = values.marketMaterialId.trim() ? await supabaseMarketStore(supabase).listMaterials() : [];
+  const result = await addItem(supabaseQuantityStore(supabase), project.id, values, marketMaterials);
   if (!result.ok) {
     if (result.kind === 'failed') return { formError: qtyFailedAr[result.reason], values };
     const fieldErrors: ItemFormState['fieldErrors'] = {};
