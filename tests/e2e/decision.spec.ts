@@ -55,6 +55,16 @@ test.describe.serial('continue or pause (S18)', () => {
     await expect(page.getByText('أدخل تكلفة الأعمال المتبقية لتظهر المقارنة.')).toBeVisible();
     await expect(scenario(page, /الاستمرار حسب الخطة/)).toContainText('ناقص: تكلفة الأعمال المتبقية');
     await expect(page.getByText(/ليست نصيحة مالية أو هندسية نهائية/)).toBeVisible(); // FR-DEC-05
+    // The dollar card (FR-FIN-14, FR-DEC-06; needs 0051 and the stored weekly rates on staging). The rate changes every week, so the
+    // test checks the shape, not the numbers: today's rate, three horizons each with a range or «البيانات لا تكفي», and the caveat.
+    const dollar = page.getByRole('region', { name: 'سعر الدولار في السوق الموازي' });
+    await expect(dollar).toBeVisible();
+    await expect(dollar).toContainText('المصدر: fulus.ly');
+    const horizons = dollar.getByRole('list', { name: 'توقع سعر الدولار' }).getByRole('listitem');
+    await expect(horizons).toHaveCount(3);
+    await expect(horizons.first()).toContainText('بعد شهر');
+    await expect(horizons.first()).toContainText(/بين .+ و .+ د\.ل|البيانات لا تكفي/);
+    await expect(dollar).toContainText('ليس ضمانًا');
     await expectNoSidewaysScroll(page);
 
     // The figures. A % out of range is refused and the other values stay.

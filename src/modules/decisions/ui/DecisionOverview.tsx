@@ -3,8 +3,10 @@
 // The design's rows («مراجعة» on the left) become the three scenarios with their figures; the review is S18.2.
 
 import Link from 'next/link';
+import type { DollarOutlook } from '@/modules/finance';
 import { formatAmount, type Money } from '@/shared-kernel';
 import type { ComparisonView } from '../application/comparison';
+import { DollarOutlookCard } from './DollarOutlookCard';
 import { BackIcon } from './icons';
 import { decisionTextAr, scenarioName } from './messages.ar';
 import { DECISION_INPUTS_PATH, DECISION_REVIEW_PATH } from './routes';
@@ -23,9 +25,11 @@ interface Props {
   backHref: string;
   pricesHref: string;
   notice?: 'saved' | 'reviewed' | null;
+  /** The dollar's rate and forecast (FR-DEC-06); null when the flag is off, the member does not see money, or nothing is stored. */
+  dollar?: DollarOutlook | null;
 }
 
-export function DecisionOverview({ view, phases, backHref, pricesHref, notice = null }: Props) {
+export function DecisionOverview({ view, phases, backHref, pricesHref, notice = null, dollar = null }: Props) {
   const phaseName = phases.find((p) => p.id === view.stored?.inputs.phaseId)?.name ?? null;
   const pct = view.stored?.inputs.priceChangePct ?? '0';
   const hasFigures = view.scenarios.some((s) => s.costNow !== null);
@@ -73,6 +77,8 @@ export function DecisionOverview({ view, phases, backHref, pricesHref, notice = 
             )}
           </p>
         </div>
+
+        {dollar && <DollarOutlookCard outlook={dollar} />}
 
         {(stale.length > 0 || expired.length > 0) && (
           <div role="note" className={styles.info}>

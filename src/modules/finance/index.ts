@@ -113,3 +113,5 @@ export { marketDayFrom, type MarketDay } from './domain/market-rate';
 export { recordTodaysRate, MARKET_RATE_SOURCE, type RecordRateResult, type RateSource, type RateStore } from './application/record-market-rate';
 export { fulusRateSource } from './infra/fulus-rate-source';
 export { marketWriterStore } from './infra/market-writer-store';
+export { dollarOutlook, addMonths, DOLLAR_HORIZONS_MONTHS, DOLLAR_STALE_DAYS, type DollarOutlook, type DollarHorizon } from './domain/dollar-outlook';
+export { getDollarOutlook } from './ui/queries';

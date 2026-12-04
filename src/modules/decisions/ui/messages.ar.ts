@@ -46,6 +46,32 @@ export const decisionTextAr = {
     chosen: (name: string) => `الطريقة المختارة في المراجعة: ${name}`,
   },
 
+  // The dollar's market rate and its forecast (FR-FIN-14, FR-DEC-06; D12, D13). Wording decided with the owner: a range, never one
+  // number; how often the past fell inside such a range («9 مرات من 10», q21); and a statistical estimate, not a guarantee.
+  dollar: {
+    title: 'سعر الدولار في السوق الموازي',
+    today: (date: string) => `آخر سعر، ${date}`,
+    source: 'المصدر: fulus.ly',
+    stale: (days: number) => `آخر سعر عمره ${days} يومًا: قد يكون الجلب الأسبوعي متوقفًا.`,
+    forecasts: 'توقع سعر الدولار',
+    after: (months: number) => (months === 1 ? 'بعد شهر' : months === 2 ? 'بعد شهرين' : months <= 10 ? `بعد ${months} أشهر` : `بعد ${months} شهرًا`),
+    on: (date: string) => `(${date})`,
+    range: 'بين',
+    and: 'و',
+    up: (pct: string) => `ارتفاع ${pct}%`,
+    down: (pct: string) => `انخفاض ${pct}%`,
+    flat: 'بلا تغيير تقريبًا',
+    // q21: the share of past values that fell inside a range built the same way, in tenths.
+    pastInside: (tenths: number) => `في الماضي وقع السعر الفعلي داخل مدى كهذا ${tenths} مرات من 10`,
+    pastError: (pct: string) => `متوسط الخطأ في الماضي ${pct}%`,
+    formulaRange: 'المدى من المعادلة: التاريخ أقصر من أن يُختبر',
+    // q22, q23: what the forecast rests on.
+    method: { line: 'من خط الاتجاه', last_trend: 'من آخر سعر مع ميل الاتجاه' },
+    window: (days: number | null) => (days === null ? 'كل التاريخ' : days === 365 ? 'آخر سنة' : days === 180 ? 'آخر 6 أشهر' : `آخر ${days} يومًا`),
+    notEnough: 'البيانات لا تكفي للتنبؤ بهذا البعد',
+    basis: (weeks: number, from: string) => `تقدير إحصائي من ${weeks} سعرًا أسبوعيًا منذ ${from}. ليس ضمانًا، ولا يقرر عنك.`,
+  },
+
   missingInput: {
     remainingWorks: 'تكلفة الأعمال المتبقية',
     phase: 'المرحلة وتكلفة إكمالها',
