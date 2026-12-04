@@ -5,6 +5,10 @@ reset role;
 insert into auth.users(id, email, raw_user_meta_data) values
   ('00000000-0000-0000-0000-0000000051a1', '2189510510001@phone.rakeeza.invalid', '{"full_name":"قارئ السوق","nationality":"libyan","national_id":"119951000001"}');
 
+-- The weekly job connects with no signed-in user (auth.uid() is null). All test files share one session and the earlier ones leave
+-- app.uid set, which would let the users' flags policy of 0001 (any signed-in user) show market_writer every flag (CI, 4 Dec 2026).
+set app.uid = '';
+
 -- 1. The writer records a rate; the same day again updates it (a retried run adds nothing)
 set role market_writer;
 do $$ begin
