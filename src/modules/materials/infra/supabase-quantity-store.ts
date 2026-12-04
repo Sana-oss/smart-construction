@@ -34,6 +34,7 @@ interface ItemRow {
   phase_id: string | null;
   source: string | null;
   verified_by: string | null;
+  market_material_id: string | null;
 }
 
 interface PurchaseRow {
@@ -60,7 +61,7 @@ export function supabaseQuantityStore(supabase: SupabaseClient): QuantityStore {
       // Quantities arrive as text ("::text"), never as JS numbers.
       const { data, error, count } = await supabase
         .from('quantity_items')
-        .select('id, material, unit, planned_qty::text, waste_pct::text, phase_id, source, verified_by', { count: 'exact' })
+        .select('id, material, unit, planned_qty::text, waste_pct::text, phase_id, source, verified_by, market_material_id', { count: 'exact' })
         .eq('project_id', projectId)
         .returns<ItemRow[]>();
       if (error) throw new Error(`quantity items unavailable: ${error.message}`);
@@ -74,6 +75,7 @@ export function supabaseQuantityStore(supabase: SupabaseClient): QuantityStore {
           phaseId: r.phase_id,
           source: r.source,
           verifiedBy: r.verified_by,
+          marketMaterialId: r.market_material_id,
         }),
       );
     },
@@ -111,6 +113,7 @@ export function supabaseQuantityStore(supabase: SupabaseClient): QuantityStore {
           phase_id: item.phaseId,
           source: item.source,
           verified_by: item.verifiedBy,
+          market_material_id: item.marketMaterialId ?? null,
         })
         .select('id')
         .single();

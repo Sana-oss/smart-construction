@@ -1,4 +1,6 @@
+import type { MarketFailure } from '../application/market';
 import type { PriceFailure } from '../application/prices';
+import type { MarketErrorCode } from '../domain/market';
 import type { PriceErrorCode, PriceKind } from '../domain/price';
 import type { TableLineBasis } from '../application/calculators';
 import { SOURCE_MAX } from '../domain/quantities';
@@ -508,3 +510,96 @@ export const stockErrorsAr = {
   too_large: 'الرقم كبير جدًا.',
   invalid_reference: 'اختر من القائمة.',
 } as const;
+
+// Market materials and market prices (FR-MAT-11, FR-MAT-12, FR-MAT-14; slice 2 of docs/forecast_plan.md). No design screen yet:
+// built from the design's form fields and list rows (change register, 4 Dec 2026). A market price is a published bulletin's
+// price, for information: never the owner's purchase price.
+export const marketTextAr = {
+  pick: {
+    label: 'اختر من مواد السوق',
+    none: 'مادة أخرى (أكتبها)',
+    hint: 'يملأ اسم المادة ووحدة السوق، ويُظهر سعر السوق في البند.',
+  },
+  line: {
+    title: 'سعر السوق',
+    perUnit: (unit: string) => `د.ل لكل ${unit}`,
+    city: (city: string) => `سعر ${city}`,
+    general: 'سعر عام (لا نشرة لمدينة مشروعك)',
+    dated: (date: string) => `بتاريخ ${date}`,
+    source: 'المصدر',
+    note: 'سعر منشور في السوق للاطلاع، وليس سعر شرائك.',
+    noPrice: 'لا سعر معتمد لهذه المادة بعد.',
+    otherUnit: (unit: string) => `وحدة البند تختلف عن وحدة السوق (${unit})، فلا مقارنة حتى يؤكد المهندس التحويل.`,
+    notLinked: 'البند غير مربوط بمادة من السوق.',
+    linkLabel: 'ربط البند بمادة من السوق',
+    linkNone: 'بلا ربط',
+    linkSubmit: 'حفظ الربط',
+    linked: 'رُبط البند بمادة السوق.',
+    unlinked: 'أُلغي ربط البند.',
+    linkFailed: 'تعذّر حفظ الربط. حاول مرة أخرى.',
+  },
+  review: {
+    pageTitle: 'مراجعة أسعار السوق',
+    title: 'مراجعة أسعار السوق',
+    subtitle: 'للمراجِعين فقط',
+    caveat: 'لا يدخل أي سعر في الحسابات قبل اعتماده، ويُسجَّل كل اعتماد أو رفض باسمك وتاريخه.',
+    pendingTitle: 'بانتظار المراجعة',
+    none: 'لا اقتراحات بانتظار المراجعة.',
+    perUnit: (unit: string) => `د.ل لكل ${unit}`,
+    general: 'عام',
+    dated: (date: string) => `نشرة ${date}`,
+    openSource: 'فتح المصدر',
+    unknownMaterial: 'مادة غير معروفة',
+    corrected: 'تصحيح السعر (اختياري)',
+    correctedLabel: (material: string) => `تصحيح سعر ${material}`,
+    approve: 'اعتماد',
+    reject: 'رفض',
+    approveLabel: (material: string) => `اعتماد سعر ${material}`,
+    rejectLabel: (material: string) => `رفض سعر ${material}`,
+    approved: 'اعتُمد السعر.',
+    rejected: 'رُفض الاقتراح.',
+    suggested: 'أُضيف الاقتراح إلى القائمة. اعتمده لتظهر للمستخدمين.',
+    materialAdded: 'أُضيفت المادة إلى قائمة السوق.',
+    reviewFailed: 'تعذّرت المراجعة: ربما راجعه زميلك قبلك، أو السعر المصحح غير صحيح.',
+    suggestTitle: 'إضافة سعر من نشرة',
+    material: 'المادة',
+    choose: 'اختر المادة',
+    price: 'السعر · د.ل لكل وحدة سوق',
+    city: 'المدينة',
+    cityHint: 'فارغة تعني سعرًا عامًا لكل المدن.',
+    observedOn: 'تاريخ النشرة',
+    sourceUrl: 'رابط النشرة',
+    sourceHint: 'لا سعر بلا مصدر: رابط الصفحة التي نُشر فيها.',
+    note: 'ملاحظة',
+    suggestSubmit: 'إضافة إلى القائمة',
+    materialTitle: 'إضافة مادة إلى السوق',
+    name: 'اسم المادة',
+    unit: 'وحدة البيع في السوق',
+    unitHint: 'كما تذكرها النشرات، مثل: طن، متر مكعب، قطعة.',
+    materialSubmit: 'إضافة المادة',
+    submitting: 'جارٍ الحفظ…',
+    moreLink: 'مراجعة أسعار السوق',
+    moreNote: (n: number) => (n === 0 ? 'لا شيء بانتظارك' : `${n} بانتظار المراجعة`),
+  },
+} as const;
+
+export const marketErrorsAr: Record<MarketErrorCode, string> = {
+  required: 'هذا الحقل مطلوب.',
+  invalid_number: 'اكتب رقمًا موجبًا، مثل 1250 أو 12.5',
+  too_large: 'الرقم كبير جدًا.',
+  must_be_positive: 'يجب أن يكون السعر أكبر من صفر.',
+  too_short: 'النص قصير جدًا.',
+  too_long: 'النص طويل جدًا.',
+  unknown_choice: 'اختر من القائمة.',
+  invalid_date: 'التاريخ غير صحيح.',
+  date_in_future: 'تاريخ النشرة لا يكون بعد اليوم.',
+  invalid_url: 'اكتب رابط صفحة يبدأ بـ https://',
+};
+
+export const marketFailedAr: Record<MarketFailure, string> = {
+  not_allowed: 'هذه الشاشة للمراجِعين فقط، أو انتهت الجلسة.',
+  duplicate: 'هذه المادة موجودة في القائمة.',
+  rejected: 'تعذّر الحفظ. راجع البيانات وحاول مرة أخرى.',
+  not_found: 'لم يُعثر عليه. ربما رُوجع من قبل.',
+  unavailable: 'تعذّر الاتصال الآن. تحقق من الاتصال وحاول مرة أخرى.',
+};

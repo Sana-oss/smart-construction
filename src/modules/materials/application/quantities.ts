@@ -1,5 +1,6 @@
 import Decimal from 'decimal.js';
 import { isUuid, toDb, type PurchaseRecordedPayload } from '@/shared-kernel';
+import { pickMarketMaterial, type MarketMaterial } from '../domain/market';
 import {
   itemProgress,
   purchaseWouldExceed,
@@ -26,6 +27,8 @@ export interface ItemRecord {
   phaseId: string | null;
   source: string | null;
   verifiedBy: string | null;
+  /** The market material the line was picked from (FR-MAT-11, 0052); null or missing = a free-text line. */
+  marketMaterialId?: string | null;
 }
 
 export interface PurchaseRecord {
@@ -129,9 +132,19 @@ export type AddItemResult =
   | { ok: false; kind: 'invalid'; errors: ItemError[] }
   | { ok: false; kind: 'failed'; reason: QuantityFailure };
 
-/** FR-MAT-01. */
-export async function addItem(store: QuantityStore, projectId: string, input: ItemInput): Promise<AddItemResult> {
-  const v = validateItem(input);
+/**
+ * FR-MAT-01. FR-MAT-11: the form may name a market material (`marketMaterialId`, one of `marketMaterials`): its name and market
+ * unit fill what the owner left empty, and the line is linked to it. No pick = a free-text line, as before.
+ */
+export async function addItem(
+  store: QuantityStore,
+  projectId: string,
+  input: ItemInput & { marketMaterialId?: string | null },
+  marketMaterials: readonly MarketMaterial[] = [],
+): Promise<AddItemResult> {
+  const picked = pickMarketMaterial(input, marketMaterials);
+  if (!picked.ok) return { ok: false, kind: 'invalid', errors: [{ field: 'material', code: 'invalid_reference' }] };
+  const v = validateItem({ ...input, material: picked.value.material, unit: picked.value.unit });
   if (!v.ok) return { ok: false, kind: 'invalid', errors: v.errors };
   const r = await store.addItem(projectId, {
     material: v.value.material,
@@ -141,6 +154,7 @@ export async function addItem(store: QuantityStore, projectId: string, input: It
     phaseId: v.value.phaseId,
     source: v.value.source,
     verifiedBy: v.value.verifiedBy,
+    marketMaterialId: picked.value.marketMaterialId,
   });
   return r.status === 'done' ? { ok: true, id: r.id } : { ok: false, kind: 'failed', reason: r.reason };
 }

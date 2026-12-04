@@ -1,7 +1,8 @@
 import { redirect } from 'next/navigation';
 import { getSignedInUserId, SIGN_IN_PATH } from '@/modules/identity';
-import { ITEM_PREFILL_FIELDS, ItemForm, MATERIALS_PATH, qtyTextAr } from '@/modules/materials';
+import { getMarketMaterialsView, ITEM_PREFILL_FIELDS, ItemForm, MATERIALS_PATH, qtyTextAr } from '@/modules/materials';
 import { getMyProject, SETUP_DETAILS_PATH } from '@/modules/projects';
+import { isFeatureEnabled } from '@/platform/feature-flags';
 
 export const metadata = { title: `${qtyTextAr.itemForm.pageTitle} · ركيزة` };
 
@@ -18,5 +19,9 @@ export default async function NewItemPage({ searchParams }: { searchParams: Prom
     const v = query[f];
     if (typeof v === 'string' && v.trim() !== '') initial[f] = v.slice(0, 200);
   }
-  return <ItemForm phases={project.phases.map((p) => ({ id: p.id, name: p.name }))} backHref={MATERIALS_PATH} initial={initial} />;
+  // FR-MAT-11: pick the material from the market list (flag 'forecast'); off, the form is as before.
+  const marketMaterials = (await isFeatureEnabled('forecast')) ? await getMarketMaterialsView() : [];
+  return (
+    <ItemForm phases={project.phases.map((p) => ({ id: p.id, name: p.name }))} backHref={MATERIALS_PATH} initial={initial} marketMaterials={marketMaterials} />
+  );
 }

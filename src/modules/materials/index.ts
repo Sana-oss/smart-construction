@@ -42,3 +42,11 @@ export { StockScreen } from './ui/StockScreen';
 export { StockItemScreen, type StockNotice } from './ui/StockItemScreen';
 export { stockTextAr } from './ui/messages.ar';
 export { STOCK_PATH, stockItemPath } from './ui/routes';
+
+// Market materials and market prices (FR-MAT-11, FR-MAT-12, FR-MAT-14; slice 2 of docs/forecast_plan.md; 0052). Behind the
+// feature flag 'forecast' (the app checks it). Global tables of this module: market_materials, market_material_prices,
+// market_price_suggestions, market_reviewers.
+export { getItemMarketView, getMarketMaterialsView, getMarketReviewView } from './ui/queries';
+export { MarketReviewScreen, type MarketReviewNotice } from './ui/MarketReviewScreen';
+export { marketTextAr } from './ui/messages.ar';
+export { MARKET_REVIEW_PATH } from './ui/routes';

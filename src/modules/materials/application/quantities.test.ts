@@ -159,3 +159,36 @@ describe('pendingPurchaseEvent (finishing a purchase whose expense failed)', () 
     expect((await store.listPurchases(PROJECT))[0].expenseRef).toBe('expense-1');
   });
 });
+
+describe('addItem with a market material (FR-MAT-11)', () => {
+  // Made-up market material (a test fixture, not market data).
+  const market = [{ id: '11111111-1111-4111-8111-111111111111', name: 'مادة السوق', unit: 'طن' }];
+
+  it('the pick fills the name and market unit, and links the line', async () => {
+    const { store } = fakeStore();
+    const r = await addItem(store, PROJECT, { marketMaterialId: market[0].id, plannedQty: '3' }, market);
+    expect(r.ok).toBe(true);
+    const [line] = await store.listItems(PROJECT);
+    expect(line).toMatchObject({ material: 'مادة السوق', unit: 'طن', marketMaterialId: market[0].id });
+  });
+
+  it('what the owner typed wins; no pick is a free-text line', async () => {
+    const { store } = fakeStore();
+    await addItem(store, PROJECT, { marketMaterialId: market[0].id, material: 'مادة السوق للسقف', unit: 'كيس', plannedQty: '3' }, market);
+    await addItem(store, PROJECT, { material: 'حر', unit: 'لفة', plannedQty: '1' }, market);
+    const lines = await store.listItems(PROJECT);
+    expect(lines.map((l) => [l.material, l.unit, l.marketMaterialId])).toEqual([
+      ['مادة السوق للسقف', 'كيس', market[0].id],
+      ['حر', 'لفة', null],
+    ]);
+  });
+
+  it('a pick that is not in the list is refused', async () => {
+    const { store } = fakeStore();
+    expect(await addItem(store, PROJECT, { marketMaterialId: '33333333-3333-4333-8333-333333333333', plannedQty: '3' }, market)).toEqual({
+      ok: false,
+      kind: 'invalid',
+      errors: [{ field: 'material', code: 'invalid_reference' }],
+    });
+  });
+});

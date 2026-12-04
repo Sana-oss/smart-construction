@@ -9,12 +9,15 @@ import {
   type GeometricKind,
   type RebarCalculatorView,
 } from '../application/calculators';
+import { getLineMarketPrice, getMarketMaterials, getReviewQueue, type ReviewQueue } from '../application/market';
 import { getItemDetail, getQuantityTable, type ItemDetail, type QuantityTable } from '../application/quantities';
 import { getPriceHistory, getPriceLog, type PriceLog, type PriceWithStatus } from '../application/prices';
 import { getStockItem, getStockOverview, getUncountedLinesOfPhase, type StockItem, type StockOverview } from '../application/stock';
 import { priceWarnings, type PriceWarnings } from '../domain/price';
 import type { RebarInput } from '../domain/calculators';
+import type { LineMarketPrice, MarketMaterial } from '../domain/market';
 import { supabaseCoefficientReader } from '../infra/supabase-coefficient-reader';
+import { supabaseMarketStore } from '../infra/supabase-market-store';
 import { supabasePriceStore } from '../infra/supabase-price-store';
 import { supabaseQuantityStore } from '../infra/supabase-quantity-store';
 import { supabaseStockStore } from '../infra/supabase-stock-store';
@@ -81,4 +84,22 @@ export async function getUncountedLinesOfPhaseAr(projectId: string, phaseId: str
   const supabase = await createServerSupabase();
   const lines = await getUncountedLinesOfPhase(supabaseQuantityStore(supabase), supabaseStockStore(supabase), projectId, phaseId);
   return lines.map((l) => stockTextAr.gapNotCounted(l.material));
+}
+
+/** The review screen (FR-MAT-14). null = the signed-in user is not a reviewer. */
+export async function getMarketReviewView(): Promise<ReviewQueue | null> {
+  return getReviewQueue(supabaseMarketStore(await createServerSupabase()));
+}
+
+/** The market materials a quantity line picks from (FR-MAT-11). */
+export async function getMarketMaterialsView(): Promise<MarketMaterial[]> {
+  return getMarketMaterials(supabaseMarketStore(await createServerSupabase()));
+}
+
+/** One line's market price (FR-MAT-12): its city's, else the general one (plan q5); none in another unit (plan q6). */
+export async function getItemMarketView(
+  line: { unit: string; marketMaterialId?: string | null },
+  projectCity: string | null,
+): Promise<{ materials: MarketMaterial[]; market: LineMarketPrice }> {
+  return getLineMarketPrice(supabaseMarketStore(await createServerSupabase()), line, projectCity);
 }
