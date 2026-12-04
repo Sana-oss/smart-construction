@@ -12,6 +12,7 @@ import {
   type MarketPrice,
   type ReviewDecision,
   type SuggestionError,
+  type SourceKind,
   type SuggestionInput,
 } from '../domain/market';
 
@@ -34,7 +35,9 @@ export interface PendingSuggestion {
   priceLyd: string;
   city: string | null;
   observedOn: string;
-  sourceUrl: string;
+  sourceKind: SourceKind;
+  sourceUrl: string | null;
+  sourcePlace: string | null;
   note: string | null;
   suggestedAt: string;
 }
@@ -49,7 +52,16 @@ export interface MarketStore {
   /** Pending suggestions, oldest first (reviewers only; RLS gives others none). */
   listPending(): Promise<PendingSuggestion[]>;
   addMaterial(m: { name: string; unit: string }): Promise<MarketOutcome>;
-  addSuggestion(s: { materialId: string; priceLyd: string; city: string | null; observedOn: string; sourceUrl: string; note: string | null }): Promise<MarketOutcome>;
+  addSuggestion(s: {
+    materialId: string;
+    priceLyd: string;
+    city: string | null;
+    observedOn: string;
+    sourceKind: SourceKind;
+    sourceUrl: string | null;
+    sourcePlace: string | null;
+    note: string | null;
+  }): Promise<MarketOutcome>;
   review(id: string, decision: ReviewDecision, approvedPriceLyd: string | null): Promise<MarketOutcome>;
   /** Links (or unlinks, null) a quantity line of this project to a market material. */
   linkItem(projectId: string, itemId: string, marketMaterialId: string | null): Promise<MarketOutcome>;
@@ -111,10 +123,13 @@ export type SuggestPriceResult =
   | { ok: false; kind: 'invalid'; errors: SuggestionError[] }
   | { ok: false; kind: 'failed'; reason: MarketFailure };
 
-/** @param today the date in Libya, "YYYY-MM-DD". */
-export async function suggestPrice(store: MarketStore, input: SuggestionInput, today: string): Promise<SuggestPriceResult> {
+/**
+ * @param today the date in Libya, "YYYY-MM-DD".
+ * @param cities the cities a price may name: the project wizard's list, so a price always matches a project's city (4 Dec 2026).
+ */
+export async function suggestPrice(store: MarketStore, input: SuggestionInput, today: string, cities: readonly string[]): Promise<SuggestPriceResult> {
   const materials = await store.listMaterials();
-  const v = validateSuggestion(input, today, materials.map((m) => m.id));
+  const v = validateSuggestion(input, today, materials.map((m) => m.id), cities);
   if (!v.ok) return { ok: false, kind: 'invalid', errors: v.errors };
   const r = await store.addSuggestion({ ...v.value, priceLyd: toDb(v.value.priceLyd) });
   return r.status === 'done' ? { ok: true, id: r.id } : { ok: false, kind: 'failed', reason: r.reason };

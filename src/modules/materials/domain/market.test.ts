@@ -23,11 +23,14 @@ const price = (p: Partial<MarketPrice>): MarketPrice => ({
   priceLyd: '100.000',
   city: null,
   observedOn: '2026-11-01',
+  sourceKind: 'web',
   sourceUrl: 'https://example.com/a',
+  sourcePlace: null,
   approvedAt: '2026-11-02T10:00:00Z',
   ...p,
 });
 const TODAY = '2026-12-04';
+const CITIES = ['طرابلس', 'بنغازي', 'مصراتة'];
 const good = { materialId: CEMENT, price: '1250.5', city: ' طرابلس ', observedOn: '2026-12-01', sourceUrl: 'https://example.com/bulletin' };
 
 describe('validateMarketMaterial', () => {
@@ -44,7 +47,7 @@ describe('validateMarketMaterial', () => {
 
 describe('validateSuggestion', () => {
   it('accepts a full suggestion and cleans it', () => {
-    const r = validateSuggestion(good, TODAY, [CEMENT]);
+    const r = validateSuggestion(good, TODAY, [CEMENT], CITIES);
     expect(r.ok).toBe(true);
     if (r.ok) {
       expect(r.value.city).toBe('طرابلس');
@@ -52,17 +55,36 @@ describe('validateSuggestion', () => {
       expect(r.value.note).toBeNull();
     }
   });
+  it('a city outside the list is refused, so a price always matches a project city', () => {
+    const r = validateSuggestion({ ...good, city: 'طرابلس الغرب' }, TODAY, [CEMENT], CITIES);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.errors).toEqual([{ field: 'city', code: 'unknown_choice' }]);
+  });
+  it('a price seen in the market needs the place, not a link (owner, 4 Dec 2026)', () => {
+    const r = validateSuggestion({ ...good, sourceKind: 'market', sourceUrl: '', sourcePlace: '  سوق   الثلاثاء ' }, TODAY, [CEMENT], CITIES);
+    expect(r.ok && [r.value.sourceKind, r.value.sourceUrl, r.value.sourcePlace]).toEqual(['market', null, 'سوق الثلاثاء']);
+    const none = validateSuggestion({ ...good, sourceKind: 'market', sourcePlace: '' }, TODAY, [CEMENT], CITIES);
+    expect(none.ok).toBe(false);
+    if (!none.ok) expect(none.errors).toEqual([{ field: 'sourcePlace', code: 'required' }]);
+    const bad = validateSuggestion({ ...good, sourceKind: 'phone' }, TODAY, [CEMENT], CITIES);
+    expect(bad.ok).toBe(false);
+    if (!bad.ok) expect(bad.errors).toEqual([{ field: 'sourceKind', code: 'unknown_choice' }]);
+  });
+  it('a web bulletin keeps its link and no place', () => {
+    const r = validateSuggestion({ ...good, sourcePlace: 'ignored' }, TODAY, [CEMENT], CITIES);
+    expect(r.ok && [r.value.sourceKind, r.value.sourceUrl, r.value.sourcePlace]).toEqual(['web', 'https://example.com/bulletin', null]);
+  });
   it('an empty city is a general price', () => {
-    const r = validateSuggestion({ ...good, city: '  ' }, TODAY, [CEMENT]);
+    const r = validateSuggestion({ ...good, city: '  ' }, TODAY, [CEMENT], CITIES);
     expect(r.ok && r.value.city).toBeNull();
   });
   it('no price without its source and date (FR-MAT-12)', () => {
-    const r = validateSuggestion({ ...good, sourceUrl: '', observedOn: '' }, TODAY, [CEMENT]);
+    const r = validateSuggestion({ ...good, sourceUrl: '', observedOn: '' }, TODAY, [CEMENT], CITIES);
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.errors.map((e) => `${e.field}:${e.code}`)).toEqual(['observedOn:required', 'sourceUrl:required']);
   });
   it('refuses a future date, a zero price, an unknown material and a link that is not a web page', () => {
-    const r = validateSuggestion({ materialId: STEEL, price: '0', city: '', observedOn: '2026-12-05', sourceUrl: 'javascript:alert(1)' }, TODAY, [CEMENT]);
+    const r = validateSuggestion({ materialId: STEEL, price: '0', city: '', observedOn: '2026-12-05', sourceUrl: 'javascript:alert(1)' }, TODAY, [CEMENT], CITIES);
     expect(r.ok).toBe(false);
     if (!r.ok)
       expect(r.errors.map((e) => `${e.field}:${e.code}`)).toEqual([
@@ -73,7 +95,7 @@ describe('validateSuggestion', () => {
       ]);
   });
   it('refuses an invalid date and a long note', () => {
-    const r = validateSuggestion({ ...good, observedOn: '2026-02-30', note: 'x'.repeat(201) }, TODAY, [CEMENT]);
+    const r = validateSuggestion({ ...good, observedOn: '2026-02-30', note: 'x'.repeat(201) }, TODAY, [CEMENT], CITIES);
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.errors.map((e) => `${e.field}:${e.code}`)).toEqual(['observedOn:invalid_date', 'note:too_long']);
   });

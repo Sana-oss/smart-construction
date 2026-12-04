@@ -1,6 +1,7 @@
 import { notFound, redirect } from 'next/navigation';
 import { getSignedInUserId, SIGN_IN_PATH } from '@/modules/identity';
 import { getMarketReviewView, marketTextAr, MarketReviewScreen, type MarketReviewNotice } from '@/modules/materials';
+import { LIBYA_DISTRICTS } from '@/modules/projects';
 import { isFeatureEnabled } from '@/platform/feature-flags';
 import { todayInTripoli } from '@/shared-kernel';
 
@@ -18,5 +19,5 @@ export default async function MarketReviewPage({ searchParams }: { searchParams:
   if (!queue) notFound();
   const { done } = await searchParams;
   const notice: MarketReviewNotice = (NOTICES as readonly string[]).includes(done ?? '') ? (done as MarketReviewNotice) : null;
-  return <MarketReviewScreen queue={queue} today={todayInTripoli()} backHref="/more" notice={notice} />;
+  return <MarketReviewScreen queue={queue} today={todayInTripoli()} cities={LIBYA_DISTRICTS} backHref="/more" notice={notice} />;
 }

@@ -6,7 +6,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
-import { getMyProject } from '@/modules/projects';
+import { getMyProject, LIBYA_DISTRICTS } from '@/modules/projects';
 import { createServerSupabase } from '@/platform/supabase/server';
 import { todayInTripoli } from '@/shared-kernel';
 import { addMarketMaterial, linkItemToMarket, reviewSuggestion, suggestPrice } from '../application/market';
@@ -25,11 +25,12 @@ export interface MarketFormState<F extends string> {
   values?: Partial<Record<F, string>>;
 }
 
-const SUGGESTION_FIELDS = ['materialId', 'price', 'city', 'observedOn', 'sourceUrl', 'note'] as const;
+const SUGGESTION_FIELDS = ['materialId', 'price', 'city', 'observedOn', 'sourceKind', 'sourceUrl', 'sourcePlace', 'note'] as const;
 
 export async function suggestPriceAction(_prev: MarketFormState<SuggestionField>, form: FormData): Promise<MarketFormState<SuggestionField>> {
   const values = Object.fromEntries(SUGGESTION_FIELDS.map((k) => [k, text(form, k)])) as Record<SuggestionField, string>;
-  const result = await suggestPrice(await store(), values, todayInTripoli());
+  // The city is one of the project wizard's districts, so a price always matches a project's city (owner, 4 Dec 2026).
+  const result = await suggestPrice(await store(), values, todayInTripoli(), LIBYA_DISTRICTS);
   if (!result.ok) {
     if (result.kind === 'failed') return { formError: marketFailedAr[result.reason], values };
     const fieldErrors: MarketFormState<SuggestionField>['fieldErrors'] = {};

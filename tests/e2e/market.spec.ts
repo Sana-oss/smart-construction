@@ -90,6 +90,22 @@ test.describe.serial('market prices and their review (FR-MAT-11, 12, 14)', () =>
     const { data: rejected } = await db.from('market_material_prices').select('id').eq('source_url', link(2));
     expect(rejected).toHaveLength(0);
 
+    // A price seen in the market itself (owner, 4 Dec 2026): no link, the place instead; for the project's city, chosen from the
+    // wizard's list (the project was made with its first district).
+    await page.goto('/market-review');
+    await page.getByLabel(/^المادة/).selectOption({ label: `${material} · طن` });
+    await page.getByLabel(/^السعر/).fill('1350');
+    await page.getByLabel(/^المدينة/).selectOption({ index: 1 });
+    await page.getByRole('radio', { name: 'من السوق مباشرة' }).check();
+    await page.getByRole('button', { name: 'إضافة إلى القائمة' }).click();
+    await expect(page.getByText('هذا الحقل مطلوب.')).toBeVisible(); // the place
+    await page.getByLabel(/^المحل أو المكان/).fill('محل اختبار آلي');
+    await page.getByRole('button', { name: 'إضافة إلى القائمة' }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'أُضيف الاقتراح إلى القائمة.' })).toBeVisible();
+    const fromMarket = queue.getByRole('listitem').filter({ hasText: 'من السوق: محل اختبار آلي' });
+    await fromMarket.getByRole('button', { name: `اعتماد سعر ${material}` }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'اعتُمد السعر.' })).toBeVisible();
+
     // FR-MAT-11: «إضافة بند» picks the material, which fills its name and market unit. (The review screen, like the other forms,
     // has no bottom tabs.)
     await page.goto('/materials');
@@ -101,12 +117,13 @@ test.describe.serial('market prices and their review (FR-MAT-11, 12, 14)', () =>
     await page.getByRole('button', { name: 'حفظ البند' }).click();
     await expect(page.getByRole('status').filter({ hasText: 'أُضيف البند' })).toBeVisible();
 
-    // FR-MAT-12: the line shows the approved price, general (no bulletin for the project's city), with its source.
+    // FR-MAT-12 and plan q5: the line shows its city's price (newer general prices do not replace it), with where it was seen.
     const market = page.getByRole('list', { name: 'سعر السوق' });
-    await expect(market).toContainText('1,300');
+    await expect(market).toContainText('1,350');
     await expect(market).toContainText('د.ل لكل طن');
-    await expect(market).toContainText('سعر عام');
-    await expect(market.getByRole('link', { name: 'المصدر' })).toHaveAttribute('href', link(1));
+    await expect(market).toContainText('سعر ');
+    await expect(market).not.toContainText('سعر عام');
+    await expect(market).toContainText('من السوق: محل اختبار آلي');
     await expectNoSidewaysScroll(page);
 
     // A free-text line in another unit, linked later: no price, never a converted one (plan q6).
@@ -135,7 +152,7 @@ test.describe.serial('market prices and their review (FR-MAT-11, 12, 14)', () =>
     const { data: mat } = await db.from('market_materials').select('id').eq('name', material).single();
     expect(mat?.id).toBeTruthy();
     const { data: prices } = await db.from('market_material_prices').select('price_lyd').eq('material_id', mat?.id);
-    expect(prices?.map((p) => Number(p.price_lyd))).toEqual([1300]);
+    expect(prices?.map((p) => Number(p.price_lyd)).sort()).toEqual([1300, 1350]);
     expect((await db.from('market_price_suggestions').select('id')).data).toEqual([]);
     expect((await db.from('market_reviewers').select('user_id')).data).toEqual([]);
 

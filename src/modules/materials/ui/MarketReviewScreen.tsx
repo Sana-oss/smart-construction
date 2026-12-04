@@ -17,7 +17,20 @@ const dateAr = (iso: string) =>
 
 export type MarketReviewNotice = 'approved' | 'rejected' | 'suggested' | 'material_added' | 'review_failed' | null;
 
-export function MarketReviewScreen({ queue, today, backHref, notice = null }: { queue: ReviewQueue; today: string; backHref: string; notice?: MarketReviewNotice }) {
+export function MarketReviewScreen({
+  queue,
+  today,
+  cities,
+  backHref,
+  notice = null,
+}: {
+  queue: ReviewQueue;
+  today: string;
+  /** The cities a price may name: the project wizard's districts (owner, 4 Dec 2026). */
+  cities: readonly string[];
+  backHref: string;
+  notice?: MarketReviewNotice;
+}) {
   const noticeText: Record<Exclude<MarketReviewNotice, null>, string> = {
     approved: t.approved,
     rejected: t.rejected,
@@ -64,9 +77,13 @@ export function MarketReviewScreen({ queue, today, backHref, notice = null }: { 
                         <bdi dir="ltr">{formatAmount(s.priceLyd)}</bdi> {t.perUnit(unit)} · {s.city ?? t.general} · {t.dated(dateAr(s.observedOn))}
                       </small>
                       <small>
-                        <a href={s.sourceUrl} target="_blank" rel="noopener noreferrer nofollow" className={styles.linkButton}>
-                          {t.openSource}
-                        </a>
+                        {s.sourceUrl ? (
+                          <a href={s.sourceUrl} target="_blank" rel="noopener noreferrer nofollow" className={styles.linkButton}>
+                            {t.openSource}
+                          </a>
+                        ) : (
+                          t.fromMarket(s.sourcePlace ?? '')
+                        )}
                         {s.note ? ` · ${s.note}` : ''}
                       </small>
                       <div className={styles.field}>
@@ -100,7 +117,7 @@ export function MarketReviewScreen({ queue, today, backHref, notice = null }: { 
           )}
         </section>
 
-        <SuggestionForm materials={queue.materials} today={today} />
+        <SuggestionForm materials={queue.materials} today={today} cities={cities} />
         <MarketMaterialForm />
       </div>
     </main>

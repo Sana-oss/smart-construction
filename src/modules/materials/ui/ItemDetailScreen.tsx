@@ -161,9 +161,13 @@ function MarketSection({ itemId, linkedId, materials, market }: { itemId: string
               <strong>{market.scope === 'city' && market.price.city ? m.city(market.price.city) : m.general}</strong>
               <small>
                 {m.dated(dayMonthAr(market.price.observedOn))} ·{' '}
-                <a href={market.price.sourceUrl} target="_blank" rel="noopener noreferrer nofollow" className={styles.linkButton}>
-                  {m.source}
-                </a>
+                {market.price.sourceUrl ? (
+                  <a href={market.price.sourceUrl} target="_blank" rel="noopener noreferrer nofollow" className={styles.linkButton}>
+                    {m.source}
+                  </a>
+                ) : (
+                  m.fromMarket(market.price.sourcePlace ?? '')
+                )}
               </small>
             </span>
             <span className={styles.rowValue}>
