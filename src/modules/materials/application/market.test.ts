@@ -55,7 +55,10 @@ const pending: PendingSuggestion = {
   priceLyd: '100.000',
   city: null,
   observedOn: '2026-12-01',
+  sourceKind: 'web',
   sourceUrl: 'https://example.com/a',
+  sourcePlace: null,
+  priceBasis: null,
   note: null,
   suggestedAt: '2026-12-02T10:00:00Z',
 };
@@ -74,13 +77,23 @@ describe('getReviewQueue (FR-MAT-14)', () => {
 describe('suggestPrice', () => {
   it('sends the cleaned values, the price as a 3-place string', async () => {
     const { store, calls } = fakeStore({ reviewer: true });
-    const r = await suggestPrice(store, { materialId: A, price: '1,250.5', observedOn: '2026-12-01', sourceUrl: 'https://example.com/x' }, '2026-12-04');
+    const r = await suggestPrice(store, { materialId: A, price: '1,250.5', observedOn: '2026-12-01', sourceUrl: 'https://example.com/x' }, '2026-12-04', []);
     expect(r).toEqual({ ok: true, id: 's1' });
-    expect(calls.suggestions[0]).toEqual({ materialId: A, priceLyd: '1250.500', city: null, observedOn: '2026-12-01', sourceUrl: 'https://example.com/x', note: null });
+    expect(calls.suggestions[0]).toEqual({
+      materialId: A,
+      priceLyd: '1250.500',
+      city: null,
+      observedOn: '2026-12-01',
+      sourceKind: 'web',
+      sourceUrl: 'https://example.com/x',
+      sourcePlace: null,
+      priceBasis: null,
+      note: null,
+    });
   });
   it('a material that is not in the list is refused before the database', async () => {
     const { store, calls } = fakeStore({ reviewer: true });
-    const r = await suggestPrice(store, { materialId: '77777777-7777-4777-8777-777777777777', price: '1', observedOn: '2026-12-01', sourceUrl: 'https://example.com/x' }, '2026-12-04');
+    const r = await suggestPrice(store, { materialId: '77777777-7777-4777-8777-777777777777', price: '1', observedOn: '2026-12-01', sourceUrl: 'https://example.com/x' }, '2026-12-04', []);
     expect(r.ok).toBe(false);
     expect(calls.suggestions).toHaveLength(0);
   });
@@ -127,7 +140,17 @@ describe('linkItemToMarket (FR-MAT-11)', () => {
 
 describe('getLineMarketPrice', () => {
   const prices: MarketPrice[] = [
-    { materialId: A, priceLyd: '100.000', city: null, observedOn: '2026-11-01', sourceUrl: 'https://example.com/a', approvedAt: '2026-11-02T10:00:00Z' },
+    {
+      materialId: A,
+      priceLyd: '100.000',
+      city: null,
+      observedOn: '2026-11-01',
+      sourceKind: 'web',
+      sourceUrl: 'https://example.com/a',
+      sourcePlace: null,
+      priceBasis: null,
+      approvedAt: '2026-11-02T10:00:00Z',
+    },
   ];
   it('a linked line in the market unit gets the price; a free-text line gets none', async () => {
     const { store } = fakeStore({ prices });

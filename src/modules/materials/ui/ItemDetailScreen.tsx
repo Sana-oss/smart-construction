@@ -10,7 +10,7 @@ import type { LineMarketPrice, MarketMaterial } from '../domain/market';
 import { ConfirmActionButton } from './ConfirmActionButton';
 import { BackIcon } from './icons';
 import { linkItemToMarketAction } from './market-actions';
-import { marketTextAr, qtyTextAr } from './messages.ar';
+import { marketTextAr, priceBasisAr, qtyTextAr } from './messages.ar';
 import { deleteItemAction } from './quantity-actions';
 import { MATERIALS_PATH, purchasePath } from './routes';
 import styles from './materials.module.css';
@@ -161,9 +161,14 @@ function MarketSection({ itemId, linkedId, materials, market }: { itemId: string
               <strong>{market.scope === 'city' && market.price.city ? m.city(market.price.city) : m.general}</strong>
               <small>
                 {m.dated(dayMonthAr(market.price.observedOn))} ·{' '}
-                <a href={market.price.sourceUrl} target="_blank" rel="noopener noreferrer nofollow" className={styles.linkButton}>
-                  {m.source}
-                </a>
+                {market.price.sourceUrl ? (
+                  <a href={market.price.sourceUrl} target="_blank" rel="noopener noreferrer nofollow" className={styles.linkButton}>
+                    {m.source}
+                  </a>
+                ) : (
+                  m.fromMarket(market.price.sourcePlace ?? '')
+                )}
+                {market.price.priceBasis ? ` · ${priceBasisAr[market.price.priceBasis]}` : ''}
               </small>
             </span>
             <span className={styles.rowValue}>

@@ -9,10 +9,25 @@ import { MATERIAL_MAX, MATERIAL_MIN, UNIT_MAX } from './price';
 // project never types a market price. Unit conversions (ton and bag, plan q6) are engineering data the engineer confirms: until
 // then a quantity line whose unit differs from the market unit gets no market price at all, never a converted one.
 
-export const MARKET_CITY_MIN = 2;
-export const MARKET_CITY_MAX = 40;
 export const SOURCE_URL_MAX = 500;
+export const SOURCE_PLACE_MIN = 2;
+export const SOURCE_PLACE_MAX = 80;
 export const MARKET_NOTE_MAX = 200;
+
+/**
+ * Where a price was seen (owner's decision, 4 Dec 2026): a bulletin on the web, with its link; or the market itself (a shop, a
+ * yard), with the place, because many prices are known on site and never published.
+ */
+export const SOURCE_KINDS = ['web', 'market'] as const;
+export type SourceKind = (typeof SOURCE_KINDS)[number];
+
+/**
+ * What a price includes, when its source says (owner's decision, 4 Dec 2026; docs/libya_market_terms.md): «في مكانه» at the
+ * supplier, «راكب ع السيارة» loaded on the truck, «شامل النقل» delivered. Not stated = null. Two prices on different bases are
+ * not the same price, so the basis is shown with the price.
+ */
+export const PRICE_BASES = ['at_supplier', 'loaded', 'delivered'] as const;
+export type PriceBasis = (typeof PRICE_BASES)[number];
 
 export type MarketErrorCode = MoneyInputError | 'too_short' | 'too_long' | 'unknown_choice' | 'invalid_date' | 'date_in_future' | 'invalid_url';
 
@@ -28,7 +43,7 @@ export const sameText = (a: string, b: string) => clean(a).toLowerCase() === cle
 export interface MarketMaterial {
   id: string;
   name: string;
-  /** The unit the market sells it by, as bulletins quote it («طن», «متر مكعب», «قطعة»). */
+  /** The unit the market sells it by, as bulletins quote it («قنطار», «غرفة», «قطعة»), never converted. */
   unit: string;
 }
 
@@ -56,7 +71,7 @@ export function validateMarketMaterial(input: {
 // ---------------------------------------------------------------------------------------------------------------
 // A suggested price (waits for review)
 
-export type SuggestionField = 'materialId' | 'price' | 'city' | 'observedOn' | 'sourceUrl' | 'note';
+export type SuggestionField = 'materialId' | 'price' | 'city' | 'observedOn' | 'sourceKind' | 'sourceUrl' | 'sourcePlace' | 'priceBasis' | 'note';
 export interface SuggestionError {
   field: SuggestionField;
   code: MarketErrorCode;
@@ -65,12 +80,16 @@ export interface SuggestionError {
 export interface SuggestionInput {
   materialId?: string | null;
   price?: string | null;
-  /** Empty = a general price, for every city (plan q5). */
+  /** One of `cities` (the districts the project wizard offers), or empty = a general price, for every city (plan q5). */
   city?: string | null;
-  /** The bulletin's date. */
+  /** The day the price was seen. */
   observedOn?: string | null;
-  /** The bulletin itself: no price without its source (FR-MAT-12). */
+  /** No price without its source (FR-MAT-12): a web bulletin's link, or the place in the market. */
+  sourceKind?: string | null;
   sourceUrl?: string | null;
+  sourcePlace?: string | null;
+  /** One of PRICE_BASES, or empty = not stated. */
+  priceBasis?: string | null;
   note?: string | null;
 }
 
@@ -79,7 +98,12 @@ export interface NewSuggestion {
   priceLyd: Money;
   city: string | null;
   observedOn: string;
-  sourceUrl: string;
+  sourceKind: SourceKind;
+  /** Set for 'web' only. */
+  sourceUrl: string | null;
+  /** Set for 'market' only. */
+  sourcePlace: string | null;
+  priceBasis: PriceBasis | null;
   note: string | null;
 }
 
@@ -96,11 +120,13 @@ export function isWebLink(value: string): boolean {
 /**
  * @param today the date in Libya, "YYYY-MM-DD": a bulletin is something already published.
  * @param materialIds the market materials that exist: the price must be for one of them.
+ * @param cities the cities a price may name (the project wizard's list), so it always matches a project's city.
  */
 export function validateSuggestion(
   input: SuggestionInput,
   today: string,
   materialIds: readonly string[],
+  cities: readonly string[],
 ): { ok: true; value: NewSuggestion } | { ok: false; errors: SuggestionError[] } {
   const errors: SuggestionError[] = [];
   const push = (field: SuggestionField, code: MarketErrorCode) => errors.push({ field, code });
@@ -113,24 +139,39 @@ export function validateSuggestion(
   if (!price.ok) push('price', price.code);
 
   const city = clean(input.city) || null;
-  if (city !== null && length(city) < MARKET_CITY_MIN) push('city', 'too_short');
-  else if (city !== null && length(city) > MARKET_CITY_MAX) push('city', 'too_long');
+  if (city !== null && !cities.includes(city)) push('city', 'unknown_choice');
 
   const observedOn = clean(input.observedOn);
   if (observedOn === '') push('observedOn', 'required');
   else if (!isIsoDate(observedOn)) push('observedOn', 'invalid_date');
   else if (observedOn > today) push('observedOn', 'date_in_future');
 
-  const sourceUrl = (input.sourceUrl ?? '').trim();
-  if (sourceUrl === '') push('sourceUrl', 'required');
-  else if (sourceUrl.length > SOURCE_URL_MAX) push('sourceUrl', 'too_long');
-  else if (!isWebLink(sourceUrl)) push('sourceUrl', 'invalid_url');
+  const sourceKind = clean(input.sourceKind) || 'web';
+  let sourceUrl: string | null = null;
+  let sourcePlace: string | null = null;
+  if (!(SOURCE_KINDS as readonly string[]).includes(sourceKind)) push('sourceKind', 'unknown_choice');
+  else if (sourceKind === 'web') {
+    const url = (input.sourceUrl ?? '').trim();
+    if (url === '') push('sourceUrl', 'required');
+    else if (url.length > SOURCE_URL_MAX) push('sourceUrl', 'too_long');
+    else if (!isWebLink(url)) push('sourceUrl', 'invalid_url');
+    else sourceUrl = url;
+  } else {
+    const place = clean(input.sourcePlace);
+    if (place === '') push('sourcePlace', 'required');
+    else if (length(place) < SOURCE_PLACE_MIN) push('sourcePlace', 'too_short');
+    else if (length(place) > SOURCE_PLACE_MAX) push('sourcePlace', 'too_long');
+    else sourcePlace = place;
+  }
+
+  const priceBasis = clean(input.priceBasis) || null;
+  if (priceBasis !== null && !(PRICE_BASES as readonly string[]).includes(priceBasis)) push('priceBasis', 'unknown_choice');
 
   const note = clean(input.note) || null;
   if (note !== null && length(note) > MARKET_NOTE_MAX) push('note', 'too_long');
 
   if (errors.length > 0 || !price.ok) return { ok: false, errors };
-  return { ok: true, value: { materialId, priceLyd: price.value, city, observedOn, sourceUrl, note } };
+  return { ok: true, value: { materialId, priceLyd: price.value, city, observedOn, sourceKind: sourceKind as SourceKind, sourceUrl, sourcePlace, priceBasis: priceBasis as PriceBasis | null, note } };
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -160,7 +201,13 @@ export interface MarketPrice {
   /** null = a general price. */
   city: string | null;
   observedOn: string;
-  sourceUrl: string;
+  sourceKind: SourceKind;
+  /** The bulletin's link ('web'), or null. */
+  sourceUrl: string | null;
+  /** The place in the market ('market'), or null. */
+  sourcePlace: string | null;
+  /** What the price includes, or null when the source does not say. */
+  priceBasis: PriceBasis | null;
   /** ISO timestamp; orders two prices of the same day. */
   approvedAt: string;
 }

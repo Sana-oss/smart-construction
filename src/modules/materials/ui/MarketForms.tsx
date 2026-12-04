@@ -4,9 +4,9 @@
 // market material. Reviewers only: the database refuses anyone else (0052).
 
 import { useActionState } from 'react';
-import type { MarketMaterial, MarketMaterialField, SuggestionField } from '../domain/market';
+import { PRICE_BASES, type MarketMaterial, type MarketMaterialField, type SuggestionField } from '../domain/market';
 import { addMarketMaterialAction, suggestPriceAction, type MarketFormState } from './market-actions';
-import { marketTextAr, qtyTextAr } from './messages.ar';
+import { marketTextAr, priceBasisAr, qtyTextAr } from './messages.ar';
 import styles from './materials.module.css';
 
 const t = marketTextAr.review;
@@ -63,9 +63,15 @@ function Field<F extends string>({
   );
 }
 
-export function SuggestionForm({ materials, today }: { materials: MarketMaterial[]; today: string }) {
+export function SuggestionForm({ materials, today, cities }: { materials: MarketMaterial[]; today: string; cities: readonly string[] }) {
   const [state, formAction, pending] = useActionState(suggestPriceAction, {} as MarketFormState<SuggestionField>);
-  const values = state.values ?? { observedOn: today };
+  const values = state.values ?? { observedOn: today, sourceKind: 'web' };
+  const error = (name: SuggestionField) =>
+    state.fieldErrors?.[name] && (
+      <p id={`${name}-error`} className={styles.fieldError}>
+        {state.fieldErrors[name]}
+      </p>
+    );
   const materialError = state.fieldErrors?.materialId;
   return (
     <form action={formAction} noValidate key={JSON.stringify(state.values ?? {})} aria-labelledby="suggest-title">
@@ -103,9 +109,69 @@ export function SuggestionForm({ materials, today }: { materials: MarketMaterial
         )}
       </div>
       <Field name="price" label={t.price} state={{ ...state, values }} required numeric />
-      <Field name="city" label={t.city} state={{ ...state, values }} required={false} hint={t.cityHint} />
+      <div className={styles.field}>
+        <label htmlFor="city" className={styles.label}>
+          {t.city}
+        </label>
+        <select
+          id="city"
+          name="city"
+          className={styles.input}
+          defaultValue={values.city ?? ''}
+          aria-invalid={state.fieldErrors?.city ? true : undefined}
+          aria-describedby={['city-hint', state.fieldErrors?.city && 'city-error'].filter(Boolean).join(' ')}
+        >
+          <option value="">{t.generalCity}</option>
+          {cities.map((c) => (
+            <option key={c} value={c}>
+              {c}
+            </option>
+          ))}
+        </select>
+        <p id="city-hint" className={styles.hint}>
+          {t.cityHint}
+        </p>
+        {error('city')}
+      </div>
       <Field name="observedOn" label={t.observedOn} state={{ ...state, values }} required type="date" ltr />
-      <Field name="sourceUrl" label={t.sourceUrl} state={{ ...state, values }} required type="url" ltr hint={t.sourceHint} />
+      <fieldset className={styles.rowGroup} aria-describedby={state.fieldErrors?.sourceKind ? 'sourceKind-error' : undefined}>
+        <legend className={styles.label}>
+          {t.sourceKind} <span aria-hidden="true">*</span>
+        </legend>
+        {(['web', 'market'] as const).map((kind) => (
+          <label key={kind} className={styles.hint}>
+            <input type="radio" name="sourceKind" value={kind} defaultChecked={(values.sourceKind ?? 'web') === kind} />{' '}
+            {kind === 'web' ? t.sourceWeb : t.sourceMarket}
+          </label>
+        ))}
+        {error('sourceKind')}
+      </fieldset>
+      <Field name="sourceUrl" label={t.sourceUrl} state={{ ...state, values }} required={false} type="url" ltr hint={t.sourceHint} />
+      <Field name="sourcePlace" label={t.sourcePlace} state={{ ...state, values }} required={false} hint={t.sourcePlaceHint} />
+      <div className={styles.field}>
+        <label htmlFor="priceBasis" className={styles.label}>
+          {t.priceBasis} <small className={styles.optional}>({qtyTextAr.optional})</small>
+        </label>
+        <select
+          id="priceBasis"
+          name="priceBasis"
+          className={styles.input}
+          defaultValue={values.priceBasis ?? ''}
+          aria-invalid={state.fieldErrors?.priceBasis ? true : undefined}
+          aria-describedby={['priceBasis-hint', state.fieldErrors?.priceBasis && 'priceBasis-error'].filter(Boolean).join(' ')}
+        >
+          <option value="">{t.basisUnknown}</option>
+          {PRICE_BASES.map((b) => (
+            <option key={b} value={b}>
+              {priceBasisAr[b]}
+            </option>
+          ))}
+        </select>
+        <p id="priceBasis-hint" className={styles.hint}>
+          {t.priceBasisHint}
+        </p>
+        {error('priceBasis')}
+      </div>
       <Field name="note" label={t.note} state={{ ...state, values }} required={false} />
       <button type="submit" className={styles.primary} disabled={pending}>
         {pending ? t.submitting : t.suggestSubmit}

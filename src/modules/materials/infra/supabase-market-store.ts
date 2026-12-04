@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { MarketMaterial, MarketPrice } from '../domain/market';
+import type { MarketMaterial, MarketPrice, PriceBasis, SourceKind } from '../domain/market';
 import type { MarketFailure, MarketStore, PendingSuggestion } from '../application/market';
 import { complete } from './supabase-quantity-store';
 
@@ -29,7 +29,10 @@ interface PriceRow {
   price_lyd: string;
   city: string | null;
   observed_on: string;
-  source_url: string;
+  source_kind: SourceKind;
+  source_url: string | null;
+  source_place: string | null;
+  price_basis: PriceBasis | null;
   approved_at: string;
 }
 
@@ -39,7 +42,10 @@ interface SuggestionRow {
   price_lyd: string;
   city: string | null;
   observed_on: string;
-  source_url: string;
+  source_kind: SourceKind;
+  source_url: string | null;
+  source_place: string | null;
+  price_basis: PriceBasis | null;
   note: string | null;
   suggested_at: string;
 }
@@ -64,7 +70,7 @@ export function supabaseMarketStore(supabase: SupabaseClient): MarketStore {
       // Prices arrive as text ("::text"), never as JS numbers.
       const { data, error, count } = await supabase
         .from('market_material_prices')
-        .select('material_id, price_lyd::text, city, observed_on, source_url, approved_at', { count: 'exact' })
+        .select('material_id, price_lyd::text, city, observed_on, source_kind, source_url, source_place, price_basis, approved_at', { count: 'exact' })
         .in('material_id', [...materialIds])
         .returns<PriceRow[]>();
       if (error) throw new Error(`market prices unavailable: ${error.message}`);
@@ -74,7 +80,10 @@ export function supabaseMarketStore(supabase: SupabaseClient): MarketStore {
           priceLyd: r.price_lyd,
           city: r.city,
           observedOn: r.observed_on,
+          sourceKind: r.source_kind,
           sourceUrl: r.source_url,
+          sourcePlace: r.source_place,
+          priceBasis: r.price_basis,
           approvedAt: r.approved_at,
         }),
       );
@@ -83,7 +92,7 @@ export function supabaseMarketStore(supabase: SupabaseClient): MarketStore {
     async listPending() {
       const { data, error, count } = await supabase
         .from('market_price_suggestions')
-        .select('id, material_id, price_lyd::text, city, observed_on, source_url, note, suggested_at', { count: 'exact' })
+        .select('id, material_id, price_lyd::text, city, observed_on, source_kind, source_url, source_place, price_basis, note, suggested_at', { count: 'exact' })
         .eq('status', 'pending')
         .order('suggested_at', { ascending: true })
         .returns<SuggestionRow[]>();
@@ -95,7 +104,10 @@ export function supabaseMarketStore(supabase: SupabaseClient): MarketStore {
           priceLyd: r.price_lyd,
           city: r.city,
           observedOn: r.observed_on,
+          sourceKind: r.source_kind,
           sourceUrl: r.source_url,
+          sourcePlace: r.source_place,
+          priceBasis: r.price_basis,
           note: r.note,
           suggestedAt: r.suggested_at,
         }),
@@ -116,7 +128,10 @@ export function supabaseMarketStore(supabase: SupabaseClient): MarketStore {
           price_lyd: s.priceLyd, // a decimal string; PostgreSQL reads it as numeric
           city: s.city,
           observed_on: s.observedOn,
+          source_kind: s.sourceKind,
           source_url: s.sourceUrl,
+          source_place: s.sourcePlace,
+          price_basis: s.priceBasis,
           note: s.note,
         })
         .select('id')
