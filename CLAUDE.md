@@ -12,7 +12,7 @@ target delivery **1 January 2027**. The team must be able to explain every line 
 - `docs/requirements_specification.md` — numbered requirements (FR-/NFR-) with acceptance criteria. Implement by requirement ID
   and cite the ID in commit messages. If a requirement conflicts with another doc, stop and ask.
 - `docs/project_change_register.md` — decisions, file status, known inconsistencies. Record every scope change there.
-- `supabase/migrations/` — the database (0001–0050, applied in order; the source of truth, not `schema.sql`). Migrations are append-only: never edit an applied migration, add a new one.
+- `supabase/migrations/` — the database (0001–0051, applied in order; the source of truth, not `schema.sql`). Migrations are append-only: never edit an applied migration, add a new one.
 
 If code and docs disagree, stop and ask; do not silently pick one.
 
@@ -28,12 +28,20 @@ All features 3.1–3.23 in the docs are in scope for v1, built minimal-first, th
 master section 8. Before changing scope or a decision, check `docs/project_change_register.md` and record the change there.
 
 **Do NOT build** (explicitly excluded; ask first if you think one is needed):
-- AI analysis of site photos, automatic quantity extraction from drawings, or price forecasting. The replacements are:
-  structured photo documentation (3.8), a quantity table entered once (3.9), and the owner's own price log (3.10).
+- AI analysis of site photos, or automatic quantity extraction from drawings. The replacements are:
+  structured photo documentation (3.8) and a quantity table entered once (3.9).
+- ~~Price forecasting~~ — **reversed by the owner on 3 Dec 2026 (decision D13, change register):** forecasting material prices and the
+  exchange rate for the continue-or-stop decision (3.7) IS in scope, with its safeguards: a range (low/expected/high), never one number;
+  a simple explainable statistical method in a pure, tested domain function; "not enough data" instead of a guess; no forecast further
+  than the data's own span; a backtest shown to the user; every price with its date and source, none written from memory; a visible
+  "statistical estimate, not a guarantee" note; the owner still decides (FR-DEC-05). The AI assistant still does not forecast.
 - ~~Engineer/contractor accounts~~ — **reversed by the owner on 21 Nov 2026 (decision D11, change register):** several projects per owner and
   project members (owner / engineer / contractor, invited by phone number, money visibility set per member) ARE in scope. The read-only share link stays.
 - Hard-blocking phase closure or work start. Warn, require explicit owner confirmation, and log it (decision D2).
-- WhatsApp integration, supplier integrations, or live exchange-rate feeds.
+- WhatsApp integration, or supplier integrations (ordering or syncing with suppliers' systems).
+- ~~Live exchange-rate feeds~~ — **reversed by the owner on 3 Dec 2026 (decision D12, change register):** fetching Libyan market material
+  prices and the exchange rate from an outside source, for the continue-or-stop decision (3.7), IS in scope. Price forecasting: see D13
+  (now in scope too); manual entry (3.10, 3.18) stays as the fallback. The sources are not decided yet: ask before building.
 
 **Built on internal analysis, not proven user demand:** 3.20 (offline) and 3.23 (stock count and handover). Keep each behind a
 feature flag (`offline`, `handover` in `feature_flags`) so it can be switched off without rebuilding anything else.
@@ -61,7 +69,7 @@ feature flag (`offline`, `handover` in `feature_flags`) so it can be switched of
   Database: `numeric(14,3)`.
 - **Every new table** gets `project_id`, RLS enabled with `is_member`/`can_write` policies, **and a test** in
   `tests/db/rls.test.sql` (or `rls_00NN.test.sql`) proving a stranger cannot read or write it. Only exception: global
-  reference tables (`phase_templates`, `kb_entries`, `trade_templates`): no `project_id`, read-only for users, engineering
+  reference tables (`phase_templates`, `kb_entries`, `trade_templates`, `market_rates`): no `project_id`, read-only for users, engineering
   content kept `unreviewed` until approved (decision 14 Nov 2026).
 - RLS helpers (`private.is_member`, `private.can_write`) live in schema `private`. Never put a callable `security definer`
   function in `public`: Supabase exposes every `public` function as an API endpoint (migration 0004, test `rls_0004`).

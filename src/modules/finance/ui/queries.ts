@@ -1,6 +1,10 @@
 // Reads for Server Components (pages). Server-only: uses the signed-in user's session cookie (RLS applies).
 
+import { unstable_cache } from 'next/cache';
 import { createServerSupabase } from '@/platform/supabase/server';
+import type { DatedValue } from '@/shared-kernel';
+import { dollarOutlook, type DollarOutlook } from '../domain/dollar-outlook';
+import { readMarketRates } from '../infra/supabase-market-rates';
 import { getCashflow, type CashflowView } from '../application/cashflow';
 import { getRateLog, type RateLog } from '../application/rates';
 import { getBudgetView, type BudgetView, type ProjectBudget } from '../application/budget-plan';
@@ -87,4 +91,22 @@ export async function getExpenseReportView(
 export async function getContractExtras(projectId: string, contractId: string): Promise<ContractExtras> {
   const all = await supabaseExtraStore(await createServerSupabase()).list(projectId);
   return contractExtras(all.filter((e) => e.contractId === contractId.toLowerCase()));
+}
+
+// The forecast backtests every window and method on the whole history (about a second per horizon on 224 weeks), and its answer
+// changes only when a new weekly rate arrives or the day changes. So it is computed once and kept: the cache key is the rows themselves
+// (passed as arguments) and today's date. The rows are read first, outside the cache, with the user's session (RLS).
+const cachedDollarOutlook = unstable_cache(async (rows: DatedValue[], today: string) => dollarOutlook(rows, today), ['dollar-outlook-v1'], {
+  revalidate: 86_400,
+});
+
+/** The dollar's market rate and its forecast (FR-FIN-14, FR-DEC-06); null when nothing is stored or the table cannot be read. */
+export async function getDollarOutlook(today: string): Promise<DollarOutlook | null> {
+  try {
+    const rows = await readMarketRates(await createServerSupabase(), 'USD', 'parallel');
+    if (rows.length === 0) return null;
+    return await cachedDollarOutlook(rows, today);
+  } catch {
+    return null;
+  }
 }
