@@ -1,6 +1,6 @@
 import type { MarketFailure } from '../application/market';
 import type { PriceFailure } from '../application/prices';
-import type { MarketErrorCode } from '../domain/market';
+import type { MarketErrorCode, PriceBasis } from '../domain/market';
 import type { PriceErrorCode, PriceKind } from '../domain/price';
 import type { TableLineBasis } from '../application/calculators';
 import { SOURCE_MAX } from '../domain/quantities';
@@ -578,18 +578,28 @@ export const marketTextAr = {
     sourceHint: 'إن كان المصدر نشرة: رابط الصفحة التي نُشر فيها.',
     sourcePlace: 'المحل أو المكان',
     sourcePlaceHint: 'إن كان من السوق مباشرة: اسم المحل أو المكان، مثل «سوق مواد البناء، تاجوراء».',
+    priceBasis: 'أساس السعر',
+    basisUnknown: 'غير مذكور',
+    priceBasisHint: 'كما يكتبه المصدر. سعران بأساسين مختلفين ليسا السعر نفسه.',
     note: 'ملاحظة',
     suggestSubmit: 'إضافة إلى القائمة',
     materialTitle: 'إضافة مادة إلى السوق',
     name: 'اسم المادة',
     unit: 'وحدة البيع في السوق',
-    unitHint: 'كما تذكرها النشرات، مثل: طن، متر مكعب، قطعة.',
+    unitHint: 'كما تذكرها النشرات بالضبط، مثل: قنطار، غرفة، قطعة، متر مكعب. لا تحويل بين الوحدات.',
     materialSubmit: 'إضافة المادة',
     submitting: 'جارٍ الحفظ…',
     moreLink: 'مراجعة أسعار السوق',
     moreNote: (n: number) => (n === 0 ? 'لا شيء بانتظارك' : `${n} بانتظار المراجعة`),
   },
 } as const;
+
+/** What a market price includes, as Libyan bulletins write it (docs/libya_market_terms.md). */
+export const priceBasisAr: Record<PriceBasis, string> = {
+  at_supplier: 'في مكانه',
+  loaded: 'راكب ع السيارة',
+  delivered: 'شامل النقل',
+};
 
 export const marketErrorsAr: Record<MarketErrorCode, string> = {
   required: 'هذا الحقل مطلوب.',

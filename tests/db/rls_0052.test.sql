@@ -9,13 +9,10 @@ insert into auth.users(id, email, raw_user_meta_data) values
 -- Reviewers are added by hand in the SQL editor (the owner's answer of 4 Dec 2026), as here.
 insert into market_reviewers (user_id) values ('00000000-0000-0000-0000-0000000052a1');
 
--- 0. The owner's first list is there
+-- 0. A first list is there (0053 replaced 0052's eight entries with the market's own names; rls_0053 checks them)
 do $$ begin
-  if (select count(*) from market_materials where created_by is null) <> 8 then
-    raise exception 'FAIL: the eight first market materials are missing';
-  end if;
-  if not exists (select 1 from market_materials where name = 'حديد تسليح' and unit = 'طن') then
-    raise exception 'FAIL: the steel entry is not as the owner approved it';
+  if not exists (select 1 from market_materials where created_by is null) then
+    raise exception 'FAIL: the first market materials are missing';
   end if;
   raise notice 'OK: the first market materials';
 end $$;

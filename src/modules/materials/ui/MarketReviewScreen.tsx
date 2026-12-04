@@ -8,7 +8,7 @@ import type { ReviewQueue } from '../application/market';
 import { BackIcon } from './icons';
 import { MarketMaterialForm, SuggestionForm } from './MarketForms';
 import { reviewSuggestionAction } from './market-actions';
-import { marketTextAr, qtyTextAr } from './messages.ar';
+import { marketTextAr, priceBasisAr, qtyTextAr } from './messages.ar';
 import styles from './materials.module.css';
 
 const t = marketTextAr.review;
@@ -84,6 +84,7 @@ export function MarketReviewScreen({
                         ) : (
                           t.fromMarket(s.sourcePlace ?? '')
                         )}
+                        {s.priceBasis ? ` · ${priceBasisAr[s.priceBasis]}` : ''}
                         {s.note ? ` · ${s.note}` : ''}
                       </small>
                       <div className={styles.field}>

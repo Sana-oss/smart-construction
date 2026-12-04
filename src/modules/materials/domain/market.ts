@@ -21,6 +21,14 @@ export const MARKET_NOTE_MAX = 200;
 export const SOURCE_KINDS = ['web', 'market'] as const;
 export type SourceKind = (typeof SOURCE_KINDS)[number];
 
+/**
+ * What a price includes, when its source says (owner's decision, 4 Dec 2026; docs/libya_market_terms.md): «في مكانه» at the
+ * supplier, «راكب ع السيارة» loaded on the truck, «شامل النقل» delivered. Not stated = null. Two prices on different bases are
+ * not the same price, so the basis is shown with the price.
+ */
+export const PRICE_BASES = ['at_supplier', 'loaded', 'delivered'] as const;
+export type PriceBasis = (typeof PRICE_BASES)[number];
+
 export type MarketErrorCode = MoneyInputError | 'too_short' | 'too_long' | 'unknown_choice' | 'invalid_date' | 'date_in_future' | 'invalid_url';
 
 const clean = (s: string | null | undefined) => (s ?? '').trim().replace(/\s+/g, ' ');
@@ -35,7 +43,7 @@ export const sameText = (a: string, b: string) => clean(a).toLowerCase() === cle
 export interface MarketMaterial {
   id: string;
   name: string;
-  /** The unit the market sells it by, as bulletins quote it («طن», «متر مكعب», «قطعة»). */
+  /** The unit the market sells it by, as bulletins quote it («قنطار», «غرفة», «قطعة»), never converted. */
   unit: string;
 }
 
@@ -63,7 +71,7 @@ export function validateMarketMaterial(input: {
 // ---------------------------------------------------------------------------------------------------------------
 // A suggested price (waits for review)
 
-export type SuggestionField = 'materialId' | 'price' | 'city' | 'observedOn' | 'sourceKind' | 'sourceUrl' | 'sourcePlace' | 'note';
+export type SuggestionField = 'materialId' | 'price' | 'city' | 'observedOn' | 'sourceKind' | 'sourceUrl' | 'sourcePlace' | 'priceBasis' | 'note';
 export interface SuggestionError {
   field: SuggestionField;
   code: MarketErrorCode;
@@ -80,6 +88,8 @@ export interface SuggestionInput {
   sourceKind?: string | null;
   sourceUrl?: string | null;
   sourcePlace?: string | null;
+  /** One of PRICE_BASES, or empty = not stated. */
+  priceBasis?: string | null;
   note?: string | null;
 }
 
@@ -93,6 +103,7 @@ export interface NewSuggestion {
   sourceUrl: string | null;
   /** Set for 'market' only. */
   sourcePlace: string | null;
+  priceBasis: PriceBasis | null;
   note: string | null;
 }
 
@@ -153,11 +164,14 @@ export function validateSuggestion(
     else sourcePlace = place;
   }
 
+  const priceBasis = clean(input.priceBasis) || null;
+  if (priceBasis !== null && !(PRICE_BASES as readonly string[]).includes(priceBasis)) push('priceBasis', 'unknown_choice');
+
   const note = clean(input.note) || null;
   if (note !== null && length(note) > MARKET_NOTE_MAX) push('note', 'too_long');
 
   if (errors.length > 0 || !price.ok) return { ok: false, errors };
-  return { ok: true, value: { materialId, priceLyd: price.value, city, observedOn, sourceKind: sourceKind as SourceKind, sourceUrl, sourcePlace, note } };
+  return { ok: true, value: { materialId, priceLyd: price.value, city, observedOn, sourceKind: sourceKind as SourceKind, sourceUrl, sourcePlace, priceBasis: priceBasis as PriceBasis | null, note } };
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -192,6 +206,8 @@ export interface MarketPrice {
   sourceUrl: string | null;
   /** The place in the market ('market'), or null. */
   sourcePlace: string | null;
+  /** What the price includes, or null when the source does not say. */
+  priceBasis: PriceBasis | null;
   /** ISO timestamp; orders two prices of the same day. */
   approvedAt: string;
 }

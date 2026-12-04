@@ -10,7 +10,7 @@ import type { LineMarketPrice, MarketMaterial } from '../domain/market';
 import { ConfirmActionButton } from './ConfirmActionButton';
 import { BackIcon } from './icons';
 import { linkItemToMarketAction } from './market-actions';
-import { marketTextAr, qtyTextAr } from './messages.ar';
+import { marketTextAr, priceBasisAr, qtyTextAr } from './messages.ar';
 import { deleteItemAction } from './quantity-actions';
 import { MATERIALS_PATH, purchasePath } from './routes';
 import styles from './materials.module.css';
@@ -168,6 +168,7 @@ function MarketSection({ itemId, linkedId, materials, market }: { itemId: string
                 ) : (
                   m.fromMarket(market.price.sourcePlace ?? '')
                 )}
+                {market.price.priceBasis ? ` · ${priceBasisAr[market.price.priceBasis]}` : ''}
               </small>
             </span>
             <span className={styles.rowValue}>

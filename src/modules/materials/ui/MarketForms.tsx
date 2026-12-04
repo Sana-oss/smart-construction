@@ -4,9 +4,9 @@
 // market material. Reviewers only: the database refuses anyone else (0052).
 
 import { useActionState } from 'react';
-import type { MarketMaterial, MarketMaterialField, SuggestionField } from '../domain/market';
+import { PRICE_BASES, type MarketMaterial, type MarketMaterialField, type SuggestionField } from '../domain/market';
 import { addMarketMaterialAction, suggestPriceAction, type MarketFormState } from './market-actions';
-import { marketTextAr, qtyTextAr } from './messages.ar';
+import { marketTextAr, priceBasisAr, qtyTextAr } from './messages.ar';
 import styles from './materials.module.css';
 
 const t = marketTextAr.review;
@@ -148,6 +148,30 @@ export function SuggestionForm({ materials, today, cities }: { materials: Market
       </fieldset>
       <Field name="sourceUrl" label={t.sourceUrl} state={{ ...state, values }} required={false} type="url" ltr hint={t.sourceHint} />
       <Field name="sourcePlace" label={t.sourcePlace} state={{ ...state, values }} required={false} hint={t.sourcePlaceHint} />
+      <div className={styles.field}>
+        <label htmlFor="priceBasis" className={styles.label}>
+          {t.priceBasis} <small className={styles.optional}>({qtyTextAr.optional})</small>
+        </label>
+        <select
+          id="priceBasis"
+          name="priceBasis"
+          className={styles.input}
+          defaultValue={values.priceBasis ?? ''}
+          aria-invalid={state.fieldErrors?.priceBasis ? true : undefined}
+          aria-describedby={['priceBasis-hint', state.fieldErrors?.priceBasis && 'priceBasis-error'].filter(Boolean).join(' ')}
+        >
+          <option value="">{t.basisUnknown}</option>
+          {PRICE_BASES.map((b) => (
+            <option key={b} value={b}>
+              {priceBasisAr[b]}
+            </option>
+          ))}
+        </select>
+        <p id="priceBasis-hint" className={styles.hint}>
+          {t.priceBasisHint}
+        </p>
+        {error('priceBasis')}
+      </div>
       <Field name="note" label={t.note} state={{ ...state, values }} required={false} />
       <button type="submit" className={styles.primary} disabled={pending}>
         {pending ? t.submitting : t.suggestSubmit}

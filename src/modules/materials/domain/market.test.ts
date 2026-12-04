@@ -26,6 +26,7 @@ const price = (p: Partial<MarketPrice>): MarketPrice => ({
   sourceKind: 'web',
   sourceUrl: 'https://example.com/a',
   sourcePlace: null,
+  priceBasis: null,
   approvedAt: '2026-11-02T10:00:00Z',
   ...p,
 });
@@ -54,6 +55,15 @@ describe('validateSuggestion', () => {
       expect(r.value.priceLyd.toFixed(3)).toBe('1250.500');
       expect(r.value.note).toBeNull();
     }
+  });
+  it('the price basis is optional, one of the three, as the source writes it', () => {
+    const none = validateSuggestion(good, TODAY, [CEMENT], CITIES);
+    expect(none.ok && none.value.priceBasis).toBeNull();
+    const loaded = validateSuggestion({ ...good, priceBasis: 'loaded' }, TODAY, [CEMENT], CITIES);
+    expect(loaded.ok && loaded.value.priceBasis).toBe('loaded');
+    const bad = validateSuggestion({ ...good, priceBasis: 'free_delivery' }, TODAY, [CEMENT], CITIES);
+    expect(bad.ok).toBe(false);
+    if (!bad.ok) expect(bad.errors).toEqual([{ field: 'priceBasis', code: 'unknown_choice' }]);
   });
   it('a city outside the list is refused, so a price always matches a project city', () => {
     const r = validateSuggestion({ ...good, city: 'طرابلس الغرب' }, TODAY, [CEMENT], CITIES);

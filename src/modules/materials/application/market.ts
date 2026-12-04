@@ -10,6 +10,7 @@ import {
   type MarketMaterial,
   type MarketMaterialError,
   type MarketPrice,
+  type PriceBasis,
   type ReviewDecision,
   type SuggestionError,
   type SourceKind,
@@ -38,6 +39,7 @@ export interface PendingSuggestion {
   sourceKind: SourceKind;
   sourceUrl: string | null;
   sourcePlace: string | null;
+  priceBasis: PriceBasis | null;
   note: string | null;
   suggestedAt: string;
 }
@@ -60,6 +62,7 @@ export interface MarketStore {
     sourceKind: SourceKind;
     sourceUrl: string | null;
     sourcePlace: string | null;
+    priceBasis: PriceBasis | null;
     note: string | null;
   }): Promise<MarketOutcome>;
   review(id: string, decision: ReviewDecision, approvedPriceLyd: string | null): Promise<MarketOutcome>;

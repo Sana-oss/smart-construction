@@ -58,6 +58,7 @@ const pending: PendingSuggestion = {
   sourceKind: 'web',
   sourceUrl: 'https://example.com/a',
   sourcePlace: null,
+  priceBasis: null,
   note: null,
   suggestedAt: '2026-12-02T10:00:00Z',
 };
@@ -86,6 +87,7 @@ describe('suggestPrice', () => {
       sourceKind: 'web',
       sourceUrl: 'https://example.com/x',
       sourcePlace: null,
+      priceBasis: null,
       note: null,
     });
   });
@@ -146,6 +148,7 @@ describe('getLineMarketPrice', () => {
       sourceKind: 'web',
       sourceUrl: 'https://example.com/a',
       sourcePlace: null,
+      priceBasis: null,
       approvedAt: '2026-11-02T10:00:00Z',
     },
   ];

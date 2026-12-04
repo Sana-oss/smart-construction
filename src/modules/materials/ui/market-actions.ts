@@ -25,7 +25,7 @@ export interface MarketFormState<F extends string> {
   values?: Partial<Record<F, string>>;
 }
 
-const SUGGESTION_FIELDS = ['materialId', 'price', 'city', 'observedOn', 'sourceKind', 'sourceUrl', 'sourcePlace', 'note'] as const;
+const SUGGESTION_FIELDS = ['materialId', 'price', 'city', 'observedOn', 'sourceKind', 'sourceUrl', 'sourcePlace', 'priceBasis', 'note'] as const;
 
 export async function suggestPriceAction(_prev: MarketFormState<SuggestionField>, form: FormData): Promise<MarketFormState<SuggestionField>> {
   const values = Object.fromEntries(SUGGESTION_FIELDS.map((k) => [k, text(form, k)])) as Record<SuggestionField, string>;

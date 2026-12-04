@@ -100,9 +100,11 @@ test.describe.serial('market prices and their review (FR-MAT-11, 12, 14)', () =>
     await page.getByRole('button', { name: 'إضافة إلى القائمة' }).click();
     await expect(page.getByText('هذا الحقل مطلوب.')).toBeVisible(); // the place
     await page.getByLabel(/^المحل أو المكان/).fill('محل اختبار آلي');
+    await page.getByLabel(/^أساس السعر/).selectOption({ label: 'راكب ع السيارة' });
     await page.getByRole('button', { name: 'إضافة إلى القائمة' }).click();
     await expect(page.getByRole('status').filter({ hasText: 'أُضيف الاقتراح إلى القائمة.' })).toBeVisible();
     const fromMarket = queue.getByRole('listitem').filter({ hasText: 'من السوق: محل اختبار آلي' });
+    await expect(fromMarket).toContainText('راكب ع السيارة');
     await fromMarket.getByRole('button', { name: `اعتماد سعر ${material}` }).click();
     await expect(page.getByRole('status').filter({ hasText: 'اعتُمد السعر.' })).toBeVisible();
 
@@ -124,6 +126,7 @@ test.describe.serial('market prices and their review (FR-MAT-11, 12, 14)', () =>
     await expect(market).toContainText('سعر ');
     await expect(market).not.toContainText('سعر عام');
     await expect(market).toContainText('من السوق: محل اختبار آلي');
+    await expect(market).toContainText('راكب ع السيارة'); // the price's basis, as the shop gave it
     await expectNoSidewaysScroll(page);
 
     // A free-text line in another unit, linked later: no price, never a converted one (plan q6).
