@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseBulletinPage, robotsAllows } from './bulletin-page-source';
+import { parseBulletinPage, parsePriceListPage, robotsAllows } from './bulletin-page-source';
 
 describe('robotsAllows', () => {
   const robots = ['User-agent: *', 'Disallow: /search/', 'Disallow: /*/cities$', 'Disallow: /login/', '', 'User-agent: BadBot', 'Disallow: /'].join(
@@ -37,5 +37,29 @@ describe('parseBulletinPage', () => {
     expect(posts.map((p) => p.date)).toEqual(['2026-11-26', '2026-12-03']);
     const lines = posts[0]!.text.split('\n').map((l) => l.trim()).filter(Boolean);
     expect(lines).toEqual(['اسعار اليوم', 'حديد 12 مصراتة = 111', 'قزة & شرشور 44 دينار']);
+  });
+});
+
+describe('parsePriceListPage', () => {
+  // The shape of a trader's «أسعار اليوم» page (alqmati.com): one table, a heading row per group, then name | unit | price.
+  // Made-up rows (test fixture, not market data).
+  const html = `
+    <table class="table price-table"><thead><tr><th>اسم المنتج</th><th>الوحدة</th><th>السعر</th></tr></thead>
+    <tbody>
+      <tr class="cat-row"><th colspan="3">حديد</th></tr>
+      <tr class=" "><td class="c-num">حديد 12 مصراتة</td><td>قنطار</td><td class="c-price">111 د.ل</td></tr>
+      <tr class="alt is-unavailable"><td>حديد 25 مصراتة</td><td>—</td><td><span class="badge-na">غير متوفر</span></td></tr>
+      <tr><td>اسمنت &amp; ابيض</td><td>كيس</td><td>62 د.ل</td></tr>
+    </tbody></table>
+    <table class="calc-table"><tr><td>المنتج</td><td>الكمية</td><td>0 د.ل</td></tr></table>`;
+
+  it('reads the price table as one list dated the day it is read, a line per product with its unit; headings and other tables left out', () => {
+    expect(parsePriceListPage(html, '2026-12-05')).toEqual([
+      { date: '2026-12-05', text: ['حديد 12 مصراتة | قنطار | 111 د.ل', 'حديد 25 مصراتة | — | غير متوفر', 'اسمنت & ابيض | كيس | 62 د.ل'].join('\n') },
+    ]);
+  });
+
+  it('a page with no price table gives no list', () => {
+    expect(parsePriceListPage('<p>صيانة</p>', '2026-12-05')).toEqual([]);
   });
 });

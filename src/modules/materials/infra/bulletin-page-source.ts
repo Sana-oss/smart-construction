@@ -3,7 +3,8 @@ import type { BulletinSource } from '../application/suggest-market-prices';
 
 // Reads an allowed bulletin page (FR-MAT-13). SERVER ONLY. One plain GET a week per page, with a name that says what it is, after
 // checking the site's robots.txt: a page robots.txt disallows is not read (plan q18). No sign-in, no cookies, nothing about users.
-// The page format is hardware1000.com's: one <article> per post, its date in <h5> (DD/MM/YYYY), its text in the next <p>.
+// Two page formats: hardware1000.com's posts (one <article> per post, its date in <h5> DD/MM/YYYY, its text in the next <p>), and a
+// trader's «أسعار اليوم» table (alqmati.com: <table class="… price-table">, a row per product: name, unit, price).
 const USER_AGENT = 'RakeezaPriceAgent/1.0 (weekly, read-only; graduation project)';
 const TIMEOUT_MS = 20_000;
 
@@ -64,6 +65,21 @@ export function parseBulletinPage(html: string): BulletinPost[] {
   return posts;
 }
 
+const cellText = (cell: string) => decodeEntities(cell.replace(/<[^>]+>/g, '')).replace(/\s+/g, ' ').trim();
+
+/** A trader's undated price table as one list of `today` (the day the agent reads it): a line «name | unit | price» per product
+ *  row; group heading rows (<th>) and any other table are left out. No table, no list. */
+export function parsePriceListPage(html: string, today: string): BulletinPost[] {
+  const table = /<table\b[^>]*\bclass="[^"]*\bprice-table\b[^"]*"[^>]*>([\s\S]*?)<\/table>/i.exec(html);
+  if (!table) return [];
+  const lines: string[] = [];
+  for (const row of table[1]!.match(/<tr\b[\s\S]*?<\/tr>/gi) ?? []) {
+    const cells = [...row.matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/gi)].map((m) => cellText(m[1]!));
+    if (cells.length >= 3) lines.push(cells.slice(0, 3).join(' | '));
+  }
+  return lines.length === 0 ? [] : [{ date: today, text: lines.join('\n') }];
+}
+
 async function getText(url: string): Promise<string | null> {
   try {
     const res = await fetch(url, {
@@ -85,7 +101,8 @@ async function getText(url: string): Promise<string | null> {
 }
 
 export const bulletinPageSource = (): BulletinSource => ({
-  async fetchPosts(url) {
+  async fetchPosts(bulletinPage, today) {
+    const url = bulletinPage.url;
     const page = new URL(url);
     const robots = await getText(`${page.origin}/robots.txt`);
     // To stay on the safe side, a page is read only when robots.txt answered and allows it.
@@ -96,7 +113,7 @@ export const bulletinPageSource = (): BulletinSource => ({
     }
     const html = await getText(url);
     if (html === null) return null;
-    const posts = parseBulletinPage(html);
+    const posts = bulletinPage.kind === 'price-list' ? parsePriceListPage(html, today) : parseBulletinPage(html);
     // A page that answers but holds no dated post (a challenge page, or a changed layout) is said in the log.
     if (posts.length === 0) console.warn(`[price-agent] ${url} answered but no dated post was found`);
     return posts;
