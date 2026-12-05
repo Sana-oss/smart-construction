@@ -1885,3 +1885,303 @@ flowchart TD
   F --> R[النموذج يُعاد بناؤه ويقول ما مُلئ وما لم يُفهم]
   R --> S[المالك يراجع ويضغط «حفظ المصروف»]
 ```
+
+## 43. توقع الإكمال: الدولار وأسعار السوق والوكيل وبطاقة «هل يكفي المال؟» (FR-FIN-14، FR-MAT-11..14، FR-DEC-06..10؛ القراران D12 وD13؛ 3–5 ديسمبر 2026)
+
+يصف هذا القسم ما بُني في الشرائح 1–4 من `docs/forecast_plan.md`، والترحيلات 0051–0054، وما جُرّب على التجربة حتى 5 ديسمبر.
+القاعدة في هذا العمل كله: **الأرقام تُحسب في الدومين** (`decisions/domain/completion.ts`، `materials/domain/bulletin.ts`، `shared-kernel`).
+**ولا يصير أي سعر سعرًا إلا باعتماد مراجع بشري.**
+
+### 43.1 الفاعلون الجدد
+
+| الفاعل | الوصف | الصلاحية |
+|---|---|---|
+| **مراجِع أسعار السوق** | المالكة وزميلتها (ق17)، يُضافان يدويًا من محرر SQL لا من التطبيق | يرى قائمة الاقتراحات، ويعتمد أو يصحح أو يرفض، ويضيف مادة إلى قائمة السوق (`private.is_market_reviewer`) |
+| **مهمة الدولار الأسبوعية** | مسار Vercel Cron `/api/cron/market-rates`، كل خميس 20:00 UTC | دور `market_writer`: استدعاء `market.record_rate` فقط |
+| **وكيل الأسعار الأسبوعي** | مسار Vercel Cron `/api/cron/market-prices`، كل خميس 21:00 UTC | الدور نفسه: `market.agent_materials` و`market.suggest_price` فقط؛ يقترح ولا يكتب سعرًا (استثناء R7، ق20) |
+| **مصدر الدولار الخارجي** | Fulus (`fulus.ly`) بمفتاح في بيئة الخادم | لا يصل إلى قاعدة البيانات؛ بياناته لا تُحفظ في المستودع (شروطه 3.1(h)) |
+| **صفحات النشرات المسموح بها** | حاليًا قائمة «أسعار اليوم» عند القماطي (طرابلس)، ونسخة hardware1000 من «البورصة الرسمية» (يحجبها Cloudflare عن Vercel) | تُقرأ بعد فحص `robots.txt`، بهوية معلنة، مرة في الأسبوع |
+
+### 43.2 حالات الاستخدام
+
+أبقينا أرقام حالات الاستخدام كما هي في `requirements_specification.md`: متطلبات الأسعار على UC-11، ومتطلبات القرار على UC-13.
+فما بُني هنا مسارات جديدة داخلهما، لا حالات جديدة بأرقام جديدة.
+
+| الحالة | المسار | الفاعل | المتطلبات |
+|---|---|---|---|
+| UC-11 | تسجيل سعر الدولار الأسبوعي (بلا إدخال بشري) | مهمة الدولار | FR-FIN-14 |
+| UC-11 | اقتراح سعر مادة من نشرة (برابطها) أو من السوق مباشرة (بالمحل) | المراجِع | FR-MAT-12 |
+| UC-11 | قراءة النشرات المسموح بها واقتراح آخر سعر لكل مادة | وكيل الأسعار | FR-MAT-13 |
+| UC-11 | مراجعة الاقتراح: اعتماد، أو اعتماد بسعر مصحح، أو رفض | المراجِع | FR-MAT-14 |
+| UC-09 | ربط بند جدول الكميات بمادة من قائمة السوق ورؤية سعرها | المالك | FR-MAT-11 |
+| UC-13 | قراءة توقع الدولار بمداه | المالك | FR-DEC-06 |
+| UC-13 | «هل يكفي المال لإكمال المشروع؟» مرحلة بعد مرحلة، بالألوان | المالك | FR-DEC-07، FR-DEC-08 |
+| UC-13 | «ماذا لو» سعر دولار آخر | المالك | FR-DEC-10 |
+| UC-13 | نقل التكلفة المتوقعة إلى «الأعمال المتبقية» في المقارنة | المالك | FR-DEC-09 |
+
+```mermaid
+flowchart LR
+  O((المالك))
+  R((مراجِع السوق))
+  J((مهمة الدولار))
+  A((وكيل الأسعار))
+  F[[Fulus]]
+  W[[صفحات النشرات]]
+
+  subgraph الأسعار
+    U11a[UC-11 تسجيل الدولار]
+    U11b[UC-11 اقتراح سعر]
+    U11c[UC-11 الوكيل يقترح]
+    U11d[UC-11 مراجعة الاقتراح]
+    U09[UC-09 ربط البند بمادة السوق]
+  end
+  subgraph القرار S18
+    U13a[UC-13 توقع الدولار]
+    U13b[UC-13 هل يكفي المال؟]
+    U13c[UC-13 ماذا لو الدولار]
+    U13d[UC-13 نقل إلى المقارنة]
+  end
+
+  J --> U11a --> F
+  R --> U11b
+  A --> U11c --> W
+  R --> U11d
+  O --> U09
+  O --> U13a
+  O --> U13b
+  O --> U13c
+  O --> U13d
+  U11c -. يضيف إلى قائمة .-> U11d
+  U11b -. يضيف إلى قائمة .-> U11d
+  U11d -. السعر المعتمد .-> U13b
+  U11a -. سجل الدولار .-> U13a
+  U13a -. حالات الدولار .-> U13b
+```
+
+### 43.3 مخطط التسلسل: مهمة الدولار الأسبوعية (FR-FIN-14، ترحيل 0051)
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant C as Vercel Cron
+  participant R as /api/cron/market-rates
+  participant U as recordTodaysRate (finance)
+  participant S as Fulus
+  participant DB as قاعدة البيانات (market_writer)
+
+  C->>R: GET + Authorization: Bearer CRON_SECRET
+  alt السر غير مطابق
+    R-->>C: 401
+  else مطابق
+    R->>U: تشغيل
+    U->>DB: هل علم 'forecast' مفعّل؟
+    alt مطفأ
+      U-->>R: switched_off
+    else مفعّل
+      U->>S: سعر الدولار النقدي لليوم (بتوقيت طرابلس)
+      alt لا قراءة لذلك اليوم
+        U-->>R: no_data (لا يتغير شيء)
+      else قراءة
+        U->>U: marketDayFrom: آخر قراءة في اليوم، والأدنى والأعلى، وعدد القراءات
+        U->>DB: market.record_rate(...)
+        Note over DB: اليوم نفسه مرة ثانية يحدّث الصف ولا يضيف صفًا
+        U-->>R: recorded
+      end
+    end
+    R-->>C: 200 (أو 503 إن تعذر المصدر أو القاعدة)
+  end
+```
+
+- **لماذا دور خاص لا مفتاح الخدمة (ق13):** `market_writer` بلا دخول (NOLOGIN)، ولا يملك إلا استدعاء دالة واحدة في مخطط `market`.
+  ومخطط `market` لا تعرضه واجهة Supabase. والدخول الذي تستعمله المهمة (`rakeeza_market_job`) أُنشئ يدويًا، وكلمة مروره في بيئة Vercel فقط (R8).
+- **التاريخ:** 224 أسبوعًا حُمّلت بالدالة نفسها من ملف خارج المستودع.
+- **جُرّب على Vercel:** سُجّل سعر 5 ديسمبر 2026 بتشغيل يدوي.
+
+### 43.4 مخطط التسلسل: الوكيل والمراجعة (FR-MAT-12..14، ترحيلا 0052 و0054)
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant C as Vercel Cron
+  participant G as suggestMarketPrices (materials)
+  participant P as bulletinPageSource
+  participant W as صفحة النشرة
+  participant B as القارئ النصي (domain/bulletin.ts)
+  participant DB as قاعدة البيانات
+  actor R as المراجِع
+  participant T as trigger الاعتماد
+
+  C->>G: GET /api/cron/market-prices + CRON_SECRET
+  G->>DB: علم 'forecast'، ثم market.agent_materials() (أسماء قائمة السوق)
+  loop كل صفحة مسموح بها
+    G->>P: fetchPosts(الصفحة، اليوم)
+    P->>W: GET /robots.txt
+    alt لا جواب أو الصفحة ممنوعة
+      P-->>G: null (صفحة فاشلة، يكمل الباقي)
+    else مسموحة
+      P->>W: GET الصفحة بهوية RakeezaPriceAgent
+      alt 403 أو خطأ
+        P-->>G: null
+      else نوع posts
+        P-->>G: منشورات بتواريخها
+      else نوع price-list
+        P-->>G: قائمة واحدة بتاريخ اليوم، سطر لكل صف «الاسم | الوحدة | السعر»
+      end
+      G->>B: readBulletins (آخر 8 أيام) ثم latestPerMaterial
+      Note over B: يُقرأ السطر إذا طابقته مادة واحدة بكل كلماتها وأرقامها، وبقي رقم واحد هو السعر، ولم يقل «غير متوفر»
+      loop كل قراءة
+        G->>DB: market.suggest_price(المادة، السعر، اليوم، المدينة، الرابط، الملاحظة)
+        Note over DB: مادة مجهولة أو اقتراح مكرر: false ولا يُضاف شيء
+      end
+    end
+  end
+  G-->>C: done (الصفحات المقروءة والفاشلة، القراءات، المضاف)
+
+  R->>DB: يفتح /market-review (للمراجِعين فقط)
+  alt اعتماد (بالسعر أو مصححًا)
+    R->>DB: status = approved
+    DB->>T: market_price_from_approval
+    T->>DB: صف في market_material_prices بالرابط والتاريخ والمعتمِد
+  else رفض
+    R->>DB: status = rejected (لا سعر)
+  end
+```
+
+- **الوكيل لا يكتب سعرًا أبدًا:** الكاتب الوحيد لجدول `market_material_prices` هو trigger الاعتماد. ومحتوى الاقتراح لا يتغير، والاقتراح المراجَع لا يُراجع ثانية
+  (`market_suggestions_guard`).
+- **لا نموذج لغوي:** القارئ مطابقة نصية تُشرح سطرًا سطرًا، ولا يخترع رقمًا. وعند الشك يترك السطر.
+- **احترام المصادر (ق18):** يقرأ الوكيل الصفحة مرة في الأسبوع، بعد فحص `robots.txt`، وبهوية معلنة. ولا يتجاوز أي حجب.
+  حجب Cloudflare لنسخة hardware1000 يُسجَّل صفحةً فاشلة، والوكيل يكمل بالصفحات الأخرى.
+- **جُرّب على Vercel (5 ديسمبر):** أُضيفت 6 اقتراحات من القماطي إلى القائمة، بموادها ووحداتها الصحيحة.
+
+### 43.5 مخطط التسلسل: بطاقة «هل يكفي المال لإكمال المشروع؟» (FR-DEC-06..10، S18)
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor O as المالك
+  participant PG as صفحة /decision
+  participant Q as getCompletion (decisions)
+  participant FIN as finance
+  participant MAT as materials
+  participant D as completionForecast (الدومين)
+
+  O->>PG: يفتح S18 (أو ?usd=سعر لـ«ماذا لو»)
+  PG->>Q: المشروع، واليوم في ليبيا، وسعر «ماذا لو» إن وُجد
+  par بصلاحيات المالك (RLS)
+    Q->>FIN: السيولة والدخل والالتزامات المتوقعة
+    Q->>FIN: دفعات العقود المتبقية (بالدينار)
+    Q->>MAT: ما بقي للشراء في كل مرحلة وآخر سعر معروف له
+    Q->>FIN: سجل الدولار
+  end
+  opt بلا «ماذا لو»
+    Q->>Q: توقع الدولار (أدنى، متوقع، أعلى) ليوم كل مرحلة، محفوظ يومًا
+  end
+  Q->>D: كل ما سبق
+  D->>D: سعر البند يوم شرائه = آخر سعر × max(1، دولار ذلك اليوم ÷ دولار يوم السعر)
+  D->>D: مرحلة بعد مرحلة: المال المتاح في يومها مقابل كل ما يُدفع حتى نهايتها، في الحالات الثلاث
+  D-->>PG: أخضر أو كهرماني أو أحمر، وأول مرحلة ينقص عندها المال، وعدد البنود المحسوبة
+  PG-->>O: البطاقة، ونص الافتراض، ورابط «انقل التكلفة المتوقعة» إلى /decision/inputs?from=completion
+```
+
+- **السعر يرتفع مع الدولار ولا ينخفض معه:** هذا قرار المالك في 5 ديسمبر، بعد فحص الأسعار المجمّعة. والشاشة تقول إن المواد المحلية قد لا تتبع الدولار.
+- **لا حكم بلا بيانات:** إن بقيت بنود للشراء وليس لأي منها سعر معروف، لا تقول البطاقة «يكفي».
+- **النقل لا يحفظ شيئًا:** رابط النقل لا يحمل مبلغًا في عنوانه. المالك يرى الأرقام في نموذج المقارنة ويؤكدها بنفسه (FR-DEC-09).
+- **جُرّب:** `completion.spec.ts` على التجربة (الأخضر، و«ماذا لو» بدولار أقل ثم بضعفه، والأحمر بنقص 2,500، والنقل).
+
+### 43.6 تحديث ERD (الإصدار 2.3، الترحيلات 0051–0054)
+
+جداول السوق **عامة**: ليس فيها `project_id`، كما في `kb_entries`، وهذا مسموح لجداول المرجع العامة بقرار 14 نوفمبر.
+تقرؤها المستخدمون المسجّلون. ولا يكتب فيها أحد عبر الواجهة، إلا المراجِعون في قائمة الاقتراحات وقائمة المواد.
+والرابط الوحيد بين بيانات المشروع والسوق هو `quantity_items.market_material_id`، وهو مفتاح أجنبي داخل وحدة `materials` نفسها.
+
+```mermaid
+erDiagram
+  MARKET_RATES {
+    uuid id PK
+    text currency "USD EUR TRY CNY"
+    text rate_type "parallel official"
+    date observed_on
+    numeric lyd_per_unit "12,4"
+    numeric low
+    numeric high
+    int readings
+    text source
+    timestamptz fetched_at
+  }
+  MARKET_REVIEWERS {
+    uuid user_id PK "auth.users"
+    timestamptz added_at
+  }
+  MARKET_MATERIALS {
+    uuid id PK
+    text name "كما تكتبه النشرات"
+    text unit "وحدة البيع في السوق"
+    uuid created_by "null للقائمة المعتمدة"
+  }
+  MARKET_PRICE_SUGGESTIONS {
+    uuid id PK
+    uuid material_id FK
+    numeric price_lyd "14,3"
+    text city "من مناطق المعالج أو null"
+    date observed_on
+    text source_kind "web market"
+    text source_url "للويب"
+    text source_place "للسوق"
+    text price_basis "at_supplier loaded delivered"
+    text note
+    uuid suggested_by "null = الوكيل"
+    text status "pending approved rejected"
+    numeric approved_price_lyd
+    uuid reviewed_by
+  }
+  MARKET_MATERIAL_PRICES {
+    uuid id PK
+    uuid suggestion_id FK
+    uuid material_id FK
+    numeric price_lyd "14,3"
+    text city
+    date observed_on
+    text source_kind
+    text source_url
+    uuid approved_by
+  }
+  QUANTITY_ITEMS {
+    uuid id PK
+    uuid project_id FK
+    uuid market_material_id FK "اختياري"
+  }
+
+  MARKET_MATERIALS ||--o{ MARKET_PRICE_SUGGESTIONS : "يُقترح لها"
+  MARKET_PRICE_SUGGESTIONS ||--o| MARKET_MATERIAL_PRICES : "اعتماده يصنع سعرًا"
+  MARKET_MATERIALS ||--o{ MARKET_MATERIAL_PRICES : "أسعارها"
+  MARKET_MATERIALS |o--o{ QUANTITY_ITEMS : "يختارها البند"
+```
+
+| الترحيل | ما أُضيف | لماذا |
+|---|---|---|
+| 0051 | `market_rates`، والدور `market_writer`، و`market.record_rate`، وعلم الميزة `forecast` | FR-FIN-14، FR-DEC-06 |
+| 0052 | `market_reviewers` و`market_materials` و`market_price_suggestions` و`market_material_prices`، وtriggers الحماية والاعتماد، و`quantity_items.market_material_id` | FR-MAT-11، 12، 14 |
+| 0053 | قائمة السوق بـ48 مادة بأسمائها ووحداتها الليبية؛ و`source_kind` و`source_place` و`price_basis` | FR-MAT-11، 12 |
+| 0054 | `market.agent_materials` و`market.suggest_price` لدور `market_writer` | FR-MAT-13 |
+
+**اختبارات RLS:** `rls_0051` إلى `rls_0054`. تثبت أن الزائر لا يقرأ شيئًا، وأن غير المراجِع لا يرى القائمة ولا يكتب سعرًا،
+وأن `market_writer` لا يقرأ الأسعار ولا المشاريع، وأن الاعتماد وحده يصنع السعر.
+
+### 43.7 مصفوفة التتبع لهذا القسم
+
+| الميزة | حالة الاستخدام | الجداول | الوحدة |
+|---|---|---|---|
+| 3.18 الدولار (D12) | UC-11، UC-13 | market_rates | finance |
+| 3.10 أسعار السوق ومراجعتها | UC-11 | market_materials، market_price_suggestions، market_material_prices، market_reviewers | materials |
+| 3.10 الوكيل الأسبوعي | UC-11 | market_price_suggestions (عبر `market.suggest_price`) | materials |
+| 3.9 ربط البند بالسوق | UC-09 | quantity_items.market_material_id | materials |
+| 3.7 هل يكفي المال؟ (D13) | UC-13 | لا جدول جديد: يقرأ ما سبق | decisions (L3، يقرأ finance وmaterials) |
+
+### 43.8 الحدود المعروفة
+
+- **تاريخ أسعار المواد قصير.** الدولار له 224 أسبوعًا، أما المواد فلكل منها سعر واحد أو بضعة أسعار. لذلك تُحسب كلها بمعامل الدولار نفسه،
+  ومعاملات كل مجموعة مواد مؤجلة حتى تتجمع الأسعار.
+- **الوحدة لا تُقارن آليًا.** الوكيل لا يقارن وحدة سطر النشرة بوحدة السوق؛ الوحدة تظهر في الملاحظة ليراها المراجِع. والمقارنة الآلية تحتاج ترحيلًا.
+- **لا تحويل بين الوحدات.** البند بوحدة غير وحدة السوق يظهر «لا مقارنة» ولا سعر له. التحويل ينتظر رأي المهندس (ق6).
+- **مصدر واحد يعمل الآن،** وهو القماطي، وهو سعر تاجر واحد في طرابلس. والمصادر الأخرى إما تحجب الوكلاء، أو تنشر على فيسبوك فقط.
