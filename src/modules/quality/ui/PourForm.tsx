@@ -3,17 +3,28 @@
 // Record a pour (design S27.2 «تسجيل صبة»; FR-QLT-04): the element, date, supplier, quantity, cube samples, the design's
 // mix reference and delivery note, the phase, and the engineer's two dates (FR-QLT-05), copied by the owner. One id per
 // form (0002's client_op_id): a resent form records nothing new.
+// Voice fill-in «قل الصبة» (6 Dec 2026, as the quick expense's): proposes the pour's own values for the fields not touched, never
+// the engineer's (grade, curing and formwork dates, inspection, results); nothing is saved by it.
 
 import Link from 'next/link';
 import { useActionState, useEffect, useState } from 'react';
+import { VoiceCapture } from '@/platform/voice/VoiceCapture';
+import { useVoiceFill } from '@/platform/voice/use-voice-fill';
 import { POUR_ELEMENT_TYPES, type PourField } from '../domain/concrete';
+import { POUR_VOICE_FIELDS } from '../domain/pour-voice';
 import { addPourAction, type PourFormState } from './concrete-actions';
+import { proposePourFromRecordingAction, proposePourFromSpeechAction } from './field-voice-actions';
 import { BackIcon } from './icons';
-import { concreteTextAr } from './messages.ar';
+import { concreteTextAr, pourVoiceAr } from './messages.ar';
 import styles from './quality.module.css';
 
 const t = concreteTextAr.form;
 const FORM_ID = 'pour-form';
+const FIELDS = [
+  'element', 'elementType', 'designGrade', 'pouredOn', 'supplier', 'qtyM3', 'cubeSamples', 'mixRef', 'deliveryRef', 'phaseId',
+  'curingUntil', 'formworkOn', 'inspectedBy', 'inspectedOn', 'testResults', 'note', 'clientOpId',
+] as const;
+type Values = Partial<Record<(typeof FIELDS)[number], string>>;
 
 interface Props {
   phases: { id: string; name: string }[];
@@ -22,16 +33,27 @@ interface Props {
   backHref: string;
   /** The phase's photos (documents module), for the review's photos before, during and after the pour (§5.2). */
   photosHref?: string | null;
+  /** Voice fill-in, while the flag 'voice' is on; backup = the server has speech-to-text for browsers that cannot transcribe. */
+  voice?: { backup: boolean } | null;
 }
 
-export function PourForm({ phases, phaseId, today, backHref, photosHref = null }: Props) {
+export function PourForm({ phases, phaseId, today, backHref, photosHref = null, voice = null }: Props) {
   const [state, formAction, pending] = useActionState(addPourAction, {} as PourFormState);
   const [clientOpId, setClientOpId] = useState('');
   useEffect(() => {
     setClientOpId(crypto.randomUUID());
   }, []);
   const errors = state.fieldErrors ?? {};
-  const values = state.values ?? { pouredOn: today, phaseId: phaseId ?? '' };
+  const voiceFill = useVoiceFill(POUR_VOICE_FIELDS, FIELDS, pourVoiceAr);
+  // What the form is rebuilt with: the server's values after a refusal, or the voice's proposal (the latest of the two).
+  const [shown, setShown] = useState<Values | undefined>(undefined);
+  useEffect(() => {
+    if (state.values) setShown(state.values);
+  }, [state.values]);
+  useEffect(() => {
+    if (voiceFill.filledValues) setShown(voiceFill.filledValues);
+  }, [voiceFill.filledValues]);
+  const values: Values = shown ?? { pouredOn: today, phaseId: phaseId ?? '' };
   const opId = state.values?.clientOpId || clientOpId;
   const star = <span aria-hidden="true">*</span>;
   const optional = <small className={styles.optional}>({concreteTextAr.optional})</small>;
@@ -84,7 +106,33 @@ export function PourForm({ phases, phaseId, today, backHref, photosHref = null }
       </header>
 
       <div className={styles.scroll}>
-        <form id={FORM_ID} action={formAction} noValidate key={JSON.stringify(state.values ?? {})}>
+        {voice && (
+          <VoiceCapture
+            backup={voice.backup}
+            fromSpeech={proposePourFromSpeechAction}
+            fromRecording={proposePourFromRecordingAction}
+            onResult={voiceFill.apply}
+            labels={pourVoiceAr}
+            classes={{ box: styles.voiceBox, button: styles.secondary, hint: styles.hint }}
+            disabled={pending}
+          />
+        )}
+        {voiceFill.note && (
+          <div role="status" className={voiceFill.note.error ? styles.errorSummary : styles.info}>
+            {voiceFill.note.lines.map((l) => (
+              <p key={l}>{l}</p>
+            ))}
+          </div>
+        )}
+        <form
+          id={FORM_ID}
+          ref={voiceFill.formRef}
+          action={formAction}
+          noValidate
+          key={JSON.stringify(shown ?? {})}
+          onInput={voiceFill.markTouched}
+          onChange={voiceFill.markTouched}
+        >
           {state.formError && (
             <p role="alert" className={styles.errorSummary}>
               {state.formError}

@@ -3,6 +3,8 @@ import { todayInTripoli } from '@/shared-kernel';
 import { getSignedInUserId, SIGN_IN_PATH } from '@/modules/identity';
 import { getProjectPriceLog, PriceForm, priceHistoryPath, priceTextAr, PRICES_PATH } from '@/modules/materials';
 import { getMyProject, SETUP_DETAILS_PATH } from '@/modules/projects';
+import { isAiSpeechConfigured } from '@/platform/ai/openai-compatible';
+import { isFeatureEnabled } from '@/platform/feature-flags';
 import { BottomNav } from '../../_shell/BottomNav';
 
 export const metadata = { title: `${priceTextAr.form.pageTitle} · ركيزة` };
@@ -30,6 +32,8 @@ export default async function NewPricePage({ searchParams }: { searchParams: Pro
         start={start}
         knownMaterials={log.knownMaterials}
         knownUnits={log.knownUnits}
+        // Voice fill-in «قل السعر» (6 Dec 2026), while the flag 'voice' is on and for those who write prices (money).
+        voice={(await isFeatureEnabled('voice')) && project.access.canWriteMoney ? { backup: isAiSpeechConfigured() } : null}
       />
       <BottomNav active="more" />
     </>

@@ -2,6 +2,8 @@ import { redirect } from 'next/navigation';
 import { getSignedInUserId, SIGN_IN_PATH } from '@/modules/identity';
 import { getMyProject, SETUP_DETAILS_PATH } from '@/modules/projects';
 import { checkItemPath, getChecklistDetailView, IssueForm, issuesPath, issueTextAr } from '@/modules/quality';
+import { isAiSpeechConfigured } from '@/platform/ai/openai-compatible';
+import { isFeatureEnabled } from '@/platform/feature-flags';
 
 export const metadata = { title: `${issueTextAr.form.pageTitle} · ركيزة` };
 
@@ -33,5 +35,9 @@ export default async function NewIssuePage({ searchParams }: { searchParams: Pro
       backHref = checkItemPath(detail.checklist.id, it.id);
     }
   }
-  return <IssueForm phases={project.phases.map((p) => ({ id: p.id, name: p.name }))} start={start} fromItem={fromItem} backHref={backHref} />;
+  // Voice fill-in for members who record on site (not the read-only viewer), while the flag 'voice' is on.
+  const voice = (await isFeatureEnabled('voice')) && project.access.role !== 'viewer' ? { backup: isAiSpeechConfigured() } : null;
+  return (
+    <IssueForm phases={project.phases.map((p) => ({ id: p.id, name: p.name }))} start={start} fromItem={fromItem} backHref={backHref} voice={voice} />
+  );
 }

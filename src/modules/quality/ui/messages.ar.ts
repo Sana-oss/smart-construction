@@ -1,5 +1,7 @@
 import type { CheckErrorCode, CheckResult } from '../domain/checklist';
 import type { ChecklistFailure } from '../application/checklists';
+import type { IssueVoiceField } from '../domain/issue-voice';
+import type { PourVoiceField } from '../domain/pour-voice';
 
 // Arabic text for the pre-pour checkpoints. Wording from the design: S26.1 «قائمة الفحص», S26.2 «تفاصيل بند الفحص».
 // The design's «معتمد» for a sound item is not used: only the engineer approves; the owner records «سليم» (FR-SYS-05).
@@ -472,3 +474,58 @@ export const pourFollowUpTextAr = {
   submitting: 'جارٍ الحفظ…',
   cancel: 'إلغاء',
 };
+
+// Voice fill-in of «تسجيل عيب» and «تسجيل صبة» (6 Dec 2026), the same words as the quick expense's «قل المصروف».
+const voiceCommonAr = {
+  listening: 'أستمع… تكلّم الآن',
+  recording: 'أسجّل… اضغط للإيقاف',
+  stop: 'إيقاف',
+  thinking: 'جارٍ فهم ما قلته…',
+  heard: (text: string) => `سمعت: «${text}»`,
+  filled: (fields: string) => `ملأتُ: ${fields}. راجعها قبل الحفظ.`,
+  nothingFilled: 'لم أجد ما أملؤه في الحقول الفارغة. اكتب الحقول بنفسك أو أعد المحاولة.',
+  notUnderstood: (fields: string) => `لم أفهم: ${fields}، فتركتها كما هي.`,
+  localNote: 'الخدمة الذكية غير متاحة الآن، ففُهم كلامك بطريقة مبسّطة. راجع الحقول جيدًا.',
+  failed: {
+    not_configured: 'الإدخال بالصوت غير متاح الآن.',
+    quota: 'نفدت الحصة المجانية للإدخال بالصوت مؤقتًا. اكتب الحقول بنفسك وأعد المحاولة لاحقًا.',
+    unavailable: 'تعذّر فهم الصوت الآن. تحقق من الاتصال وأعد المحاولة، أو اكتب الحقول بنفسك.',
+    nothing_said: 'لم أسمع شيئًا واضحًا. أعد المحاولة وتكلّم قرب الهاتف.',
+    no_microphone: 'لم يُسمح باستعمال الميكروفون. اسمح به من إعدادات المتصفح، أو اكتب الحقول بنفسك.',
+    not_allowed: 'الإدخال بالصوت لأعضاء المشروع الذين يسجّلون في الموقع.',
+  },
+} as const;
+
+export const issueVoiceAr = {
+  ...voiceCommonAr,
+  button: 'قل العيب',
+  buttonNote: 'مثل: «تشقق في جدار الحمام في الدور الأرضي، على المقاول». نملأ الحقول الفارغة لتراجعها.',
+  privacy: 'يُرسل ما تقوله إلى خدمة ذكاء اصطناعي خارجية لفهمه. لا يُحفظ شيء حتى تضغط «حفظ الملاحظة».',
+  fields: {
+    title: 'العيب',
+    location: 'الموقع',
+    description: 'الوصف',
+    responsible: 'المسؤول عن المعالجة',
+    severity: 'الأولوية',
+    phaseId: 'المرحلة',
+    dueOn: 'موعد المعالجة',
+  } satisfies Record<IssueVoiceField, string>,
+} as const;
+
+export const pourVoiceAr = {
+  ...voiceCommonAr,
+  button: 'قل الصبة',
+  buttonNote: 'مثل: «صبّينا سقف الدور الأرضي اليوم 12 متر من مصنع النور». نملأ الحقول الفارغة لتراجعها، ولا نملأ قيم المهندس.',
+  privacy: 'يُرسل ما تقوله إلى خدمة ذكاء اصطناعي خارجية لفهمه. لا يُحفظ شيء حتى تضغط «حفظ السجل».',
+  futureDate: (iso: string) =>
+    `التاريخ الذي قلته (${iso.split('-').reverse().join('/')}) لم يأتِ بعد، والصبة تُسجَّل بيومها، فتركتُ التاريخ كما هو.`,
+  fields: {
+    element: 'عنصر الصب',
+    elementType: 'نوع العنصر',
+    pouredOn: 'تاريخ الصب',
+    supplier: 'المورد',
+    qtyM3: 'الكمية',
+    cubeSamples: 'عدد المكعبات',
+    phaseId: 'المرحلة',
+  } satisfies Record<PourVoiceField, string>,
+} as const;
