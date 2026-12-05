@@ -474,3 +474,14 @@ ul.list > li + li {
   margin-block-start: var(--space-1);
   overflow-wrap: anywhere;
 }
+
+/* Voice fill-in «قل المهمة» (6 Dec 2026): the button, its hint and what it heard. */
+.voiceBox {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  margin-block-end: var(--space-3);
+  border: 1px dashed var(--color-border, currentColor);
+  border-radius: 12px;
+}

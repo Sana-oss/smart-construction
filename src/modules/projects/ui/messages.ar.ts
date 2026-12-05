@@ -1,5 +1,6 @@
 import type { SetupErrorCode, SetupField } from '../domain/project-setup';
 import type { NewTaskErrorCode, TaskStatus } from '../domain/tasks';
+import type { TaskVoiceField } from '../domain/task-voice';
 import type { TaskFailure } from '../application/tasks';
 import type { PhaseStatus } from '../domain/phase-plan';
 import type { PhaseScheduleErrorCode } from '../domain/phase-schedule';
@@ -345,3 +346,32 @@ export const designRefsTextAr = {
   },
   failed: 'تعذّر الحفظ. هذه البيانات يعدّلها مالك المشروع وحده.',
 };
+
+// Voice fill-in of «مهمة جديدة» (owner's request of 6 Dec 2026).
+
+export const taskVoiceAr = {
+  button: 'قل المهمة',
+  buttonNote: 'مثل: «لازم نجيب الحديد قبل بكرة». نملأ الحقول الفارغة لتراجعها.',
+  privacy: 'يُرسل ما تقوله إلى خدمة ذكاء اصطناعي خارجية لفهمه. لا يُحفظ شيء حتى تضغط «إضافة مهمة».',
+  listening: 'أستمع… تكلّم الآن',
+  recording: 'أسجّل… اضغط للإيقاف',
+  stop: 'إيقاف',
+  thinking: 'جارٍ فهم ما قلته…',
+  heard: (text: string) => `سمعت: «${text}»`,
+  filled: (fields: string) => `ملأتُ: ${fields}. راجعها قبل الحفظ.`,
+  nothingFilled: 'لم أجد ما أملؤه في الحقول الفارغة. اكتب الحقول بنفسك أو أعد المحاولة.',
+  notUnderstood: (fields: string) => `لم أفهم: ${fields}، فتركتها كما هي.`,
+  localNote: 'الخدمة الذكية غير متاحة الآن، ففُهم كلامك بطريقة مبسّطة. راجع الحقول جيدًا.',
+  failed: {
+    not_configured: 'الإدخال بالصوت غير متاح الآن.',
+    quota: 'نفدت الحصة المجانية للإدخال بالصوت مؤقتًا. اكتب الحقول بنفسك وأعد المحاولة لاحقًا.',
+    unavailable: 'تعذّر فهم الصوت الآن. تحقق من الاتصال وأعد المحاولة، أو اكتب الحقول بنفسك.',
+    nothing_said: 'لم أسمع شيئًا واضحًا. أعد المحاولة وتكلّم قرب الهاتف.',
+    no_microphone: 'لم يُسمح باستعمال الميكروفون. اسمح به من إعدادات المتصفح، أو اكتب الحقول بنفسك.',
+    not_allowed: 'الإدخال بالصوت لأعضاء المشروع الذين يخططون العمل.',
+  },
+  fields: {
+    title: 'المهمة',
+    dueDate: 'الموعد',
+  } satisfies Record<TaskVoiceField, string>,
+} as const;

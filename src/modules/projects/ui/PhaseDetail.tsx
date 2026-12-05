@@ -31,6 +31,8 @@ interface Props {
   links?: { label: string; note: string; href: string }[];
   /** May the viewer change the phase's status and dates? The owner only (decision D11); others see the row without the link. */
   canManage?: boolean;
+  /** Voice fill-in of the new-task form, while the flag 'voice' is on. */
+  taskVoice?: { backup: boolean } | null;
 }
 
 /** "2026-11-09" -> "9 نوفمبر 2026". Noon UTC keeps the day the same in every time zone. */
@@ -39,7 +41,7 @@ const dateAr = (iso: string) =>
     new Date(`${iso}T12:00:00Z`),
   );
 
-export function PhaseDetail({ phase, tasks, today, backHref, links = [], canManage = true }: Props) {
+export function PhaseDetail({ phase, tasks, today, backHref, links = [], canManage = true, taskVoice = null }: Props) {
   const progress = phaseProgress(tasks);
   const delay = phaseDelay(phase, today);
   const delayText =
@@ -131,7 +133,7 @@ export function PhaseDetail({ phase, tasks, today, backHref, links = [], canMana
           )}
         </section>
 
-        <NewTaskForm phaseId={phase.id} />
+        <NewTaskForm phaseId={phase.id} voice={taskVoice} />
       </div>
     </main>
   );

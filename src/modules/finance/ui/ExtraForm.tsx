@@ -6,14 +6,20 @@
 
 import Link from 'next/link';
 import { useActionState, type ReactNode } from 'react';
+import { VoiceCapture } from '@/platform/voice/VoiceCapture';
+import { VoiceNote } from '@/platform/voice/VoiceNote';
+import { useShownValues, useVoiceFill } from '@/platform/voice/use-voice-fill';
 import { EXTRA_STATUSES, type ExtraField } from '../domain/extras';
+import { EXTRA_VOICE_FIELDS } from '../domain/money-voice';
 import { addExtraAction, type ExtraFormState } from './extra-actions';
+import { proposeExtraFromRecordingAction, proposeExtraFromSpeechAction } from './money-voice-actions';
 import { BackIcon } from './icons';
-import { expenseTextAr, extrasTextAr } from './messages.ar';
+import { expenseTextAr, extraVoiceAr, extrasTextAr } from './messages.ar';
 import styles from './expense.module.css';
 
 const t = extrasTextAr.form;
 const FORM_ID = 'extra-form';
+const FIELDS = ['title', 'cost', 'status', 'phaseId', 'contractId', 'occurredOn', 'note'] as const;
 
 export function ExtraForm({
   phases,
@@ -22,6 +28,7 @@ export function ExtraForm({
   backHref,
   edit,
   notice = null,
+  voice = null,
 }: {
   phases: { id: string; name: string }[];
   /** The project's contracts, to link the work to one (optional; 3.16). */
@@ -32,10 +39,15 @@ export function ExtraForm({
   edit?: { action: (prev: ExtraFormState, form: FormData) => Promise<ExtraFormState>; initial: NonNullable<ExtraFormState['values']> };
   /** What the page places above the form: the structural-change warning (engineering review §5.3), from the projects module. */
   notice?: ReactNode;
+  /** Voice fill-in (adding only), while the flag 'voice' is on; backup = the server has speech-to-text for browsers that cannot transcribe. */
+  voice?: { backup: boolean } | null;
 }) {
   const [state, formAction, pending] = useActionState(edit ? edit.action : addExtraAction, {} as ExtraFormState);
   const errors = state.fieldErrors ?? {};
-  const values = state.values ?? edit?.initial ?? { occurredOn: today, status: 'proposed' };
+  // Voice fill-in «قل العمل الإضافي» (6 Dec 2026): proposes values for the fields not touched; nothing is saved by it.
+  const voiceFill = useVoiceFill(EXTRA_VOICE_FIELDS, FIELDS, extraVoiceAr);
+  const shown = useShownValues(state.values, voiceFill.filledValues);
+  const values = shown ?? edit?.initial ?? { occurredOn: today, status: 'proposed' };
   const f = edit ? extrasTextAr.edit : t;
   const invalid = (name: ExtraField) => ({
     'aria-invalid': errors[name] ? (true as const) : undefined,
@@ -62,7 +74,19 @@ export function ExtraForm({
       </header>
 
       <div className={styles.scroll}>
-        <form id={FORM_ID} action={formAction} noValidate key={JSON.stringify(state.values ?? {})}>
+        {voice && (
+          <VoiceCapture
+            backup={voice.backup}
+            fromSpeech={proposeExtraFromSpeechAction}
+            fromRecording={proposeExtraFromRecordingAction}
+            onResult={voiceFill.apply}
+            labels={extraVoiceAr}
+            classes={{ box: styles.voiceBox, button: styles.secondary, hint: styles.hint }}
+            disabled={pending}
+          />
+        )}
+        <VoiceNote note={voiceFill.note} classes={{ info: styles.info, error: styles.errorSummary }} />
+        <form id={FORM_ID} ref={voiceFill.formRef} onInput={voiceFill.markTouched} onChange={voiceFill.markTouched} action={formAction} noValidate key={JSON.stringify(shown ?? {})}>
           {state.formError && (
             <p role="alert" className={styles.errorSummary}>
               {state.formError}

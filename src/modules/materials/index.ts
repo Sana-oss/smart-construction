@@ -29,6 +29,7 @@ export { itemProgress, type ItemProgress } from './domain/quantities';
 
 // Quantity table and purchases (S20.1 «بنود المواد», S20.2 «تفاصيل بند», S21.1 «تسجيل شراء»; FR-MAT-01..03, 3.3 slice 2)
 export { getItemDetailView, getQuantityTableView } from './ui/queries';
+export { proposePurchaseFromRecordingAction, proposePurchaseFromSpeechAction } from './ui/purchase-voice-actions';
 export { ItemForm } from './ui/ItemForm';
 export { ItemDetailScreen, type ItemNotice } from './ui/ItemDetailScreen';
 export { PurchaseForm, type PurchaseFormState } from './ui/PurchaseForm';

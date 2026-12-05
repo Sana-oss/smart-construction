@@ -1,5 +1,6 @@
 import type { ExpenseFailure } from '../application/expense-gateway';
 import type { ContractErrorCode } from '../domain/contracts';
+import type { ContractVoiceField, ExtraVoiceField, MovementVoiceField, PaymentVoiceField } from '../domain/money-voice';
 import type { Currency } from '../domain/currency';
 import type { ExpenseErrorCode, ExpenseField, ExpenseType } from '../domain/expense';
 import type { ExpensePeriod } from '../domain/expense-filter';
@@ -817,4 +818,127 @@ export const voiceTextAr = {
     no_microphone: 'لم يُسمح باستعمال الميكروفون. اسمح به من إعدادات المتصفح، أو اكتب الحقول بنفسك.',
     not_allowed: 'الإدخال بالصوت لمن يسجّل المصروفات في هذا المشروع.',
   },
+} as const;
+
+// Voice fill-in of four money forms (owner's request of 6 Dec 2026; as «قل المصروف»).
+
+export const movementVoiceAr = {
+  button: 'قل الحركة',
+  buttonNote: 'مثل: «وصلني تحويل 5000 دينار من أخي اليوم» أو «قسط المصرف ألفين بكرة». نملأ الحقول الفارغة لتراجعها.',
+  privacy: 'يُرسل ما تقوله إلى خدمة ذكاء اصطناعي خارجية لفهمه. لا يُحفظ شيء حتى تضغط «حفظ الحركة».',
+  listening: 'أستمع… تكلّم الآن',
+  recording: 'أسجّل… اضغط للإيقاف',
+  stop: 'إيقاف',
+  thinking: 'جارٍ فهم ما قلته…',
+  heard: (text: string) => `سمعت: «${text}»`,
+  filled: (fields: string) => `ملأتُ: ${fields}. راجعها قبل الحفظ.`,
+  nothingFilled: 'لم أجد ما أملؤه في الحقول الفارغة. اكتب الحقول بنفسك أو أعد المحاولة.',
+  notUnderstood: (fields: string) => `لم أفهم: ${fields}، فتركتها كما هي.`,
+  localNote: 'الخدمة الذكية غير متاحة الآن، ففُهم كلامك بطريقة مبسّطة. راجع الحقول جيدًا.',
+  failed: {
+    not_configured: 'الإدخال بالصوت غير متاح الآن.',
+    quota: 'نفدت الحصة المجانية للإدخال بالصوت مؤقتًا. اكتب الحقول بنفسك وأعد المحاولة لاحقًا.',
+    unavailable: 'تعذّر فهم الصوت الآن. تحقق من الاتصال وأعد المحاولة، أو اكتب الحقول بنفسك.',
+    nothing_said: 'لم أسمع شيئًا واضحًا. أعد المحاولة وتكلّم قرب الهاتف.',
+    no_microphone: 'لم يُسمح باستعمال الميكروفون. اسمح به من إعدادات المتصفح، أو اكتب الحقول بنفسك.',
+    not_allowed: 'الإدخال بالصوت لمن يسجّل المال في هذا المشروع.',
+  },
+  fields: {
+    kind: 'النوع',
+    title: 'الوصف',
+    amount: 'المبلغ',
+    date: 'التاريخ',
+    party: 'الجهة',
+  } satisfies Record<MovementVoiceField, string>,
+} as const;
+
+export const contractVoiceAr = {
+  button: 'قل العقد',
+  buttonNote: 'مثل: «عقد السباكة مع المقاول علي بخمسين ألف». نملأ الحقول الفارغة لتراجعها.',
+  privacy: 'يُرسل ما تقوله إلى خدمة ذكاء اصطناعي خارجية لفهمه. لا يُحفظ شيء حتى تضغط «حفظ العقد».',
+  listening: 'أستمع… تكلّم الآن',
+  recording: 'أسجّل… اضغط للإيقاف',
+  stop: 'إيقاف',
+  thinking: 'جارٍ فهم ما قلته…',
+  heard: (text: string) => `سمعت: «${text}»`,
+  filled: (fields: string) => `ملأتُ: ${fields}. راجعها قبل الحفظ.`,
+  nothingFilled: 'لم أجد ما أملؤه في الحقول الفارغة. اكتب الحقول بنفسك أو أعد المحاولة.',
+  notUnderstood: (fields: string) => `لم أفهم: ${fields}، فتركتها كما هي.`,
+  localNote: 'الخدمة الذكية غير متاحة الآن، ففُهم كلامك بطريقة مبسّطة. راجع الحقول جيدًا.',
+  failed: {
+    not_configured: 'الإدخال بالصوت غير متاح الآن.',
+    quota: 'نفدت الحصة المجانية للإدخال بالصوت مؤقتًا. اكتب الحقول بنفسك وأعد المحاولة لاحقًا.',
+    unavailable: 'تعذّر فهم الصوت الآن. تحقق من الاتصال وأعد المحاولة، أو اكتب الحقول بنفسك.',
+    nothing_said: 'لم أسمع شيئًا واضحًا. أعد المحاولة وتكلّم قرب الهاتف.',
+    no_microphone: 'لم يُسمح باستعمال الميكروفون. اسمح به من إعدادات المتصفح، أو اكتب الحقول بنفسك.',
+    not_allowed: 'الإدخال بالصوت لمن يسجّل المال في هذا المشروع.',
+  },
+  fields: {
+    title: 'اسم العقد',
+    contractor: 'المقاول',
+    value: 'قيمة العقد',
+    scope: 'النطاق',
+  } satisfies Record<ContractVoiceField, string>,
+} as const;
+
+export const paymentVoiceAr = {
+  button: 'قل الدفعة',
+  buttonNote: 'مثل: «الدفعة الأولى عشرين ألف بعد الأساسات، محجوز ألفين». نملأ الحقول الفارغة لتراجعها.',
+  privacy: 'يُرسل ما تقوله إلى خدمة ذكاء اصطناعي خارجية لفهمه. لا يُحفظ شيء حتى تضغط «حفظ الدفعة».',
+  listening: 'أستمع… تكلّم الآن',
+  recording: 'أسجّل… اضغط للإيقاف',
+  stop: 'إيقاف',
+  thinking: 'جارٍ فهم ما قلته…',
+  heard: (text: string) => `سمعت: «${text}»`,
+  filled: (fields: string) => `ملأتُ: ${fields}. راجعها قبل الحفظ.`,
+  nothingFilled: 'لم أجد ما أملؤه في الحقول الفارغة. اكتب الحقول بنفسك أو أعد المحاولة.',
+  notUnderstood: (fields: string) => `لم أفهم: ${fields}، فتركتها كما هي.`,
+  localNote: 'الخدمة الذكية غير متاحة الآن، ففُهم كلامك بطريقة مبسّطة. راجع الحقول جيدًا.',
+  failed: {
+    not_configured: 'الإدخال بالصوت غير متاح الآن.',
+    quota: 'نفدت الحصة المجانية للإدخال بالصوت مؤقتًا. اكتب الحقول بنفسك وأعد المحاولة لاحقًا.',
+    unavailable: 'تعذّر فهم الصوت الآن. تحقق من الاتصال وأعد المحاولة، أو اكتب الحقول بنفسك.',
+    nothing_said: 'لم أسمع شيئًا واضحًا. أعد المحاولة وتكلّم قرب الهاتف.',
+    no_microphone: 'لم يُسمح باستعمال الميكروفون. اسمح به من إعدادات المتصفح، أو اكتب الحقول بنفسك.',
+    not_allowed: 'الإدخال بالصوت لمن يسجّل المال في هذا المشروع.',
+  },
+  fields: {
+    title: 'اسم الدفعة',
+    amount: 'المبلغ',
+    retained: 'المحجوز',
+    phaseId: 'المرحلة',
+  } satisfies Record<PaymentVoiceField, string>,
+} as const;
+
+export const extraVoiceAr = {
+  button: 'قل العمل الإضافي',
+  buttonNote: 'مثل: «زدنا شرفة بتلات آلاف ووافقنا أمس». نملأ الحقول الفارغة لتراجعها.',
+  privacy: 'يُرسل ما تقوله إلى خدمة ذكاء اصطناعي خارجية لفهمه. لا يُحفظ شيء حتى تضغط «حفظ العمل».',
+  listening: 'أستمع… تكلّم الآن',
+  recording: 'أسجّل… اضغط للإيقاف',
+  stop: 'إيقاف',
+  thinking: 'جارٍ فهم ما قلته…',
+  heard: (text: string) => `سمعت: «${text}»`,
+  filled: (fields: string) => `ملأتُ: ${fields}. راجعها قبل الحفظ.`,
+  nothingFilled: 'لم أجد ما أملؤه في الحقول الفارغة. اكتب الحقول بنفسك أو أعد المحاولة.',
+  notUnderstood: (fields: string) => `لم أفهم: ${fields}، فتركتها كما هي.`,
+  localNote: 'الخدمة الذكية غير متاحة الآن، ففُهم كلامك بطريقة مبسّطة. راجع الحقول جيدًا.',
+  failed: {
+    not_configured: 'الإدخال بالصوت غير متاح الآن.',
+    quota: 'نفدت الحصة المجانية للإدخال بالصوت مؤقتًا. اكتب الحقول بنفسك وأعد المحاولة لاحقًا.',
+    unavailable: 'تعذّر فهم الصوت الآن. تحقق من الاتصال وأعد المحاولة، أو اكتب الحقول بنفسك.',
+    nothing_said: 'لم أسمع شيئًا واضحًا. أعد المحاولة وتكلّم قرب الهاتف.',
+    no_microphone: 'لم يُسمح باستعمال الميكروفون. اسمح به من إعدادات المتصفح، أو اكتب الحقول بنفسك.',
+    not_allowed: 'الإدخال بالصوت لمن يسجّل المال في هذا المشروع.',
+  },
+  futureDate: (iso: string) =>
+    `التاريخ الذي قلته (${iso.split('-').reverse().join('/')}) لم يأتِ بعد، والعمل الإضافي يُسجَّل بيوم اقتراحه أو الموافقة عليه، فتركتُ التاريخ كما هو.`,
+  fields: {
+    title: 'العمل',
+    cost: 'التكلفة',
+    status: 'الحالة',
+    phaseId: 'المرحلة',
+    occurredOn: 'التاريخ',
+    note: 'ملاحظة',
+  } satisfies Record<ExtraVoiceField, string>,
 } as const;

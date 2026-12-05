@@ -9,3 +9,4 @@ export * from './dates';
 export * from './images';
 export * from './forecast';
 export * from './spoken-arabic';
+export * from './spoken-form';
