@@ -72,13 +72,15 @@ test.describe.serial('market prices and their review (FR-MAT-11, 12, 14)', () =>
     await expectNoSidewaysScroll(page);
 
     // Approve the first with a corrected price; reject the second (FR-MAT-14).
-    const first = queue.getByRole('listitem').filter({ hasText: '1,250' });
+    const mineQueued = queue.getByRole('listitem').filter({ hasText: material });
+    const first = mineQueued.filter({ hasText: '1,250' });
     await first.getByLabel(`تصحيح سعر ${material}`).fill('1300');
     await first.getByRole('button', { name: `اعتماد سعر ${material}` }).click();
     await expect(page.getByRole('status').filter({ hasText: 'اعتُمد السعر.' })).toBeVisible();
-    await queue.getByRole('listitem').filter({ hasText: '9,999' }).getByRole('button', { name: `رفض سعر ${material}` }).click();
+    await mineQueued.filter({ hasText: '9,999' }).getByRole('button', { name: `رفض سعر ${material}` }).click();
     await expect(page.getByRole('status').filter({ hasText: 'رُفض الاقتراح.' })).toBeVisible();
-    await expect(page.getByText('لا اقتراحات بانتظار المراجعة.')).toBeVisible();
+    // The queue is shared with real suggestions (the weekly agent's, FR-MAT-13), so only this test's own items must be gone.
+    await expect(queue.getByRole('listitem').filter({ hasText: material })).toHaveCount(0);
 
     // The database signed both reviews; only the approval became a price, the corrected one.
     const { data: mine } = await db.from('market_materials').select('id').eq('name', material).single();
