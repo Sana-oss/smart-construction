@@ -7,7 +7,8 @@ import { createServerSupabase } from './supabase/server';
 // Read with the signed-in user's client (any signed-in user may read the flags). A missing row means ON (the column's
 // default); a read error means OFF, so a broken read never shows a half-working part.
 
-// 'voice' (27 Nov 2026): voice fill-in of the quick expense. No row is needed (missing = on); insert ('voice', false) to switch it off.
+// 'voice' (27 Nov 2026): voice fill-in of the quick expense; since 6 Dec 2026 also of a price (/prices/new), a defect (/issues/new)
+// and a pour (/concrete/new). No row is needed (missing = on); insert ('voice', false) to switch it off.
 // 'assistant' (28 Nov 2026, FR-KNW-05): the knowledge base and the assistant (3.6). Same rule: no row = on; ('assistant', false) = off.
 // 'trades' (29 Nov 2026): the trade packs (3.22). Same rule: no row = on; ('trades', false) = off.
 // 'videos' (30 Nov 2026): the learning videos (0046). Same rule: no row = on; ('videos', false) = off.

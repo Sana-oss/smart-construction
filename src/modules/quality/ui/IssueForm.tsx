@@ -4,18 +4,25 @@
 // phase, due date, and one optional photo. Opened from the list, a phase, or a checklist item with a problem (S26.2
 // «تسجيل عيب مرتبط»), which fills the form and keeps the link. The check and the upload run on submit, before the form
 // action, so a refusal here keeps what the owner typed (React resets a form after its action).
+// Voice fill-in «قل العيب» (6 Dec 2026, as the quick expense's): proposes values for the fields not touched; nothing is saved by it.
 
 import Link from 'next/link';
-import { startTransition, useActionState, type FormEvent } from 'react';
+import { startTransition, useActionState, useEffect, useState, type FormEvent } from 'react';
+import { VoiceCapture } from '@/platform/voice/VoiceCapture';
+import { useVoiceFill } from '@/platform/voice/use-voice-fill';
 import { ISSUE_SEVERITIES, validateIssue, type IssueField } from '../domain/issue';
+import { ISSUE_VOICE_FIELDS } from '../domain/issue-voice';
+import { proposeIssueFromRecordingAction, proposeIssueFromSpeechAction } from './field-voice-actions';
 import { addIssueAction, type IssueFormState } from './issue-actions';
 import { BackIcon } from './icons';
-import { issueTextAr } from './messages.ar';
+import { issueTextAr, issueVoiceAr } from './messages.ar';
 import { useIssuePhoto } from './use-issue-photo';
 import styles from './quality.module.css';
 
 const t = issueTextAr.form;
 const FORM_ID = 'issue-form';
+const FIELDS = ['title', 'location', 'description', 'responsible', 'severity', 'phaseId', 'dueOn', 'checklistId'] as const;
+type Values = Partial<Record<(typeof FIELDS)[number], string>>;
 
 interface Props {
   phases: { id: string; name: string }[];
@@ -24,13 +31,24 @@ interface Props {
   /** The checklist item the defect comes from, shown above the form. */
   fromItem?: string | null;
   backHref: string;
+  /** Voice fill-in, while the flag 'voice' is on; backup = the server has speech-to-text for browsers that cannot transcribe. */
+  voice?: { backup: boolean } | null;
 }
 
-export function IssueForm({ phases, start, fromItem = null, backHref }: Props) {
+export function IssueForm({ phases, start, fromItem = null, backHref, voice = null }: Props) {
   const [state, formAction, pending] = useActionState(addIssueAction, {} as IssueFormState);
   const photo = useIssuePhoto();
   const errors = state.fieldErrors ?? {};
-  const values = state.values ?? { ...start, severity: 'major' };
+  const voiceFill = useVoiceFill(ISSUE_VOICE_FIELDS, FIELDS, issueVoiceAr);
+  // What the form is rebuilt with: the server's values after a refusal, or the voice's proposal (the latest of the two).
+  const [shown, setShown] = useState<Values | undefined>(undefined);
+  useEffect(() => {
+    if (state.values) setShown(state.values);
+  }, [state.values]);
+  useEffect(() => {
+    if (voiceFill.filledValues) setShown(voiceFill.filledValues);
+  }, [voiceFill.filledValues]);
+  const values: Values = shown ?? { ...start, severity: 'major' };
   const optional = <small className={styles.optional}>({issueTextAr.optional})</small>;
   const star = <span aria-hidden="true">*</span>;
 
@@ -101,7 +119,33 @@ export function IssueForm({ phases, start, fromItem = null, backHref }: Props) {
       </header>
 
       <div className={styles.scroll}>
-        <form id={FORM_ID} onSubmit={(e) => void send(e)} noValidate key={JSON.stringify(state.values ?? {})}>
+        {voice && (
+          <VoiceCapture
+            backup={voice.backup}
+            fromSpeech={proposeIssueFromSpeechAction}
+            fromRecording={proposeIssueFromRecordingAction}
+            onResult={voiceFill.apply}
+            labels={issueVoiceAr}
+            classes={{ box: styles.voiceBox, button: styles.secondary, hint: styles.hint }}
+            disabled={busy}
+          />
+        )}
+        {voiceFill.note && (
+          <div role="status" className={voiceFill.note.error ? styles.errorSummary : styles.info}>
+            {voiceFill.note.lines.map((l) => (
+              <p key={l}>{l}</p>
+            ))}
+          </div>
+        )}
+        <form
+          id={FORM_ID}
+          ref={voiceFill.formRef}
+          onSubmit={(e) => void send(e)}
+          noValidate
+          key={JSON.stringify(shown ?? {})}
+          onInput={voiceFill.markTouched}
+          onChange={voiceFill.markTouched}
+        >
           {state.formError && (
             <p role="alert" className={styles.errorSummary}>
               {state.formError}

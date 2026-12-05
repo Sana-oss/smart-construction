@@ -4,17 +4,25 @@
 // date, notes), plus what FR-MAT-08 asks and the design does not show: whether it is a price paid or a supplier's quote,
 // the quote's validity, and the transport cost (difference recorded in the change register, 19 Nov 2026).
 // Material and unit suggest the names already used, so the same material is typed the same way and grouped together.
+// Voice fill-in «قل السعر» (6 Dec 2026, as the quick expense's): proposes values for the fields the owner has not touched; the form
+// is rebuilt with them and says what was filled. Nothing is saved until «حفظ السعر».
 
 import Link from 'next/link';
-import { useActionState } from 'react';
+import { useActionState, useEffect, useState } from 'react';
+import { VoiceCapture } from '@/platform/voice/VoiceCapture';
+import { useVoiceFill } from '@/platform/voice/use-voice-fill';
 import { PRICE_KINDS, type PriceField } from '../domain/price';
+import { PRICE_VOICE_FIELDS } from '../domain/price-voice';
 import { addPriceAction, type PriceFormState } from './price-actions';
+import { proposePriceFromRecordingAction, proposePriceFromSpeechAction } from './price-voice-actions';
 import { BackIcon } from './icons';
-import { priceTextAr } from './messages.ar';
+import { priceTextAr, priceVoiceAr } from './messages.ar';
 import styles from './materials.module.css';
 
 const t = priceTextAr.form;
 const FORM_ID = 'price-form';
+const FIELDS = ['material', 'unit', 'price', 'kind', 'supplier', 'recordedOn', 'expiresOn', 'transport', 'note'] as const;
+type Values = Partial<Record<(typeof FIELDS)[number], string>>;
 
 interface Props {
   backHref: string;
@@ -24,12 +32,25 @@ interface Props {
   start?: { material: string; unit: string };
   knownMaterials: string[];
   knownUnits: string[];
+  /** Voice fill-in, while the flag 'voice' is on; backup = the server has speech-to-text for browsers that cannot transcribe. */
+  voice?: { backup: boolean } | null;
 }
 
-export function PriceForm({ backHref, today, start, knownMaterials, knownUnits }: Props) {
+export function PriceForm({ backHref, today, start, knownMaterials, knownUnits, voice = null }: Props) {
   const [state, formAction, pending] = useActionState(addPriceAction, {} as PriceFormState);
   const errors = state.fieldErrors ?? {};
-  const values = state.values ?? { material: start?.material ?? '', unit: start?.unit ?? '', kind: 'paid', recordedOn: today };
+  // Voice «قل السعر»: fills only the fields the owner has not touched, then the form is rebuilt with them.
+  const v = priceVoiceAr;
+  const voiceFill = useVoiceFill(PRICE_VOICE_FIELDS, FIELDS, v);
+  // What the form is rebuilt with: the server's values after a refusal, or the voice's proposal (the latest of the two).
+  const [shown, setShown] = useState<Values | undefined>(undefined);
+  useEffect(() => {
+    if (state.values) setShown(state.values);
+  }, [state.values]);
+  useEffect(() => {
+    if (voiceFill.filledValues) setShown(voiceFill.filledValues);
+  }, [voiceFill.filledValues]);
+  const values: Values = shown ?? { material: start?.material ?? '', unit: start?.unit ?? '', kind: 'paid', recordedOn: today };
   const invalid = (name: PriceField) => ({
     'aria-invalid': errors[name] ? (true as const) : undefined,
     'aria-describedby': errors[name] ? `${name}-error` : undefined,
@@ -96,8 +117,34 @@ export function PriceForm({ backHref, today, start, knownMaterials, knownUnits }
       </header>
 
       <div className={styles.scroll}>
-        {/* key: rebuild the form with the values sent back, so the <select> keeps its choice after a refusal. */}
-        <form id={FORM_ID} action={formAction} noValidate key={JSON.stringify(state.values ?? {})}>
+        {voice && (
+          <VoiceCapture
+            backup={voice.backup}
+            fromSpeech={proposePriceFromSpeechAction}
+            fromRecording={proposePriceFromRecordingAction}
+            onResult={voiceFill.apply}
+            labels={v}
+            classes={{ box: styles.voiceBox, button: styles.secondary, hint: styles.hint }}
+            disabled={pending}
+          />
+        )}
+        {voiceFill.note && (
+          <div role="status" className={voiceFill.note.error ? styles.errorSummary : styles.info}>
+            {voiceFill.note.lines.map((l) => (
+              <p key={l}>{l}</p>
+            ))}
+          </div>
+        )}
+        {/* key: rebuild the form with the values sent back (or proposed by voice), so the <select> keeps its choice. */}
+        <form
+          id={FORM_ID}
+          ref={voiceFill.formRef}
+          action={formAction}
+          noValidate
+          key={JSON.stringify(shown ?? {})}
+          onInput={voiceFill.markTouched}
+          onChange={voiceFill.markTouched}
+        >
           {state.formError && (
             <p role="alert" className={styles.errorSummary}>
               {state.formError}
