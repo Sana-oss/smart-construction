@@ -7,7 +7,11 @@ import { addMoney, forecastSeries, money, subMoney, type DatedValue, type Money 
 // The dollar is the engine. In Libya prices follow the dollar (the owner's rule), so a material's price on the day its phase buys
 // it is its last known price, moved by the dollar between that price's day and the phase's day:
 //
-//     expected price = last known price × (dollar expected on the phase's day ÷ dollar on the price's day)
+//     expected price = last known price × (dollar expected on the phase's day ÷ dollar on the price's day), never below it
+//
+// Up only (owner's choice of 5 Dec 2026, after checking 22 materials' collected prices against the dollar): prices rose with the
+// dollar but did not fall when it fell, so a falling dollar leaves the last known price as it is. Local materials (cement, gravel,
+// blocks) follow the dollar less; the screen says so. Per-material factors wait for more prices (docs/project_change_register.md).
 //
 // The three cases come from the dollar's own forecast range (low, expected, high): one known price per material is enough, because
 // the dollar has years of history. The screen states the assumption; it is an estimate, never a decision (FR-DEC-05).
@@ -137,6 +141,13 @@ const zero = () => money('0');
 const perCase = <T>(f: (c: CompletionCase) => T): Record<CompletionCase, T> => ({ low: f('low'), expected: f('expected'), high: f('high') });
 
 /** The stored rate on `date`: the last one on or before it, or the first one when `date` is before them all. */
+/** How much a price moves between its own day and the phase's day: up with the dollar, never down (owner, 5 Dec 2026, after the
+ *  price check: when the dollar fell in April 2026, rebar did not). Without a dollar for either day the price stays as it is. */
+export function dollarFactor(dollarThen: Decimal | null, dollarOnDay: Decimal | null): Decimal {
+  if (dollarThen === null || dollarOnDay === null || !dollarThen.gt(0)) return new D(1);
+  return Decimal.max(dollarOnDay.div(dollarThen), 1);
+}
+
 export function dollarOn(rates: readonly DatedValue[], date: string): Decimal | null {
   if (rates.length === 0) return null;
   const sorted = [...rates].sort((a, b) => a.date.localeCompare(b.date));
@@ -232,9 +243,7 @@ export function completionForecast(input: CompletionInput): Completion {
         .map((l) => {
           const base = new D(l.lastPrice!.priceLyd).times(new D(l.remainingQty));
           const then = dollarOn(sortedRates, l.lastPrice!.date);
-          // Without a dollar for either day, the last known price stays as it is.
-          const factor = dollar !== null && then !== null && then.gt(0) ? dollar[c].div(then) : new D(1);
-          return money(base.times(factor));
+          return money(base.times(dollarFactor(then, dollar === null ? null : dollar[c])));
         });
       const contracts = payments.filter((p) => bucketOf(p.phaseId) === row.id).map((p) => p.amountLyd);
       return addMoney('0', ...materials, ...contracts);

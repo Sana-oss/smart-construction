@@ -1,6 +1,7 @@
+import Decimal from 'decimal.js';
 import { describe, expect, it } from 'vitest';
 import type { DatedValue } from '@/shared-kernel';
-import { completionForecast, parseDollarOverride, dollarCasesOn, dollarOn, forecastDays, NO_PHASE, phaseDay, type CompletionInput, type CompletionPhase } from './completion';
+import { completionForecast, parseDollarOverride, dollarCasesOn, dollarFactor, dollarOn, forecastDays, NO_PHASE, phaseDay, type CompletionInput, type CompletionPhase } from './completion';
 
 const TODAY = '2026-12-05';
 
@@ -81,6 +82,18 @@ describe('completionForecast: the dollar is the engine (owner, 5 Dec 2026)', () 
     expect(p2.cost.expected.toFixed(3)).toBe('8380.282');
     expect(p2.cost.low.eq(p2.cost.high)).toBe(true);
     expect(r.dollar.override).toBe('12.000');
+  });
+
+  it('up only: a price rises with the dollar but never falls with it (owner, 5 Dec 2026)', () => {
+    const d = (v: string) => new Decimal(v);
+    expect(dollarFactor(d('8'), d('10')).toFixed(3)).toBe('1.250');
+    expect(dollarFactor(d('10'), d('8')).toFixed(3)).toBe('1.000');
+    expect(dollarFactor(null, d('8')).toFixed(3)).toBe('1.000');
+    expect(dollarFactor(d('8'), null).toFixed(3)).toBe('1.000');
+    // «ماذا لو» the dollar falls to 9: p2's price was set at 10.65, so it stays 3000 (+ 5000 contract) in every case.
+    const r = completionForecast(base({ dollarOverride: '9' }));
+    if (!r.ok) throw new Error('expected a result');
+    expect(r.phases.find((p) => p.id === 'p2')!.cost.expected.toFixed(3)).toBe('8000.000');
   });
 
   it('without any dollar rate, the last known price stays as it is', () => {
