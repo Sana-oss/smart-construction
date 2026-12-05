@@ -488,3 +488,35 @@ ul.list {
   padding: 0;
   border: 0;
 }
+
+/* Completion forecast (FR-DEC-08). The tone is told by its icon and words, never by colour alone; the palette has no
+   green/amber/red, so the marker uses the brand colours: calm for green, the accent for amber and red. */
+.tone {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-block: var(--space-1);
+  padding-inline: var(--space-3);
+  border-radius: var(--radius-input);
+  border: 1px solid var(--color-secondary);
+  font-weight: 600;
+}
+.tone[data-tone='amber'],
+.tone[data-tone='red'] {
+  border-color: var(--color-accent);
+  border-inline-start-width: 6px;
+}
+.tone[data-tone='red'] {
+  border-style: solid double;
+}
+
+.inlineForm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-2);
+  margin-block-start: var(--space-2);
+}
+.inlineForm .input {
+  inline-size: 8rem;
+}

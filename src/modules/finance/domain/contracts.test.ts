@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CONTRACT_SCOPE_MAX, CONTRACT_TITLE_MAX, contractSummary, validateContract, validatePayment } from './contracts';
+import { CONTRACT_SCOPE_MAX, CONTRACT_TITLE_MAX, contractSummary, contractsStillToPay, validateContract, validatePayment } from './contracts';
 
 const PHASE = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 const DOC = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
@@ -124,5 +124,23 @@ describe('contractSummary (S17.2)', () => {
   it('handles a contract with no payments yet', () => {
     const s = contractSummary({ value: '90000', payments: [] });
     expect([fixed(s.paid), fixed(s.remaining), fixed(s.unscheduled), fixed(s.retained)]).toEqual(['0.000', '90000.000', '90000.000', '0.000']);
+  });
+});
+
+describe('contractsStillToPay (FR-DEC-07)', () => {
+  it('unpaid installments in full, retention still held, and what the schedule does not cover yet', () => {
+    const out = contractsStillToPay(
+      [{ id: 'c1', valueLyd: '10000' }, { id: 'c2', valueLyd: '500' }],
+      [
+        { contractId: 'c1', amountLyd: '4000', retainedLyd: '400', phaseId: 'p1', paidOn: '2026-11-01', releasedOn: null },
+        { contractId: 'c1', amountLyd: '3000', retainedLyd: '0', phaseId: 'p2', paidOn: null, releasedOn: null },
+        { contractId: 'c2', amountLyd: '500', retainedLyd: '50', phaseId: 'p1', paidOn: '2026-10-01', releasedOn: '2026-11-01' },
+      ],
+    );
+    expect(out.map((o) => [o.phaseId, o.amountLyd.toFixed(3)])).toEqual([
+      ['p1', '400.000'],
+      ['p2', '3000.000'],
+      [null, '3000.000'],
+    ]);
   });
 });

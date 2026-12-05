@@ -22,6 +22,8 @@ import { supabasePriceStore } from '../infra/supabase-price-store';
 import { supabaseQuantityStore } from '../infra/supabase-quantity-store';
 import { supabaseStockStore } from '../infra/supabase-stock-store';
 import { stockTextAr } from './messages.ar';
+import { getRemainingLines } from '../application/remaining';
+import type { RemainingLine } from '../domain/remaining';
 
 /** The price log (design S24.1). `today` is the date in Libya. */
 export async function getProjectPriceLog(projectId: string, today: string): Promise<PriceLog> {
@@ -102,4 +104,14 @@ export async function getItemMarketView(
   projectCity: string | null,
 ): Promise<{ materials: MarketMaterial[]; market: LineMarketPrice }> {
   return getLineMarketPrice(supabaseMarketStore(await createServerSupabase()), line, projectCity);
+}
+
+/** What is still to buy and its last known price (FR-DEC-07), for the completion forecast. `today` is the date in Libya. */
+export async function getRemainingMaterials(project: { id: string; city: string | null }, today: string): Promise<RemainingLine[]> {
+  const supabase = await createServerSupabase();
+  return getRemainingLines(
+    { quantities: supabaseQuantityStore(supabase), prices: supabasePriceStore(supabase), market: supabaseMarketStore(supabase) },
+    project,
+    today,
+  );
 }

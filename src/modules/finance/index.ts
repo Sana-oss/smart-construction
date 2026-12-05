@@ -114,4 +114,4 @@ export { recordTodaysRate, MARKET_RATE_SOURCE, type RecordRateResult, type RateS
 export { fulusRateSource } from './infra/fulus-rate-source';
 export { marketWriterStore } from './infra/market-writer-store';
 export { dollarOutlook, addMonths, DOLLAR_HORIZONS_MONTHS, DOLLAR_STALE_DAYS, type DollarOutlook, type DollarHorizon } from './domain/dollar-outlook';
-export { getDollarOutlook } from './ui/queries';
+export { getContractsStillToPay, getDollarOutlook, getDollarRates } from './ui/queries';

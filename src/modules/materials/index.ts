@@ -50,3 +50,7 @@ export { getItemMarketView, getMarketMaterialsView, getMarketReviewView } from '
 export { MarketReviewScreen, type MarketReviewNotice } from './ui/MarketReviewScreen';
 export { marketTextAr } from './ui/messages.ar';
 export { MARKET_REVIEW_PATH } from './ui/routes';
+
+// What is still to buy and its last known price (FR-DEC-07; slice 3 of docs/forecast_plan.md): read by decisions' completion forecast
+export { getRemainingMaterials } from './ui/queries';
+export type { PriceSource, RemainingLine } from './domain/remaining';

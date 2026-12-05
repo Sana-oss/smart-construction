@@ -6,6 +6,7 @@
 
 import Link from 'next/link';
 import { useActionState } from 'react';
+import { formatAmount } from '@/shared-kernel';
 import type { StoredComparison } from '../application/comparison';
 import type { ComparisonField } from '../domain/scenarios';
 import { saveComparisonAction, type ComparisonFormState } from './actions';
@@ -27,13 +28,18 @@ interface Props {
    * «الحماية» when no protection cost is saved yet; the owner can still change it.
    */
   planProtection?: { phaseName: string; total: string; href: string } | null;
+  /**
+   * FR-DEC-09: the completion forecast's expected cost ("150000.000"), computed again by the page. It fills «الأعمال المتبقية» in
+   * place of the saved figure, with a note; nothing is saved until the owner presses «حفظ».
+   */
+  fromCompletion?: string | null;
 }
 
-export function ComparisonForm({ stored, phases, backHref, planProtection = null }: Props) {
+export function ComparisonForm({ stored, phases, backHref, planProtection = null, fromCompletion = null }: Props) {
   const [state, formAction, pending] = useActionState(saveComparisonAction, {} as ComparisonFormState);
   const errors = state.fieldErrors ?? {};
   const values = state.values ?? {
-    remainingWorks: plain(stored?.remainingWorks),
+    remainingWorks: plain(fromCompletion ?? stored?.remainingWorks),
     materialsOnHand: plain(stored?.materialsOnHand),
     phaseId: stored?.phaseId ?? '',
     phaseCost: plain(stored?.phaseCost),
@@ -94,6 +100,11 @@ export function ComparisonForm({ stored, phases, backHref, planProtection = null
           {state.formError && (
             <p role="alert" className={styles.errorSummary}>
               {state.formError}
+            </p>
+          )}
+          {fromCompletion && !state.values && (
+            <p role="status" className={styles.info}>
+              {t.fromCompletion(formatAmount(fromCompletion))}
             </p>
           )}
           {amount('remainingWorks', t.remainingWorks, t.remainingWorksHint)}
