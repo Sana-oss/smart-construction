@@ -3,6 +3,7 @@ import type { PriceFailure } from '../application/prices';
 import type { MarketErrorCode, PriceBasis } from '../domain/market';
 import type { PriceErrorCode, PriceKind } from '../domain/price';
 import type { PriceVoiceField } from '../domain/price-voice';
+import type { PurchaseVoiceField } from '../domain/purchase-voice';
 import type { TableLineBasis } from '../application/calculators';
 import { SOURCE_MAX } from '../domain/quantities';
 
@@ -657,3 +658,36 @@ export const marketFailedAr: Record<MarketFailure, string> = {
   not_found: 'لم يُعثر عليه. ربما رُوجع من قبل.',
   unavailable: 'تعذّر الاتصال الآن. تحقق من الاتصال وحاول مرة أخرى.',
 };
+
+// Voice fill-in of «تسجيل شراء» (owner's request of 6 Dec 2026).
+
+export const purchaseVoiceAr = {
+  button: 'قل الشراء',
+  buttonNote: 'مثل: «اشتريت 20 كيس بستين دينار من محل النور اليوم». نملأ الحقول الفارغة لتراجعها، ولا نحسب المجموع.',
+  privacy: 'يُرسل ما تقوله إلى خدمة ذكاء اصطناعي خارجية لفهمه. لا يُحفظ شيء حتى تضغط «حفظ الشراء والمصروف».',
+  listening: 'أستمع… تكلّم الآن',
+  recording: 'أسجّل… اضغط للإيقاف',
+  stop: 'إيقاف',
+  thinking: 'جارٍ فهم ما قلته…',
+  heard: (text: string) => `سمعت: «${text}»`,
+  filled: (fields: string) => `ملأتُ: ${fields}. راجعها قبل الحفظ.`,
+  nothingFilled: 'لم أجد ما أملؤه في الحقول الفارغة. اكتب الحقول بنفسك أو أعد المحاولة.',
+  notUnderstood: (fields: string) => `لم أفهم: ${fields}، فتركتها كما هي.`,
+  localNote: 'الخدمة الذكية غير متاحة الآن، ففُهم كلامك بطريقة مبسّطة. راجع الحقول جيدًا.',
+  failed: {
+    not_configured: 'الإدخال بالصوت غير متاح الآن.',
+    quota: 'نفدت الحصة المجانية للإدخال بالصوت مؤقتًا. اكتب الحقول بنفسك وأعد المحاولة لاحقًا.',
+    unavailable: 'تعذّر فهم الصوت الآن. تحقق من الاتصال وأعد المحاولة، أو اكتب الحقول بنفسك.',
+    nothing_said: 'لم أسمع شيئًا واضحًا. أعد المحاولة وتكلّم قرب الهاتف.',
+    no_microphone: 'لم يُسمح باستعمال الميكروفون. اسمح به من إعدادات المتصفح، أو اكتب الحقول بنفسك.',
+    not_allowed: 'الإدخال بالصوت لمن يسجّل المال في هذا المشروع.',
+  },
+  futureDate: (iso: string) =>
+    `التاريخ الذي قلته (${iso.split('-').reverse().join('/')}) لم يأتِ بعد، والشراء يُسجَّل بيومه، فتركتُ التاريخ كما هو.`,
+  fields: {
+    qty: 'الكمية',
+    unitPrice: 'سعر الوحدة',
+    supplier: 'المورد',
+    purchasedOn: 'التاريخ',
+  } satisfies Record<PurchaseVoiceField, string>,
+} as const;

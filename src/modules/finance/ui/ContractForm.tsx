@@ -6,10 +6,15 @@
 
 import Link from 'next/link';
 import { useActionState } from 'react';
+import { VoiceCapture } from '@/platform/voice/VoiceCapture';
+import { VoiceNote } from '@/platform/voice/VoiceNote';
+import { useShownValues, useVoiceFill } from '@/platform/voice/use-voice-fill';
 import type { ContractField } from '../domain/contracts';
+import { CONTRACT_VOICE_FIELDS } from '../domain/money-voice';
 import { CONTRACT_FORM_FIELDS, type ContractFormState } from './contract-form-state';
 import { BackIcon } from './icons';
-import { contractsTextAr, expenseTextAr } from './messages.ar';
+import { contractVoiceAr, contractsTextAr, expenseTextAr } from './messages.ar';
+import { proposeContractFromRecordingAction, proposeContractFromSpeechAction } from './money-voice-actions';
 import styles from './expense.module.css';
 
 const FORM_ID = 'contract-form';
@@ -22,13 +27,18 @@ interface Props {
   /** 'edit' shows the saved values and the editing texts; the Server Action (from the page) then updates the contract. */
   mode?: 'add' | 'edit';
   initial?: Partial<Record<(typeof CONTRACT_FORM_FIELDS)[number], string>>;
+  /** Voice fill-in (adding only), while the flag 'voice' is on; backup = the server has speech-to-text for browsers that cannot transcribe. */
+  voice?: { backup: boolean } | null;
 }
 
-export function ContractForm({ action, copies, backHref, mode = 'add', initial }: Props) {
+export function ContractForm({ action, copies, backHref, mode = 'add', initial, voice = null }: Props) {
   const t = mode === 'edit' ? contractsTextAr.editForm : contractsTextAr.form;
   const [state, formAction, pending] = useActionState(action, {} as ContractFormState);
   const errors = state.fieldErrors ?? {};
-  const values = state.values ?? initial ?? {};
+  // Voice fill-in «قل العقد» (6 Dec 2026): proposes values for the fields not touched; nothing is saved by it.
+  const voiceFill = useVoiceFill(CONTRACT_VOICE_FIELDS, CONTRACT_FORM_FIELDS, contractVoiceAr);
+  const shown = useShownValues(state.values, voiceFill.filledValues);
+  const values = shown ?? initial ?? {};
   const invalid = (name: ContractField) => ({
     'aria-invalid': errors[name] ? (true as const) : undefined,
     'aria-describedby': errors[name] ? `${name}-error` : undefined,
@@ -54,7 +64,19 @@ export function ContractForm({ action, copies, backHref, mode = 'add', initial }
       </header>
 
       <div className={styles.scroll}>
-        <form id={FORM_ID} action={formAction} noValidate key={JSON.stringify(state.values ?? {})}>
+        {voice && (
+          <VoiceCapture
+            backup={voice.backup}
+            fromSpeech={proposeContractFromSpeechAction}
+            fromRecording={proposeContractFromRecordingAction}
+            onResult={voiceFill.apply}
+            labels={contractVoiceAr}
+            classes={{ box: styles.voiceBox, button: styles.secondary, hint: styles.hint }}
+            disabled={pending}
+          />
+        )}
+        <VoiceNote note={voiceFill.note} classes={{ info: styles.info, error: styles.errorSummary }} />
+        <form id={FORM_ID} ref={voiceFill.formRef} onInput={voiceFill.markTouched} onChange={voiceFill.markTouched} action={formAction} noValidate key={JSON.stringify(shown ?? {})}>
           {state.formError && (
             <p role="alert" className={styles.errorSummary}>
               {state.formError}

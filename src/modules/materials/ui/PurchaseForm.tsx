@@ -7,13 +7,19 @@
 
 import Link from 'next/link';
 import { useActionState, useEffect, useState } from 'react';
+import { VoiceCapture } from '@/platform/voice/VoiceCapture';
+import { VoiceNote } from '@/platform/voice/VoiceNote';
+import { useShownValues, useVoiceFill } from '@/platform/voice/use-voice-fill';
+import type { VoiceFormResult } from '@/platform/ai/voice-proposal';
+import { PURCHASE_VOICE_FIELDS, type PurchaseVoiceField } from '../domain/purchase-voice';
 import { BackIcon } from './icons';
-import { qtyTextAr } from './messages.ar';
+import { purchaseVoiceAr, qtyTextAr } from './messages.ar';
 import styles from './materials.module.css';
 
 const t = qtyTextAr.purchaseForm;
 const FORM_ID = 'purchase-form';
 type Field = 'qty' | 'unitPrice' | 'supplier' | 'purchasedOn';
+const FIELDS = ['qty', 'unitPrice', 'supplier', 'purchasedOn', 'clientOpId'] as const;
 
 export interface PurchaseFormState {
   fieldErrors?: Partial<Record<Field | 'total', string>>;
@@ -30,9 +36,15 @@ interface Props {
   phaseName: string | null;
   today: string;
   backHref: string;
+  /** Voice fill-in, while the flag 'voice' is on: the page binds the actions to this line. */
+  voice?: {
+    backup: boolean;
+    fromSpeech: (said: string) => Promise<VoiceFormResult<PurchaseVoiceField>>;
+    fromRecording: (form: FormData) => Promise<VoiceFormResult<PurchaseVoiceField>>;
+  } | null;
 }
 
-export function PurchaseForm({ action, material, unit, phaseName, today, backHref }: Props) {
+export function PurchaseForm({ action, material, unit, phaseName, today, backHref, voice = null }: Props) {
   const [state, formAction, pending] = useActionState(action, {} as PurchaseFormState);
   // One id per purchase form: a resent form (double tap, weak connection) records nothing new (NFR-REL-01).
   const [clientOpId, setClientOpId] = useState('');
@@ -40,7 +52,10 @@ export function PurchaseForm({ action, material, unit, phaseName, today, backHre
     setClientOpId(crypto.randomUUID());
   }, []);
   const errors = state.fieldErrors ?? {};
-  const values = state.values ?? { purchasedOn: today };
+  // Voice fill-in «قل الشراء» (6 Dec 2026): proposes values for the fields not touched; nothing is saved by it.
+  const voiceFill = useVoiceFill(PURCHASE_VOICE_FIELDS, FIELDS, purchaseVoiceAr);
+  const shown = useShownValues(state.values, voiceFill.filledValues);
+  const values = shown ?? { purchasedOn: today };
   const opId = state.values?.clientOpId || clientOpId;
   const star = <span aria-hidden="true">*</span>;
   const optional = <small className={styles.optional}>({qtyTextAr.optional})</small>;
@@ -84,7 +99,19 @@ export function PurchaseForm({ action, material, unit, phaseName, today, backHre
       </header>
 
       <div className={styles.scroll}>
-        <form id={FORM_ID} action={formAction} noValidate key={JSON.stringify(state.values ?? {})}>
+        {voice && (
+          <VoiceCapture
+            backup={voice.backup}
+            fromSpeech={voice.fromSpeech}
+            fromRecording={voice.fromRecording}
+            onResult={voiceFill.apply}
+            labels={purchaseVoiceAr}
+            classes={{ box: styles.voiceBox, button: styles.secondary, hint: styles.hint }}
+            disabled={pending}
+          />
+        )}
+        <VoiceNote note={voiceFill.note} classes={{ info: styles.info, error: styles.errorSummary }} />
+        <form id={FORM_ID} ref={voiceFill.formRef} onInput={voiceFill.markTouched} onChange={voiceFill.markTouched} action={formAction} noValidate key={JSON.stringify(shown ?? {})}>
           {state.formError && (
             <p role="alert" className={styles.errorSummary}>
               {state.formError}

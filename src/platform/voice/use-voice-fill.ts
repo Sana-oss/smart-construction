@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { fillUntouched } from '@/shared-kernel';
 import type { VoiceFormResult } from '@/platform/ai/voice-proposal';
 import type { CaptureFailure } from './VoiceCapture';
@@ -56,5 +56,30 @@ export function useVoiceFill<F extends string>(fields: readonly F[], allFields: 
     });
   }
 
-  return { formRef, markTouched, note, filledValues, apply };
+  /** A form that empties after each save (a new task): forget what was touched, said and filled. */
+  function reset() {
+    touched.current.clear();
+    setNote(null);
+    setFilledValues(undefined);
+  }
+
+  return { formRef, markTouched, note, filledValues, apply, reset };
+}
+
+/**
+ * What a form is rebuilt with: the server's values after a refusal, or the voice's proposal, whichever came last (undefined until
+ * either). Each form keeps its own defaults for undefined.
+ */
+export function useShownValues<V extends Record<string, string | undefined>>(
+  serverValues: V | undefined,
+  filledValues: Record<string, string> | undefined,
+): V | undefined {
+  const [shown, setShown] = useState<V | undefined>(undefined);
+  useEffect(() => {
+    if (serverValues) setShown(serverValues);
+  }, [serverValues]);
+  useEffect(() => {
+    if (filledValues) setShown(filledValues as V);
+  }, [filledValues]);
+  return shown;
 }

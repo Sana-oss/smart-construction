@@ -23,6 +23,7 @@ import {
   stopPlanPath,
   stopPlanTextAr,
 } from '@/modules/quality';
+import { isAiSpeechConfigured } from '@/platform/ai/openai-compatible';
 import { isFeatureEnabled } from '@/platform/feature-flags';
 import { BottomNav } from '../../_shell/BottomNav';
 
@@ -117,7 +118,16 @@ export default async function PhasePage({ params }: { params: Promise<{ id: stri
   ];
   return (
     <>
-      <PhaseDetail phase={phase} tasks={tasks} today={todayInTripoli()} backHref={PHASES_PATH} links={links} canManage={project.access.isOwner} />
+      <PhaseDetail
+        phase={phase}
+        tasks={tasks}
+        today={todayInTripoli()}
+        backHref={PHASES_PATH}
+        links={links}
+        canManage={project.access.isOwner}
+        // Voice fill-in of a new task for members who plan the work (not the viewer), while the flag 'voice' is on (6 Dec 2026).
+        taskVoice={(await isFeatureEnabled('voice')) && project.access.role !== 'viewer' ? { backup: isAiSpeechConfigured() } : null}
+      />
       <BottomNav active="phases" />
     </>
   );

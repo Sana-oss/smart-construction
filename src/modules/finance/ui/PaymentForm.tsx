@@ -5,15 +5,21 @@
 
 import Link from 'next/link';
 import { useActionState } from 'react';
+import { VoiceCapture } from '@/platform/voice/VoiceCapture';
+import { VoiceNote } from '@/platform/voice/VoiceNote';
+import { useShownValues, useVoiceFill } from '@/platform/voice/use-voice-fill';
 import type { PaymentField } from '../domain/contracts';
+import { PAYMENT_VOICE_FIELDS } from '../domain/money-voice';
 import type { PaymentFormState } from './contract-actions';
+import { proposePaymentFromRecordingAction, proposePaymentFromSpeechAction } from './money-voice-actions';
 import { BackIcon } from './icons';
-import { contractsTextAr, expenseTextAr } from './messages.ar';
+import { contractsTextAr, expenseTextAr, paymentVoiceAr } from './messages.ar';
 import styles from './expense.module.css';
 
 const add = contractsTextAr.paymentForm;
 const edit = contractsTextAr.editPaymentForm;
 const FORM_ID = 'payment-form';
+const FIELDS = ['title', 'amount', 'phaseId', 'retained'] as const;
 
 interface Props {
   /** The Server Action, bound by the page to the contract (adding) or to the payment (editing). */
@@ -24,13 +30,18 @@ interface Props {
   mode?: 'add' | 'edit';
   /** The saved values when editing. */
   initial?: Partial<Record<'title' | 'amount' | 'phaseId' | 'retained', string>>;
+  /** Voice fill-in (adding only), while the flag 'voice' is on; backup = the server has speech-to-text for browsers that cannot transcribe. */
+  voice?: { backup: boolean } | null;
 }
 
-export function PaymentForm({ action, contractTitle, phases, backHref, mode = 'add', initial }: Props) {
+export function PaymentForm({ action, contractTitle, phases, backHref, mode = 'add', initial, voice = null }: Props) {
   const t = mode === 'edit' ? { ...add, ...edit } : add;
   const [state, formAction, pending] = useActionState(action, {} as PaymentFormState);
   const errors = state.fieldErrors ?? {};
-  const values = state.values ?? initial ?? {};
+  // Voice fill-in «قل الدفعة» (6 Dec 2026): proposes values for the fields not touched; nothing is saved by it.
+  const voiceFill = useVoiceFill(PAYMENT_VOICE_FIELDS, FIELDS, paymentVoiceAr);
+  const shown = useShownValues(state.values, voiceFill.filledValues);
+  const values = shown ?? initial ?? {};
   const invalid = (name: PaymentField) => ({
     'aria-invalid': errors[name] ? (true as const) : undefined,
     'aria-describedby': errors[name] ? `${name}-error` : undefined,
@@ -56,7 +67,19 @@ export function PaymentForm({ action, contractTitle, phases, backHref, mode = 'a
       </header>
 
       <div className={styles.scroll}>
-        <form id={FORM_ID} action={formAction} noValidate key={JSON.stringify(state.values ?? {})}>
+        {voice && (
+          <VoiceCapture
+            backup={voice.backup}
+            fromSpeech={proposePaymentFromSpeechAction}
+            fromRecording={proposePaymentFromRecordingAction}
+            onResult={voiceFill.apply}
+            labels={paymentVoiceAr}
+            classes={{ box: styles.voiceBox, button: styles.secondary, hint: styles.hint }}
+            disabled={pending}
+          />
+        )}
+        <VoiceNote note={voiceFill.note} classes={{ info: styles.info, error: styles.errorSummary }} />
+        <form id={FORM_ID} ref={voiceFill.formRef} onInput={voiceFill.markTouched} onChange={voiceFill.markTouched} action={formAction} noValidate key={JSON.stringify(shown ?? {})}>
           {state.formError && (
             <p role="alert" className={styles.errorSummary}>
               {state.formError}
