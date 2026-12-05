@@ -3,6 +3,7 @@
 // The design's rows («مراجعة» on the left) become the three scenarios with their figures; the review is S18.2.
 
 import Link from 'next/link';
+import type { ReactNode } from 'react';
 import type { DollarOutlook } from '@/modules/finance';
 import { formatAmount, type Money } from '@/shared-kernel';
 import type { ComparisonView } from '../application/comparison';
@@ -27,9 +28,11 @@ interface Props {
   notice?: 'saved' | 'reviewed' | null;
   /** The dollar's rate and forecast (FR-DEC-06); null when the flag is off, the member does not see money, or nothing is stored. */
   dollar?: DollarOutlook | null;
+  /** Can the money finish the project? (FR-DEC-07..10): the CompletionCard, or null when the page does not show it. */
+  completion?: ReactNode;
 }
 
-export function DecisionOverview({ view, phases, backHref, pricesHref, notice = null, dollar = null }: Props) {
+export function DecisionOverview({ view, phases, backHref, pricesHref, notice = null, dollar = null, completion = null }: Props) {
   const phaseName = phases.find((p) => p.id === view.stored?.inputs.phaseId)?.name ?? null;
   const pct = view.stored?.inputs.priceChangePct ?? '0';
   const hasFigures = view.scenarios.some((s) => s.costNow !== null);
@@ -77,6 +80,8 @@ export function DecisionOverview({ view, phases, backHref, pricesHref, notice = 
             )}
           </p>
         </div>
+
+        {completion}
 
         {dollar && <DollarOutlookCard outlook={dollar} />}
 

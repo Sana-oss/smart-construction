@@ -178,3 +178,25 @@ export function contractSummary(input: {
     scheduleExceedsValue: gap.isNegative(),
   };
 }
+
+/**
+ * What every contract still has to pay, by phase, for the completion forecast (FR-DEC-07): an unpaid installment in full (its phase);
+ * a paid one's retained part still held (its phase); and what the schedule does not cover yet (no phase). In LYD: a contract fixes
+ * its price, so the dollar does not move it.
+ */
+export function contractsStillToPay(
+  contracts: readonly { id: string; valueLyd: MoneyInput }[],
+  payments: readonly { contractId: string; amountLyd: MoneyInput; retainedLyd: MoneyInput; phaseId: string | null; paidOn: string | null; releasedOn: string | null }[],
+): { phaseId: string | null; amountLyd: Money }[] {
+  const out: { phaseId: string | null; amountLyd: Money }[] = [];
+  for (const c of contracts) {
+    const own = payments.filter((p) => p.contractId === c.id);
+    for (const p of own) {
+      if (p.paidOn === null) out.push({ phaseId: p.phaseId, amountLyd: money(p.amountLyd) });
+      else if (p.releasedOn === null && money(p.retainedLyd).gt(0)) out.push({ phaseId: p.phaseId, amountLyd: money(p.retainedLyd) });
+    }
+    const { unscheduled } = contractSummary({ value: c.valueLyd, payments: own });
+    if (unscheduled.gt(0)) out.push({ phaseId: null, amountLyd: unscheduled });
+  }
+  return out;
+}

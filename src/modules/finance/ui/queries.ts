@@ -2,8 +2,9 @@
 
 import { unstable_cache } from 'next/cache';
 import { createServerSupabase } from '@/platform/supabase/server';
-import type { DatedValue } from '@/shared-kernel';
+import { toDb, type DatedValue } from '@/shared-kernel';
 import { dollarOutlook, type DollarOutlook } from '../domain/dollar-outlook';
+import { contractsStillToPay } from '../domain/contracts';
 import { readMarketRates } from '../infra/supabase-market-rates';
 import { getCashflow, type CashflowView } from '../application/cashflow';
 import { getRateLog, type RateLog } from '../application/rates';
@@ -108,5 +109,21 @@ export async function getDollarOutlook(today: string): Promise<DollarOutlook | n
     return await cachedDollarOutlook(rows, today);
   } catch {
     return null;
+  }
+}
+
+/** What the project's contracts still have to pay, by phase, in LYD (FR-DEC-07): for the completion forecast. */
+export async function getContractsStillToPay(projectId: string): Promise<{ phaseId: string | null; amountLyd: string }[]> {
+  const store = supabaseContractStore(await createServerSupabase());
+  const [contracts, payments] = await Promise.all([store.listContracts(projectId), store.listPayments(projectId)]);
+  return contractsStillToPay(contracts, payments).map((p) => ({ phaseId: p.phaseId, amountLyd: toDb(p.amountLyd) }));
+}
+
+/** The dollar's stored weekly market rates (0051), oldest first; empty when none or the table cannot be read. */
+export async function getDollarRates(): Promise<DatedValue[]> {
+  try {
+    return await readMarketRates(await createServerSupabase(), 'USD', 'parallel');
+  } catch {
+    return [];
   }
 }
