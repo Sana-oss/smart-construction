@@ -54,3 +54,9 @@ export { MARKET_REVIEW_PATH } from './ui/routes';
 // What is still to buy and its last known price (FR-DEC-07; slice 3 of docs/forecast_plan.md): read by decisions' completion forecast
 export { getRemainingMaterials } from './ui/queries';
 export type { PriceSource, RemainingLine } from './domain/remaining';
+
+// The weekly price agent (FR-MAT-13; slice 4 of docs/forecast_plan.md; 0054): reads the allowed bulletin pages and adds suggestions to
+// the review queue as market_writer. Run by the cron route src/app/api/cron/market-prices. SERVER ONLY.
+export { suggestMarketPrices, BULLETIN_PAGES, type SuggestPricesResult } from './application/suggest-market-prices';
+export { bulletinPageSource } from './infra/bulletin-page-source';
+export { marketAgentStore } from './infra/market-agent-store';

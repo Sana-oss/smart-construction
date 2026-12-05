@@ -61,6 +61,8 @@ feature flag (`offline`, `handover` in `feature_flags`) so it can be switched of
 7. **n8n and the AI assistant are read-only** (R7): n8n reads only `weekly_report_v` via the `reporting_reader` role (its one write is
    `reporting.log_weekly_report`, the send result, decision of 22 Nov 2026, migration 0037); the
    assistant reads approved knowledge-base entries and the user's own data under the user's RLS (never the service role).
+   The weekly price agent (FR-MAT-13, migration 0054, plan q20) is not the assistant: as `market_writer` it may only add suggestions
+   to the market review queue through `market.suggest_price`; it never writes a price, and nothing reaches the forecast unreviewed.
 8. **No secrets in code or in n8n workflows (R8).** Use environment variables. Only `NEXT_PUBLIC_*` values may reach the
    browser. The service-role key is server-only.
 
