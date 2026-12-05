@@ -33,14 +33,14 @@ export function CompletionCard({ result, canEdit }: { result: Completion; canEdi
         <div className={styles.listRow}>
           <span className={styles.rowText}>
             <strong id="completion-title">{t.title}</strong>
-            <small>{result.reason === 'no_liquidity' ? t.noLiquidity : t.nothingLeft}</small>
+            <small>{result.reason === 'no_liquidity' ? t.noLiquidity : result.reason === 'no_prices' ? t.noPrices : t.nothingLeft}</small>
           </span>
         </div>
       </section>
     );
   }
 
-  const { tone, cases, phases, coverage, dollar } = result;
+  const { tone, cases, phases, coverage, dollar, partial } = result;
   const name = (p: { id: string; name: string | null }) => (p.id === NO_PHASE ? t.unassigned : (p.name ?? t.unassigned));
   const expected = cases.expected;
   const last = phases[phases.length - 1];
@@ -54,6 +54,8 @@ export function CompletionCard({ result, canEdit }: { result: Completion; canEdi
           <small role="status" className={styles.tone} data-tone={tone}>
             <span aria-hidden="true">{TONE_ICON[tone]}</span> {t.tone[tone]}
           </small>
+          {/* With prices missing, «enough» is only for what was counted (red stays true: more cost only makes it worse). */}
+          {partial && tone !== 'red' && <small>{t.partial(coverage.pricedLines, coverage.totalLines)}</small>}
           <small>
             {expected.firstShort
               ? t.shortAt(name(expected.firstShort), formatAmount(expected.firstShort.shortfall))

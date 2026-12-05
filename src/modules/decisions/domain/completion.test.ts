@@ -150,6 +150,15 @@ describe('the cached forecast the page passes', () => {
 });
 
 describe('completionForecast: what is counted', () => {
+  it('no known price at all and no contract: no judgement, never a «enough» on a total of zero', () => {
+    const unpriced = base().lines.map((l) => ({ ...l, lastPrice: null }));
+    expect(completionForecast(base({ lines: unpriced, payments: [] }))).toEqual({ ok: false, reason: 'no_prices' });
+    const withContract = completionForecast(base({ lines: unpriced }));
+    expect(withContract.ok && withContract.partial).toBe(true);
+    const all = completionForecast(base());
+    expect(all.ok && all.partial).toBe(false);
+  });
+
   it('a line without a known price is not counted and is listed (coverage)', () => {
     const r = completionForecast(
       base({ lines: [...base().lines, { phaseId: 'p1', material: 'مادة ج', unit: 'غرفة', remainingQty: '5', lastPrice: null }] }),

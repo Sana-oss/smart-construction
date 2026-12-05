@@ -113,7 +113,7 @@ export interface CaseResult {
 export type CompletionTone = 'green' | 'amber' | 'red';
 
 export type Completion =
-  | { ok: false; reason: 'no_liquidity' | 'nothing_left' }
+  | { ok: false; reason: 'no_liquidity' | 'nothing_left' | 'no_prices' }
   | {
       ok: true;
       tone: CompletionTone;
@@ -125,6 +125,11 @@ export type Completion =
       dollar: { latestDate: string | null; latest: string | null; forecastMissing: boolean; override: string | null };
       /** Any phase whose day is estimated (q11). */
       anyEstimated: boolean;
+      /**
+       * Some lines still to buy have no known price, so the totals are too low. Red stays true (more cost only makes it worse);
+       * green and amber are then «enough for what was counted», never «enough» (the screen says so).
+       */
+      partial: boolean;
     };
 
 const D = Decimal.clone({ precision: 30, rounding: Decimal.ROUND_HALF_UP });
@@ -182,6 +187,8 @@ export function completionForecast(input: CompletionInput): Completion {
   const payments = input.payments.filter((p) => new D(p.amountLyd).gt(0));
   if (lines.length === 0 && payments.length === 0) return { ok: false, reason: 'nothing_left' };
   if (input.money.liquidity === null) return { ok: false, reason: 'no_liquidity' };
+  // Lines to buy but not one known price, and no contract to pay: a total of zero would read «enough». No judgement then.
+  if (payments.length === 0 && !lines.some((l) => l.lastPrice !== null)) return { ok: false, reason: 'no_prices' };
 
   // The rows, in order: the open phases, then the unassigned bucket if it has anything.
   const rows: { id: string; name: string | null; date: string; estimatedDate: boolean }[] = open.map((p) => {
@@ -286,5 +293,6 @@ export function completionForecast(input: CompletionInput): Completion {
       override: override ? override.toFixed(3) : null,
     },
     anyEstimated: phaseRows.some((r) => r.estimatedDate),
+    partial: priced.length < lines.length,
   };
 }
