@@ -20,5 +20,7 @@ function authorized(header: string | null): boolean {
 export async function GET(request: Request): Promise<Response> {
   if (!authorized(request.headers.get('authorization'))) return new Response(null, { status: 401 });
   const result = await suggestMarketPrices(bulletinPageSource(), marketAgentStore());
+  // The outcome in the server log (Vercel keeps it an hour on the free plan): counts only.
+  console.log(`[price-agent] ${JSON.stringify(result)}`);
   return Response.json(result, { status: result.status === 'unavailable' ? 503 : 200 });
 }
