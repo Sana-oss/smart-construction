@@ -49,7 +49,7 @@ not repeated the same day). The role `rakeeza_n8n` exists on staging. Checked on
 On 22 Nov (migration 0039, 3.23) the mail gained two lines, in the repository file and in the live workflow (re-published): phases finished this
 week without a complete handover, and materials consumed over the allowance by the latest stock count.
 
-On 5 Dec (migration 0055) the mail caught up with the app: the budget (spent, remaining, share, as on the dashboard), this week's pours, the quantity lines whose market material got a newly approved price, the market dollar and its weekly change (these two only while the feature flag `forecast` is on), and a link to the completion card `/decision`. The live workflow must be re-published with the new text **after** 0055 is applied (an older view has no such columns).
+On 5 Dec (migration 0055) the mail caught up with the app: the budget (spent, remaining, share, as on the dashboard), this week's pours, the quantity lines whose market material got a newly approved price, the market dollar and its weekly change (these two only while the feature flag `forecast` is on), and a link to the completion card `/decision`. The live workflow must be re-published with the new text **after** 0055 is applied (an older view has no such columns). Done on 5 Dec: 0055 applied to staging, then the live workflow re-published.
 
 ## When something goes wrong
 
