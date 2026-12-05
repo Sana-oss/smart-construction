@@ -52,6 +52,12 @@ describe('readIssueLocally', () => {
     });
   });
 
+  it('«حتى اليوم» gives today as the due date and ends the place', () => {
+    const r = readIssueLocally('تسريب في السقف حتى اليوم', ctx);
+    expect(r.location).toBe('السقف');
+    expect(r.dueOn).toBe('2026-12-06');
+  });
+
   it('nothing said gives nothing; its answer passes the check', () => {
     expect(readIssueLocally('', ctx)).toEqual({});
     const p = checkIssueVoice(readIssueLocally('تسريب ماء في السقف', ctx), { phaseIds: [P1, P2] });
