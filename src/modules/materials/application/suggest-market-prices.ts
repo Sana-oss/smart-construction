@@ -96,7 +96,9 @@ export async function suggestMarketPrices(
     }
     if (pagesRead === 0 && pages.length > 0) return { status: 'unavailable' };
     return { status: 'done', pagesRead, pagesFailed: pages.length - pagesRead, readings, added };
-  } catch {
+  } catch (e) {
+    // The kind of failure only (a database error's message could quote the input), for the server log.
+    console.warn(`[price-agent] stopped: ${e instanceof Error ? e.name : 'error'}`);
     return { status: 'unavailable' };
   } finally {
     await store.close().catch(() => undefined);

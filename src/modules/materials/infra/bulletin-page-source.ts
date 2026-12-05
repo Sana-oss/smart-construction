@@ -72,8 +72,14 @@ async function getText(url: string): Promise<string | null> {
       cache: 'no-store',
       redirect: 'follow',
     });
-    return res.ok ? await res.text() : null;
-  } catch {
+    if (!res.ok) {
+      // Only the address and the status go to the server log: no page content, no secret.
+      console.warn(`[price-agent] ${url} answered ${res.status}`);
+      return null;
+    }
+    return await res.text();
+  } catch (e) {
+    console.warn(`[price-agent] ${url} could not be fetched: ${e instanceof Error ? e.name : 'error'}`);
     return null;
   }
 }
@@ -83,8 +89,16 @@ export const bulletinPageSource = (): BulletinSource => ({
     const page = new URL(url);
     const robots = await getText(`${page.origin}/robots.txt`);
     // To stay on the safe side, a page is read only when robots.txt answered and allows it.
-    if (robots === null || !robotsAllows(robots, page.pathname)) return null;
+    if (robots === null) return null;
+    if (!robotsAllows(robots, page.pathname)) {
+      console.warn(`[price-agent] robots.txt disallows ${page.pathname}`);
+      return null;
+    }
     const html = await getText(url);
-    return html === null ? null : parseBulletinPage(html);
+    if (html === null) return null;
+    const posts = parseBulletinPage(html);
+    // A page that answers but holds no dated post (a challenge page, or a changed layout) is said in the log.
+    if (posts.length === 0) console.warn(`[price-agent] ${url} answered but no dated post was found`);
+    return posts;
   },
 });
