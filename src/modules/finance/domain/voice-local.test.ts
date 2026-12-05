@@ -96,3 +96,14 @@ describe('what a real phone said (27 Nov 2026)', () => {
     expect(read('دفعت ثمن حديد بألفين').title).toBe('حديد');
   });
 });
+
+describe('the stop word «على» (6 Dec 2026)', () => {
+  it('«على» ends the title, as written with ى or with ي', () => {
+    expect(read('اشتريت اسمنت على حساب المقاول بألفين').title).toBe('اسمنت');
+    expect(read('اشتريت اسمنت علي حساب المقاول بألفين').title).toBe('اسمنت');
+  });
+
+  it('a type word with ى is found («حصى» is materials)', () => {
+    expect(read('اشتريت حصى بألفين').expenseType).toBe('materials');
+  });
+});

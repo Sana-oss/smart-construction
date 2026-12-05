@@ -61,8 +61,8 @@ const SEVERITY_WORDS: Record<'critical' | 'minor', string[]> = {
 const PLACE_WORD = 'في';
 // Normalized: «على» is «علي» once ى becomes ي.
 const RESPONSIBLE_WORDS = new Set(['علي', 'المسؤول', 'يصلحه', 'يصلحها']);
-const DUE_WORDS = new Set(['قبل', 'لين', 'لغايه', 'حتى']);
-const STOP = new Set(['في', 'علي', 'مرحله', 'المرحله', 'المسؤول', 'يصلحه', 'يصلحها', 'قبل', 'لين', 'حتى', 'و', 'اليوم', 'بكره', 'غدا', 'بكرا']);
+const DUE_WORDS = new Set(['قبل', 'لين', 'لغايه', 'حتي']);
+const STOP = new Set(['في', 'علي', 'مرحله', 'المرحله', 'المسؤول', 'يصلحه', 'يصلحها', 'قبل', 'لين', 'حتي', 'و', 'اليوم', 'بكره', 'غدا', 'بكرا']);
 const isSeverity = (t: SpokenToken) => Object.values(SEVERITY_WORDS).some((ws) => ws.includes(t.norm.replace(/^و/, '')));
 
 export interface IssueLocalContext {

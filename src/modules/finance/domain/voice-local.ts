@@ -22,13 +22,14 @@ import {
 export { normalizeArabic, stripInvisible };
 
 const BUY_VERBS = new Set(['اشتريت', 'اشترينا', 'شريت', 'شرينا', 'دفعت', 'دفعنا', 'خلصت', 'خلصنا', 'جبت', 'جبنا', 'صرفت', 'صرفنا']);
-const STOP_AFTER_TITLE = new Set(['من', 'ب', 'في', 'على', 'اليوم', 'امس', 'دينار', 'لل', 'حق']);
+// Normalized forms: «على» is «علي» once ى becomes ي (normalizeArabic), so it is listed that way (fix of 6 Dec 2026).
+const STOP_AFTER_TITLE = new Set(['من', 'ب', 'في', 'علي', 'اليوم', 'امس', 'دينار', 'لل', 'حق']);
 /** Words that only introduce the thing paid for («قيمة المشتريات» -> المشتريات, «ثمن حديد» -> حديد). */
 const TITLE_FILLER = new Set(['قيمه', 'ثمن', 'مبلغ', 'سعر', 'تكلفه', 'كلفه', 'دفعه']);
 
 /** What a word usually means (decided by the owner's examples; easy to extend). */
 const TYPE_WORDS: Record<'materials' | 'labor' | 'services', string[]> = {
-  materials: ['مشتريات', 'حديد', 'اسمنت', 'سمنت', 'بلوك', 'طوب', 'رمل', 'حصى', 'حصمه', 'خشب', 'سيراميك', 'بلاط', 'دهان', 'مواسير', 'اسلاك', 'جبس', 'مواد'],
+  materials: ['مشتريات', 'حديد', 'اسمنت', 'سمنت', 'بلوك', 'طوب', 'رمل', 'حصي', 'حصمه', 'خشب', 'سيراميك', 'بلاط', 'دهان', 'مواسير', 'اسلاك', 'جبس', 'مواد'],
   labor: ['عمال', 'عامل', 'يوميه', 'يوميات', 'بناي', 'بناء', 'سباك', 'كهربائي', 'نجار', 'حداد', 'مقاول', 'اجره عامل', 'عماله'],
   services: ['نقل', 'شحن', 'ايجار', 'كري', 'كراء', 'رسوم', 'تصميم', 'خدمه', 'خدمات'],
 };
