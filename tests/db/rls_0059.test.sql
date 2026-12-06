@@ -30,9 +30,9 @@ begin
       (v_p, 'مهمة متأخرة', 'todo', v_today - 2), (v_p, 'مهمة قريبة', 'doing', v_today + 3),
       (v_p, 'مهمة بعيدة', 'todo', v_today + 4), (v_p, 'مهمة منجزة', 'done', v_today), (v_p, 'مهمة بلا تاريخ', 'todo', null);
     -- obligations: overdue unpaid, due today unpaid, due in 3 days paid (out), due in 5 days (out)
-    insert into obligations (project_id, creditor, amount_lyd, due_on, paid) values
-      (v_p, 'دائن متأخر', 1500.250, v_today - 1, false), (v_p, 'دائن اليوم', 200, v_today, false),
-      (v_p, 'دائن مدفوع', 999, v_today + 3, true), (v_p, 'دائن بعيد', 50, v_today + 5, false);
+    insert into obligations (project_id, title, creditor, amount_lyd, due_on, paid) values
+      (v_p, 'دفعة إسمنت', 'دائن متأخر', 1500.250, v_today - 1, false), (v_p, 'دفعة حديد', 'دائن اليوم', 200, v_today, false),
+      (v_p, 'دفعة رمل', 'دائن مدفوع', 999, v_today + 3, true), (v_p, 'دفعة بلاط', 'دائن بعيد', 50, v_today + 5, false);
 
     -- 2. Only the task alerts on: tasks listed, no payment columns
     update notification_settings set email = 'a59@example.com', task_alerts = true where project_id = v_p;
