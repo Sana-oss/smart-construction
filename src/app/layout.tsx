@@ -3,6 +3,8 @@ import type { Viewport } from 'next';
 import { OfflineSync } from '@/modules/finance';
 import { getSignedInUserId } from '@/modules/identity';
 import { isFeatureEnabled } from '@/platform/feature-flags';
+import { APP_BACKGROUND } from './_shell/brand-icon';
+import { InstallListener } from './_shell/InstallPrompt';
 import { thmanyah } from './fonts';
 import './globals.css';
 
@@ -13,7 +15,8 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
-  themeColor: '#3f3f3f',
+  // The status bar: the page background (--color-bg), the same as the installed app's (manifest.ts).
+  themeColor: APP_BACKGROUND,
 };
 
 // 3.20: the sync of expenses kept on the phone runs in every page (it shows nothing); off with the feature flag 'offline'.
@@ -26,6 +29,8 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       <body>
         {children}
         <OfflineSync enabled={offline} userId={userId} />
+        {/* 3.20: keeps the browser's install offer for «المزيد» (flag 'offline'). */}
+        {offline && <InstallListener />}
       </body>
     </html>
   );
