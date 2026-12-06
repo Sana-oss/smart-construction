@@ -1,3 +1,4 @@
+import Decimal from 'decimal.js';
 import { forecastSeries, type DatedValue } from '@/shared-kernel';
 
 // The dollar's market rate today and its forecast 1, 3 and 6 months ahead (FR-FIN-14, FR-DEC-06; decisions D12, D13, q21–q23).
@@ -47,6 +48,30 @@ export function addMonths(iso: string, months: number): string {
   const [y, m, d] = iso.split('-').map((p) => Number.parseInt(p, 10));
   const lastDay = new Date(Date.UTC(y!, m! - 1 + months + 1, 0)).getUTCDate();
   return new Date(Date.UTC(y!, m! - 1 + months, Math.min(d!, lastDay))).toISOString().slice(0, 10);
+}
+
+/** The latest stored dollar rate and its change from the latest reading at least seven days before it, as the weekly report gives it
+ * (0055). For the assistant's facts sheet (3.6, D16). Plain strings, 3 places; `weekChange` signed ("+0.120", "-0.050"), null when no
+ * reading is a week older. Null when nothing is stored. */
+export interface LatestDollar {
+  date: string;
+  rate: string;
+  weekChange: string | null;
+}
+
+export function latestDollar(rows: readonly DatedValue[]): LatestDollar | null {
+  const sorted = [...rows].sort((a, b) => a.date.localeCompare(b.date));
+  const last = sorted[sorted.length - 1];
+  if (!last) return null;
+  const weekBefore = utc(last.date) - 7 * DAY_MS;
+  const before = [...sorted].reverse().find((r) => utc(r.date) <= weekBefore);
+  const rate = new Decimal(last.value);
+  const change = before ? rate.minus(new Decimal(before.value)) : null;
+  return {
+    date: last.date,
+    rate: rate.toFixed(3),
+    weekChange: change === null ? null : (change.isNeg() ? '' : '+') + change.toFixed(3),
+  };
 }
 
 export function dollarOutlook(rows: readonly DatedValue[], today: string): DollarOutlook {

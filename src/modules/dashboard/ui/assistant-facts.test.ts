@@ -92,3 +92,20 @@ describe('assistantFacts', () => {
     expect(none.some((l) => l.label.startsWith('العقد') || l.label.startsWith('الالتزامات'))).toBe(false);
   });
 });
+
+describe('assistantFacts: the market dollar (6 Dec 2026)', () => {
+  const label = 'سعر الدولار في السوق الموازي (آخر سعر مخزن في التطبيق)';
+  const dollar = { date: '2026-12-06', rate: '9.620', weekChange: '+0.120' };
+
+  it('gives the latest stored rate, its date and its weekly change to whoever sees money', () => {
+    const f = byLabel(assistantFacts({ ...input(true), dollar }));
+    expect(f[label]).toBe('9.620 د.ل للدولار، بتاريخ 2026-12-06 · تغيّره عن الأسبوع السابق +0.120 د.ل');
+    expect(byLabel(assistantFacts({ ...input(true), dollar: { ...dollar, weekChange: null } }))[label]).toBe('9.620 د.ل للدولار، بتاريخ 2026-12-06');
+  });
+
+  it('gives no dollar line without money access, or when none is stored or read', () => {
+    expect(byLabel(assistantFacts({ ...input(false), dollar }))[label]).toBeUndefined();
+    expect(byLabel(assistantFacts({ ...input(true), dollar: null }))[label]).toBeUndefined();
+    expect(byLabel(assistantFacts(input(true)))[label]).toBeUndefined();
+  });
+});
