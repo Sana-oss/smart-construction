@@ -16,6 +16,7 @@ export const settingsTextAr = {
     taskNotifications: { title: 'إشعارات المهام', note: 'بريد يومي بالمهام القريبة والمتأخرة' },
     paymentNotifications: { title: 'إشعارات الدفعات', note: 'بريد يومي قبل الاستحقاق بـ 3 أيام' },
     appearance: { title: 'المظهر', note: 'هوية ركيزة الداكنة', value: 'داكن' },
+    install: { title: 'تطبيق ركيزة على هاتفك' },
     sync: { title: 'المزامنة', note: 'المصروفات المحفوظة على هذا الجهاز بلا اتصال', open: 'عرض' },
     weeklyReport: { title: 'التقرير الأسبوعي', note: 'رسالة بالبريد كل أسبوع عن مشروعك', on: 'مفعّل', off: 'متوقف' },
   },

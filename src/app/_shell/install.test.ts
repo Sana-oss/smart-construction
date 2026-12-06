@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { installOffer, isIos } from './install';
 
 describe('installOffer', () => {
-  it('offers nothing once the app is opened from the home screen', () => {
-    expect(installOffer({ installed: true, canPrompt: true, ios: false })).toBe('none');
-    expect(installOffer({ installed: true, canPrompt: false, ios: true })).toBe('none');
+  it('says installed once the app is opened from the home screen', () => {
+    expect(installOffer({ installed: true, canPrompt: true, ios: false })).toBe('installed');
+    expect(installOffer({ installed: true, canPrompt: false, ios: true })).toBe('installed');
   });
 
   it('offers the install button when the browser allows it', () => {
