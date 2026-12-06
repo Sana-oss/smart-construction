@@ -16,6 +16,9 @@ export interface ReportSettingsInput {
   enabled: boolean;
   email: string;
   weekday: string;
+  /** The daily alerts (D18, 0059); absent = off. */
+  taskAlerts?: boolean;
+  paymentAlerts?: boolean;
 }
 
 export interface ReportSettings {
@@ -23,6 +26,10 @@ export interface ReportSettings {
   /** Lower-case, trimmed; null when none was given (allowed only while the report is off). */
   email: string | null;
   weekday: Weekday;
+  /** Daily mail: unfinished tasks due within 3 days or overdue (FR-NTF-06). */
+  taskAlerts: boolean;
+  /** Daily mail: unpaid obligations due within 3 days or overdue (FR-NTF-07). */
+  paymentAlerts: boolean;
 }
 
 export function isWeekday(value: unknown): value is Weekday {
@@ -32,12 +39,12 @@ export function isWeekday(value: unknown): value is Weekday {
 // One @, something before it, a dot in the part after it, no spaces. Deliberately plain: the real check is the mail reaching the owner.
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-/** Checks the owner's answers. An email is required only when the report is switched on. */
+/** Checks the owner's answers. An email is required only when the report or an alert is switched on (they share it). */
 export function validateReportSettings(input: ReportSettingsInput): { ok: true; value: ReportSettings } | { ok: false; errors: ReportSettingsError[] } {
   const errors: ReportSettingsError[] = [];
   const email = input.email.trim().toLowerCase();
   if (email === '') {
-    if (input.enabled) errors.push({ field: 'email', code: 'required' });
+    if (input.enabled === true || input.taskAlerts === true || input.paymentAlerts === true) errors.push({ field: 'email', code: 'required' });
   } else if (email.length > EMAIL_MAX) {
     errors.push({ field: 'email', code: 'too_long' });
   } else if (!EMAIL.test(email)) {
@@ -45,5 +52,14 @@ export function validateReportSettings(input: ReportSettingsInput): { ok: true; 
   }
   if (!isWeekday(input.weekday)) errors.push({ field: 'weekday', code: 'invalid' });
   if (errors.length > 0) return { ok: false, errors };
-  return { ok: true, value: { enabled: input.enabled === true, email: email === '' ? null : email, weekday: input.weekday as Weekday } };
+  return {
+    ok: true,
+    value: {
+      enabled: input.enabled === true,
+      email: email === '' ? null : email,
+      weekday: input.weekday as Weekday,
+      taskAlerts: input.taskAlerts === true,
+      paymentAlerts: input.paymentAlerts === true,
+    },
+  };
 }

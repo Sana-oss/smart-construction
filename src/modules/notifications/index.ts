@@ -1,5 +1,5 @@
 // Public API of the notifications module. Other code imports ONLY from "@/modules/notifications".
-// Owns tables: notification_settings, notification_log (0001, 0037). The weekly report is computed by the database (weekly_report_v) and
+// Owns tables: notification_settings, notification_log (0001, 0037), alert_log (0059, D18: the daily task and payment alerts). The weekly report is computed by the database (weekly_report_v) and
 // carried by n8n (n8n/weekly-report.workflow.json); this module keeps the owner's settings and shows the last sends.
 
 export { WEEKDAYS, DEFAULT_WEEKDAY, validateReportSettings, type Weekday } from './domain/weekly-report';

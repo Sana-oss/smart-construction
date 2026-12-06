@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { createFirstProjectThroughUi, expectNoSidewaysScroll, newTestAccount, signedInClient, signUpThroughUi, type TestAccount } from './helpers';
 
 // «الإعدادات» (design S04.1) and editing an extra work (FR-FIN-10; owner's decisions of 22 Nov 2026). Runs against the staging project at
-// phone size; no migration. Settings: every row of the design, the ones not built marked «قريبًا», the weekly report row for the owner only.
+// phone size; no migration. Settings: every row of the design; the alerts (D18) and the weekly report row for the owner only.
 // Extra works: every field can be edited at any time; an approved work whose value changes asks for a confirmation first (D2), and the
 // audit log keeps the old and the new value.
 
@@ -22,7 +22,7 @@ async function signIn(page: Page, who: TestAccount) {
 const row = (page: Page, title: string) => page.getByRole('listitem').filter({ hasText: title });
 
 test.describe.serial('settings and editing an extra work', () => {
-  test('settings: the design\'s rows, «قريبًا» for what is not built, the weekly report for the owner, sign out', async ({ page }) => {
+  test('settings: the design\'s rows, the alerts and the weekly report for the owner, sign out', async ({ page }) => {
     await signUpThroughUi(page, engineer);
     await page.context().clearCookies();
     await signUpThroughUi(page, owner);
@@ -36,7 +36,14 @@ test.describe.serial('settings and editing an extra work', () => {
     await expect(row(page, 'اللغة')).toContainText('العربية');
     await expect(row(page, 'العملة')).toContainText('د.ل');
     await expect(row(page, 'المظهر')).toContainText('داكن');
-    for (const soon of ['إشعارات المهام', 'إشعارات الدفعات', 'المزامنة']) await expect(row(page, soon), soon).toContainText('قريبًا');
+    // D18 (6 Dec 2026): the alerts are built (off until the owner turns them on); sync opens «حالة المزامنة» while the flag 'offline' is on.
+    for (const alert of ['إشعارات المهام', 'إشعارات الدفعات']) await expect(row(page, alert), alert).toContainText('متوقف');
+    await expect(row(page, 'المزامنة')).toContainText(/عرض|متوقف/);
+    await expect(page.getByText('قريبًا')).toHaveCount(0);
+    await page.getByRole('link', { name: 'إشعارات المهام: متوقف' }).click();
+    await expect(page).toHaveURL(/\/weekly-report#alerts$/);
+    await expect(page.getByLabel(/إشعارات المهام/)).not.toBeChecked();
+    await page.goto('/settings');
     await expect(row(page, 'التقرير الأسبوعي')).toContainText('متوقف');
     await page.getByRole('link', { name: 'التقرير الأسبوعي: متوقف' }).click();
     await expect(page).toHaveURL(/\/weekly-report$/);

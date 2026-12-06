@@ -26,6 +26,13 @@ export const reportTextAr = {
     email: 'البريد الإلكتروني الذي يصله التقرير',
     emailHint: 'يُستخدم للتقرير فقط، ولا يراه أعضاء المشروع.',
     weekday: 'يوم الإرسال',
+    // D18 (6 Dec 2026): daily alerts by email, the owner's choices (3 days, off by default).
+    alertsTitle: 'تنبيهات يومية بالبريد',
+    alertsNote: 'تصل إلى البريد نفسه صباحًا، فقط في الأيام التي يكون فيها ما يستحق خلال 3 أيام أو ما فات موعده.',
+    taskAlerts: 'إشعارات المهام',
+    taskAlertsNote: 'المهام غير المنجزة التي يحين موعدها خلال 3 أيام أو تأخرت.',
+    paymentAlerts: 'إشعارات الدفعات',
+    paymentAlertsNote: 'الالتزامات غير المدفوعة التي تستحق خلال 3 أيام أو فات موعدها.',
     save: 'حفظ',
     saving: 'جارٍ الحفظ…',
   },
@@ -42,7 +49,7 @@ export const reportTextAr = {
 
 export const reportErrorsAr: Record<ReportSettingsError['field'], Record<string, string>> = {
   email: {
-    required: 'اكتب البريد الذي يصله التقرير، أو أوقف التقرير.',
+    required: 'اكتب البريد الذي يصله التقرير والتنبيهات، أو أوقفها.',
     invalid: 'بريد غير صالح. مثال: name@example.com',
     too_long: 'البريد طويل جدًا.',
   },

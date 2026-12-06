@@ -12,7 +12,7 @@ function fakeStore(over: Partial<ReportSettingsStore> = {}): ReportSettingsStore
 
 describe('getReportSettings', () => {
   it('never saved: off, no email, Friday', async () => {
-    expect(await getReportSettings(fakeStore(), 'p1')).toEqual({ settings: { enabled: false, email: null, weekday: 'fri', updatedAt: null }, log: [] });
+    expect(await getReportSettings(fakeStore(), 'p1')).toEqual({ settings: { enabled: false, email: null, weekday: 'fri', taskAlerts: false, paymentAlerts: false, updatedAt: null }, log: [] });
   });
   it('asks for the last five sends', async () => {
     const store = fakeStore();
@@ -25,7 +25,7 @@ describe('saveReportSettings', () => {
   it('saves what was checked (trimmed, lower-case email)', async () => {
     const store = fakeStore();
     expect(await saveReportSettings(store, 'p1', { enabled: true, email: ' O@X.ly ', weekday: 'thu' })).toEqual({ ok: true });
-    expect(store.save).toHaveBeenCalledWith('p1', { enabled: true, email: 'o@x.ly', weekday: 'thu' });
+    expect(store.save).toHaveBeenCalledWith('p1', { enabled: true, email: 'o@x.ly', weekday: 'thu', taskAlerts: false, paymentAlerts: false });
   });
   it('wrong answers never reach the store', async () => {
     const store = fakeStore();

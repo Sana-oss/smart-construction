@@ -1,8 +1,9 @@
 import { Client } from 'pg';
+import type { AlertPayment, AlertTask, DueAlerts } from '../domain/daily-alerts';
 import type { DueReport } from '../domain/weekly-mail';
 
-// The database as the role reporting_reader (migrations 0001, 0037): it may read public.weekly_report_v and call
-// reporting.log_weekly_report, nothing else (R7). SERVER ONLY. REPORTING_DATABASE_URL is the connection string of the login rakeeza_n8n
+// The database as the role reporting_reader (migrations 0001, 0037, 0059): it may read public.weekly_report_v and public.daily_alerts_v
+// and call reporting.log_weekly_report and reporting.log_daily_alerts, nothing else (R7). SERVER ONLY. REPORTING_DATABASE_URL is the connection string of the login rakeeza_n8n
 // (a member of reporting_reader, created on 22 Nov 2026 for n8n), kept only in the server environment (R8). Not the service role.
 // A direct Postgres connection like market-writer-store (finance): the Supabase API reaches neither this role nor the reporting schema.
 
@@ -66,9 +67,46 @@ export const toDueReport = (r: Row): DueReport => ({
   usdRateChangeLyd: r.usd_rate_change_lyd,
 });
 
+// The daily alerts (0059, D18). The lists are JSON whose amounts are strings; counts and the total come as text (never JS numbers for money).
+const ALERT_COLUMNS = `project_id::text, project_name, email, today::text, tasks::text, coalesce(tasks_count, 0)::text as tasks_count,
+  payments::text, coalesce(payments_count, 0)::text as payments_count, payments_total_lyd::text`;
+
+interface AlertRow {
+  project_id: string;
+  project_name: string;
+  email: string;
+  today: string;
+  tasks: string | null;
+  tasks_count: string;
+  payments: string | null;
+  payments_count: string;
+  payments_total_lyd: string | null;
+}
+
+const str = (v: unknown) => (typeof v === 'string' ? v : '');
+const parseList = <T,>(json: string | null, item: (x: Record<string, unknown>) => T): T[] | null => {
+  if (json === null) return null;
+  const parsed: unknown = JSON.parse(json);
+  return Array.isArray(parsed) ? parsed.filter((x): x is Record<string, unknown> => typeof x === 'object' && x !== null).map(item) : [];
+};
+
+export const toDueAlerts = (r: AlertRow): DueAlerts => ({
+  projectId: r.project_id,
+  projectName: r.project_name,
+  email: r.email,
+  today: r.today,
+  tasks: parseList<AlertTask>(r.tasks, (x) => ({ title: str(x.title), due: str(x.due), overdue: x.overdue === true })),
+  tasksCount: Number.parseInt(r.tasks_count, 10),
+  payments: parseList<AlertPayment>(r.payments, (x) => ({ creditor: str(x.creditor), amount: str(x.amount), due: str(x.due), overdue: x.overdue === true })),
+  paymentsCount: Number.parseInt(r.payments_count, 10),
+  paymentsTotalLyd: r.payments_total_lyd,
+});
+
+type Log = (projectId: string, status: 'sent' | 'failed', reason: string | null) => Promise<void>;
+
 /** One connection for the whole run (a few rows, a few logs), closed at the end. */
 export async function withReportingStore<T>(
-  work: (store: { listDue(): Promise<DueReport[]>; log(projectId: string, status: 'sent' | 'failed', reason: string | null): Promise<void> }) => Promise<T>,
+  work: (store: { listDue(): Promise<DueReport[]>; log: Log; listDueAlerts(): Promise<DueAlerts[]>; logAlerts: Log }) => Promise<T>,
 ): Promise<T> {
   const connectionString = process.env.REPORTING_DATABASE_URL;
   if (!connectionString) throw new Error('REPORTING_DATABASE_URL is not set');
@@ -80,6 +118,11 @@ export async function withReportingStore<T>(
       listDue: async () => (await client.query<Row>(`select ${COLUMNS} from public.weekly_report_v order by project_id`)).rows.map(toDueReport),
       log: async (projectId, status, reason) => {
         await client.query('select reporting.log_weekly_report($1::uuid, $2, $3)', [projectId, status, reason]);
+      },
+      listDueAlerts: async () =>
+        (await client.query<AlertRow>(`select ${ALERT_COLUMNS} from public.daily_alerts_v order by project_id`)).rows.map(toDueAlerts),
+      logAlerts: async (projectId, status, reason) => {
+        await client.query('select reporting.log_daily_alerts($1::uuid, $2, $3)', [projectId, status, reason]);
       },
     });
   } finally {

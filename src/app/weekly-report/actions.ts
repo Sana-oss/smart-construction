@@ -12,6 +12,8 @@ export async function saveWeeklyReportAction(_prev: ReportFormState, form: FormD
     enabled: form.get('enabled') === 'on',
     email: typeof form.get('email') === 'string' ? String(form.get('email')) : '',
     weekday: typeof form.get('weekday') === 'string' ? String(form.get('weekday')) : '',
+    taskAlerts: form.get('taskAlerts') === 'on',
+    paymentAlerts: form.get('paymentAlerts') === 'on',
   };
   const project = await getMyProject();
   if (!project) return { formError: reportFailedAr.no_project, values };
