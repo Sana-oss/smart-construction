@@ -1,6 +1,7 @@
 // «الإعدادات» (design S04.1; owner's decision of 22 Nov 2026: every row of the design). The language and the currency are what the app is
-// (Arabic, LYD); the appearance is the brand's dark one; task and payment notifications and sync are not built yet and say «قريبًا»
-// (3.20 offline, change register). The weekly report row (3.21) is the owner's and links to its screen. Server Component: display only.
+// (Arabic, LYD); the appearance is the brand's dark one. The weekly report row (3.21) is the owner's and links to its screen.
+// D18 (6 Dec 2026): the task and payment notifications are daily emails, the owner's, set on the weekly report's screen (they share its
+// email); others see «للمالك». The sync row opens «حالة المزامنة» (/sync) while the flag 'offline' is on. Server Component: display only.
 
 import Link from 'next/link';
 import type { ReactNode } from 'react';
@@ -10,11 +11,13 @@ import styles from './members.module.css';
 
 interface Props {
   backHref: string;
-  /** The owner's weekly report: its state and its screen. Null for someone who is not the open project's owner. */
-  weeklyReport: { enabled: boolean; href: string } | null;
+  /** The owner's weekly report and daily alerts: their state and their screen. Null for someone who is not the open project's owner. */
+  weeklyReport: { enabled: boolean; taskAlerts: boolean; paymentAlerts: boolean; href: string; alertsHref: string } | null;
+  /** «حالة المزامنة», or null when the feature flag 'offline' is off. */
+  syncHref: string | null;
 }
 
-function Row({ title, note, value, href, soon = false }: { title: string; note: string; value: ReactNode; href?: string; soon?: boolean }) {
+function Row({ title, note, value, href }: { title: string; note: string; value: ReactNode; href?: string }) {
   return (
     <li className={styles.row}>
       <span className={styles.rowText}>
@@ -27,7 +30,7 @@ function Row({ title, note, value, href, soon = false }: { title: string; note: 
             {value}
           </Link>
         ) : (
-          <span className={styles.badge} aria-label={soon ? `${title}: ${t.soon}` : undefined}>
+          <span className={styles.badge}>
             {value}
           </span>
         )}
@@ -36,8 +39,9 @@ function Row({ title, note, value, href, soon = false }: { title: string; note: 
   );
 }
 
-export function SettingsScreen({ backHref, weeklyReport }: Props) {
+export function SettingsScreen({ backHref, weeklyReport, syncHref }: Props) {
   const r = t.rows;
+  const alert = (on: boolean | undefined) => (weeklyReport ? (on ? t.on : t.off) : t.ownerOnly);
   return (
     <main className={styles.screen}>
       <header className={styles.header}>
@@ -54,10 +58,20 @@ export function SettingsScreen({ backHref, weeklyReport }: Props) {
         <ul className={styles.list} aria-label={t.title}>
           <Row title={r.language.title} note={r.language.note} value={r.language.value} />
           <Row title={r.currency.title} note={r.currency.note} value={r.currency.value} />
-          <Row title={r.taskNotifications.title} note={r.taskNotifications.note} value={t.soon} soon />
-          <Row title={r.paymentNotifications.title} note={r.paymentNotifications.note} value={t.soon} soon />
+          <Row
+            title={r.taskNotifications.title}
+            note={r.taskNotifications.note}
+            value={alert(weeklyReport?.taskAlerts)}
+            href={weeklyReport?.alertsHref}
+          />
+          <Row
+            title={r.paymentNotifications.title}
+            note={r.paymentNotifications.note}
+            value={alert(weeklyReport?.paymentAlerts)}
+            href={weeklyReport?.alertsHref}
+          />
           <Row title={r.appearance.title} note={r.appearance.note} value={r.appearance.value} />
-          <Row title={r.sync.title} note={r.sync.note} value={t.soon} soon />
+          <Row title={r.sync.title} note={r.sync.note} value={syncHref ? r.sync.open : t.off} href={syncHref ?? undefined} />
           {weeklyReport && (
             <Row
               title={r.weeklyReport.title}

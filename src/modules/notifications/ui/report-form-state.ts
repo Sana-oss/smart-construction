@@ -4,5 +4,5 @@ export interface ReportFormState {
   formError?: string;
   saved?: boolean;
   /** What the owner typed, sent back after an error (React resets a form after its action). */
-  values?: { enabled: boolean; email: string; weekday: string };
+  values?: { enabled: boolean; email: string; weekday: string; taskAlerts: boolean; paymentAlerts: boolean };
 }

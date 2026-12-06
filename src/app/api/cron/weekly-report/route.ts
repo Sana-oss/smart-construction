@@ -1,7 +1,8 @@
 import { timingSafeEqual } from 'node:crypto';
 import { runWeeklyReports } from '@/modules/notifications';
 
-// The weekly report job (3.21, FR-NTF-01..05; decision D17 of 6 Dec 2026: it replaces the n8n workflow). Vercel Cron calls it three
+// The weekly report job (3.21, FR-NTF-01..05; decision D17 of 6 Dec 2026: it replaces the n8n workflow), and since D18 the daily task
+// and payment alerts (FR-NTF-06, FR-NTF-07), sent in the same runs. Vercel Cron calls it three
 // times a day (vercel.json: 07:00, 11:00, 15:00 UTC = 09:00, 13:00, 17:00 in Tripoli; the second and third are the retries) with
 // "Authorization: Bearer <CRON_SECRET>"; any other caller gets 401. The database decides which reports are due. The answer gives only
 // counts, never an address, a key or an error text.

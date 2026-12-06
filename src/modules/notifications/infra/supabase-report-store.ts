@@ -16,7 +16,7 @@ export function supabaseReportStore(supabase: SupabaseClient): ReportSettingsSto
     async get(projectId) {
       const { data, error } = await supabase
         .from('notification_settings')
-        .select('enabled, email, weekday, updated_at')
+        .select('enabled, email, weekday, task_alerts, payment_alerts, updated_at')
         .eq('project_id', projectId)
         .maybeSingle();
       if (error) throw new Error(`report settings unavailable: ${error.message}`);
@@ -25,13 +25,24 @@ export function supabaseReportStore(supabase: SupabaseClient): ReportSettingsSto
         enabled: data.enabled === true,
         email: data.email === null ? null : String(data.email),
         weekday: isWeekday(data.weekday) ? data.weekday : DEFAULT_WEEKDAY,
+        taskAlerts: data.task_alerts === true,
+        paymentAlerts: data.payment_alerts === true,
         updatedAt: data.updated_at === null ? null : String(data.updated_at),
       };
     },
 
     async save(projectId, s) {
       const { error } = await supabase.from('notification_settings').upsert(
-        { project_id: projectId, enabled: s.enabled, email: s.email, weekday: s.weekday, channel: 'email', updated_at: new Date().toISOString() },
+        {
+          project_id: projectId,
+          enabled: s.enabled,
+          email: s.email,
+          weekday: s.weekday,
+          task_alerts: s.taskAlerts,
+          payment_alerts: s.paymentAlerts,
+          channel: 'email',
+          updated_at: new Date().toISOString(),
+        },
         { onConflict: 'project_id' },
       );
       return error ? { status: 'failed', reason: reportSaveFailure(error) } : { status: 'done' };

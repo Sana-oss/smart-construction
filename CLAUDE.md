@@ -58,8 +58,9 @@ feature flag (`offline`, `handover` in `feature_flags`) so it can be switched of
    Anything else is a weak reference (plain uuid) or an event.
 5. **Events (outbox).** Write the data and the `outbox_events` row in the same transaction. Handlers MUST be idempotent.
 6. **Feature flags (R6).** Every module can be switched off without breaking others.
-7. **The weekly report job and the AI assistant are read-only** (R7): the job reads only `weekly_report_v` via the `reporting_reader`
-   role (its one write is `reporting.log_weekly_report`, the send result, decision of 22 Nov 2026, migration 0037). Since decision D17
+7. **The weekly report job and the AI assistant are read-only** (R7): the job reads only `weekly_report_v` and, since decision D18
+   (6 Dec 2026, migration 0059), `daily_alerts_v` via the `reporting_reader` role (its only writes are the send results,
+   `reporting.log_weekly_report` and `reporting.log_daily_alerts`, decision of 22 Nov 2026, migration 0037). Since decision D17
    (6 Dec 2026) the app sends it (`/api/cron/weekly-report`, Vercel Cron) instead of n8n, whose Cloud trial ended; the
    assistant reads approved knowledge-base entries (and, since decision D16 of 6 Dec 2026, sourced drafts, checklist templates and
    trade-pack mistakes, always marked «غير مراجَعة من مهندس») and the user's own data under the user's RLS (never the service role).

@@ -35,7 +35,10 @@ export interface ReportSettingsView {
 /** The settings (off, no email, Friday, when never saved) and the last five sends. */
 export async function getReportSettings(store: ReportSettingsStore, projectId: string): Promise<ReportSettingsView> {
   const [saved, log] = await Promise.all([store.get(projectId), store.recentLog(projectId, LOG_SHOWN)]);
-  return { settings: saved ?? { enabled: false, email: null, weekday: DEFAULT_WEEKDAY, updatedAt: null }, log };
+  return {
+    settings: saved ?? { enabled: false, email: null, weekday: DEFAULT_WEEKDAY, taskAlerts: false, paymentAlerts: false, updatedAt: null },
+    log,
+  };
 }
 
 export type SaveReportResult =
