@@ -7,9 +7,10 @@
 //    missing or incomplete anywhere in the project is a GAP. The owner sees the gaps and may confirm; the confirmation is logged
 //    (decision D2: warn, confirm, log, never block).
 
-export type TradeKey = 'plumbing' | 'electrical' | 'waterproofing' | 'plaster' | 'flooring';
+// Since 6 Dec 2026 (D15, migration 0056) also the two gypsum trades: «الجبس العربي» (ceilings, cornices) and «الجبسن بورد» (boards).
+export type TradeKey = 'plumbing' | 'electrical' | 'waterproofing' | 'plaster' | 'flooring' | 'gypsum_plaster' | 'gypsum_board';
 
-export const TRADE_KEYS: readonly TradeKey[] = ['plumbing', 'electrical', 'waterproofing', 'plaster', 'flooring'];
+export const TRADE_KEYS: readonly TradeKey[] = ['plumbing', 'electrical', 'waterproofing', 'plaster', 'flooring', 'gypsum_plaster', 'gypsum_board'];
 
 /** The packs whose work the plaster covers (FR-TRD-03). */
 export const COVERED_BY_PLASTER: readonly TradeKey[] = ['plumbing', 'electrical'];
