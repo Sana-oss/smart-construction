@@ -9,6 +9,8 @@ import {
   finishArea,
   mortarMaterials,
   paintQuantity,
+  adhesiveQuantity,
+  boardCount,
   tileCount,
   type MortarCoefficients,
   type RebarCoefficient,
@@ -243,5 +245,41 @@ describe('several sizes in one calculation (1 Dec 2026)', () => {
     const r = calculateRebar({ diameterMm: '16', lengthM: '12', count: '50', wastePct: '5' }, COEFF);
     // 948.148… kg → 0.948 t without waste (the waste goes to the quantity table's own field).
     expect(r.ok && r.value.totalTons.toString()).toBe('0.948');
+  });
+});
+
+describe('adhesiveQuantity (FR-MAT-05; 6 Dec 2026)', () => {
+  it('gives kg from the consumption on the bag, and whole bags', () => {
+    // 40 m² × 5 kg/m² = 200 kg ÷ 25 kg bags = 8 bags exactly.
+    const r = adhesiveQuantity({ areaM2: '40', consumptionKgPerM2: '5', bagKg: '25' });
+    expect(r.ok && [r.value.kg.toString(), r.value.bagsExact.toString(), r.value.bags.toString()]).toEqual(['200', '8', '8']);
+    // 41 m² × 4.5 = 184.5 kg ÷ 20 = 9.225 → 10 bags.
+    const up = adhesiveQuantity({ areaM2: '٤١', consumptionKgPerM2: '4.5', bagKg: '20' });
+    expect(up.ok && [up.value.kg.toString(), up.value.bagsExact.toString(), up.value.bags.toString()]).toEqual(['184.5', '9.23', '10']);
+  });
+  it('needs every field and refuses a silly consumption', () => {
+    const r = adhesiveQuantity({ areaM2: '40', consumptionKgPerM2: '', bagKg: '500' });
+    expect(!r.ok && r.errors).toEqual([
+      { field: 'consumptionKgPerM2', code: 'required' },
+      { field: 'bagKg', code: 'too_large' },
+    ]);
+    expect(adhesiveQuantity({ areaM2: '40', consumptionKgPerM2: '60', bagKg: '25' }).ok).toBe(false);
+  });
+});
+
+describe('boardCount (FR-MAT-05; 6 Dec 2026)', () => {
+  it('counts whole boards for the net area', () => {
+    // 120 × 240 cm = 2.88 m²; (30 − 2) m² ÷ 2.88 = 9.72 → 10 boards.
+    const r = boardCount({ areaM2: '30', openingsM2: '2', boardLengthCm: '240', boardWidthCm: '120' });
+    expect(r.ok && [r.value.netAreaM2.toString(), r.value.boardAreaM2.toString(), r.value.count.toString()]).toEqual(['28', '2.88', '10']);
+    // No openings: 28.8 m² is exactly 10 boards.
+    const exact = boardCount({ areaM2: '28.8', boardLengthCm: '240', boardWidthCm: '120' });
+    expect(exact.ok && exact.value.count.toString()).toBe('10');
+  });
+  it('refuses openings as large as the area, and missing sizes', () => {
+    const r = boardCount({ areaM2: '10', openingsM2: '10', boardLengthCm: '240', boardWidthCm: '120' });
+    expect(!r.ok && r.errors).toEqual([{ field: 'openingsM2', code: 'openings_too_large' }]);
+    const missing = boardCount({ areaM2: '10', boardLengthCm: '', boardWidthCm: '120' });
+    expect(!missing.ok && missing.errors).toEqual([{ field: 'boardLengthCm', code: 'required' }]);
   });
 });

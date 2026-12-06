@@ -26,17 +26,19 @@ begin
 end $$;
 reset role;
 
--- 1. The five packs: unreviewed, each with its inspection template; nothing approved
+-- 1. The five packs: unreviewed, each with its inspection template; nothing approved (0056 adds two gypsum packs and items;
+--    rls_0056 tests those)
 do $$ begin
-  if (select string_agg(trade, ',' order by position) from trade_templates) <> 'plumbing,electrical,waterproofing,plaster,flooring' then
+  if (select string_agg(trade, ',' order by position) from trade_templates where trade in ('plumbing', 'electrical', 'waterproofing', 'plaster', 'flooring')) <> 'plumbing,electrical,waterproofing,plaster,flooring' then
     raise exception 'FAIL: expected the five packs of the review, in order';
   end if;
-  if exists (select 1 from trade_templates t where t.status <> 'unreviewed' or t.reviewed_by is not null
+  if exists (select 1 from trade_templates t where t.trade in ('plumbing', 'electrical', 'waterproofing', 'plaster', 'flooring') and (t.status <> 'unreviewed' or t.reviewed_by is not null
              or not exists (select 1 from checklist_templates c where c.id = t.checklist_template_id and c.kind = 'trade' and c.status = 'unreviewed')
-             or jsonb_array_length(t.content -> 'mistakes') <> 4) then
-    raise exception 'FAIL: a pack is approved, has no unreviewed trade template, or not four common mistakes';
+             or jsonb_array_length(t.content -> 'mistakes') < 4)) then
+    raise exception 'FAIL: a pack is approved, has no unreviewed trade template, or fewer than four common mistakes';
   end if;
-  if (select count(*) from checklist_templates where kind = 'trade') <> 5 then raise exception 'FAIL: expected five trade templates'; end if;
+  if (select count(*) from checklist_templates c join trade_templates t on t.checklist_template_id = c.id
+      where c.kind = 'trade' and t.trade in ('plumbing', 'electrical', 'waterproofing', 'plaster', 'flooring')) <> 5 then raise exception 'FAIL: expected five trade templates'; end if;
   raise notice 'OK: the five packs are in, unreviewed';
 end $$;
 
@@ -49,7 +51,8 @@ end $$;
 
 -- 2. Users read the packs and write none
 do $$ begin
-  if (select count(*) from trade_templates) <> 5 then raise exception 'FAIL: the owner does not read the packs'; end if;
+  -- the five packs of 0045 (0056 adds the two gypsum packs)
+  if (select count(*) from trade_templates where trade in ('plumbing', 'electrical', 'waterproofing', 'plaster', 'flooring')) <> 5 then raise exception 'FAIL: the owner does not read the packs'; end if;
   begin
     update trade_templates set status = 'approved', reviewed_by = 'x', reviewed_on = current_date;
     raise exception 'LEAK: a user approved a pack';
@@ -85,7 +88,8 @@ begin
                  and template_status = 'unreviewed' and title = 'فحص السباكة والصرف الصحي قبل التغطية' and status = 'open') then
     raise exception 'FAIL: the plumbing list is not stored as expected';
   end if;
-  if (select count(*) from checklist_items where checklist_id = v_id) <> 7
+  -- 7 items of 0045 + 7 added by 0056 (D15)
+  if (select count(*) from checklist_items where checklist_id = v_id) <> 14
      or (select count(*) from checklist_items where checklist_id = v_id and requires_photo) <> 1 then
     raise exception 'FAIL: the plumbing items were not copied';
   end if;

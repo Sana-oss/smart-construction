@@ -4,8 +4,8 @@ import { gapsBeforeApplying, isTradeKey, packState, plasterGaps, type TradeListS
 const list = (over: Partial<TradeListState>): TradeListState => ({ trade: 'plumbing', phaseId: 'p3', checked: 0, total: 7, complete: false, ...over });
 
 describe('isTradeKey', () => {
-  it('knows the five packs and nothing else', () => {
-    expect(['plumbing', 'electrical', 'waterproofing', 'plaster', 'flooring'].every(isTradeKey)).toBe(true);
+  it('knows the seven packs (five + two gypsum, D15) and nothing else', () => {
+    expect(['plumbing', 'electrical', 'waterproofing', 'plaster', 'flooring', 'gypsum_plaster', 'gypsum_board'].every(isTradeKey)).toBe(true);
     expect(isTradeKey('gypsum')).toBe(false);
     expect(isTradeKey(3)).toBe(false);
   });

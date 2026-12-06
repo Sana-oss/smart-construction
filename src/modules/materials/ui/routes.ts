@@ -18,7 +18,7 @@ export const REBAR_PATH = '/materials/rebar';
 /** Other calculators (design S23.1). */
 export const CALCULATORS_PATH = '/materials/calculators';
 /** One geometric calculator (design S23.2 and its siblings). */
-export const calculatorPath = (kind: 'concrete' | 'area' | 'tiles' | 'blocks' | 'paint' | 'mortar') => `${CALCULATORS_PATH}/${kind}`;
+export const calculatorPath = (kind: 'concrete' | 'area' | 'tiles' | 'adhesive' | 'blocks' | 'paint' | 'mortar' | 'boards') => `${CALCULATORS_PATH}/${kind}`;
 
 /** Add a line to the quantity table (FR-MAT-01). */
 export const ITEM_NEW_PATH = '/materials/items/new';

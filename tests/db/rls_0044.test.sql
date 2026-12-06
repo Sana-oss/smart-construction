@@ -17,7 +17,8 @@ do $$ begin
   if (select count(*) from checklist_templates where kind = 'hold_point') <> 4 then
     raise exception 'FAIL: expected the general pre-pour list and three element lists';
   end if;
-  if exists (select 1 from checklist_templates where source not like '%بانتظار اعتماده الكتابي%') then
+  -- 0056 (D15, 6 Dec 2026) adds the two gypsum lists from public sources that no engineer will approve; their source says so instead
+  if exists (select 1 from checklist_templates where source not like '%بانتظار اعتماده الكتابي%' and source not like '%غير مراجَعة من مهندس (قرار D15%') then
     raise exception 'FAIL: a template does not say it waits for the engineer''s written approval';
   end if;
   if (select count(*) from kb_entries where status = 'draft' and source is not null) <> 50

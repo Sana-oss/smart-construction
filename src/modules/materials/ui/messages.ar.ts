@@ -211,6 +211,8 @@ export const calcTextAr = {
     tiles: { title: 'عدد البلاط', unit: 'قطعة', formula: 'المساحة ÷ مساحة البلاطة', resultLabel: 'عدد البلاط' },
     blocks: { title: 'عدد الطوب', unit: 'طوبة', formula: 'المساحة الصافية ÷ وجه الطوبة مع العراميس', resultLabel: 'عدد الطوب' },
     paint: { title: 'كمية الدهان', unit: 'لتر', formula: 'المساحة الصافية × عدد الأوجه ÷ تغطية اللتر', resultLabel: 'كمية الدهان' },
+    adhesive: { title: 'كولة البلاط', unit: 'كيس', formula: 'المساحة × استهلاك الكولة للمتر المربع ÷ وزن الكيس', resultLabel: 'أكياس الكولة' },
+    boards: { title: 'ألواح الجبسن بورد', unit: 'لوح', formula: 'المساحة الصافية ÷ مساحة اللوح', resultLabel: 'عدد الألواح' },
     mortar: { title: 'الأسمنت والرمل للمونة', unit: 'كيس', formula: 'حجم المونة × معامل الحجم الجاف، مقسومًا بنسبة الخلط', resultLabel: 'أكياس الأسمنت' },
     fields: {
       lengthM: 'الطول · م',
@@ -233,7 +235,11 @@ export const calcTextAr = {
       cementPart: 'جزء الأسمنت في الخلطة',
       sandPart: 'جزء الرمل في الخلطة',
       bagKg: 'وزن كيس الأسمنت · كجم',
-    },
+      consumptionKgPerM2: 'استهلاك الكولة · كجم/م²',
+      adhesiveBagKg: 'وزن كيس الكولة · كجم',
+      boardLengthCm: 'طول اللوح · سم',
+      boardWidthCm: 'عرض اللوح · سم',
+    } as Record<string, string>,
     hints: {
       openingsM2: 'الأبواب والنوافذ، تُطرح من المساحة. اتركه فارغًا إن لم توجد.',
       elementCount: 'مثل 12 عمودًا بالأبعاد نفسها. اتركه فارغًا لعنصر واحد.',
@@ -246,8 +252,13 @@ export const calcTextAr = {
       cementPart: 'من المهندس، مثل 1 في خلطة 1 : 4.',
       sandPart: 'من المهندس، مثل 4 في خلطة 1 : 4.',
       bagKg: 'مكتوب على الكيس.',
+      consumptionKgPerM2: 'مكتوب على كيس الكولة، ويختلف بمقاس البلاط والمسطرين المسنّن. اختر الرقم الذي يناسب بلاطك.',
+      boardAreaM2: 'لسقف أو لوجه واحد من الجدار. لجدار يُكسى من الوجهين اكتب مساحة الوجهين.',
+      boardLengthCm: 'من اللوح أو من المورد.',
     } as Record<string, string>,
     blocksNote: (net: string, faceL: string, faceH: string) => `المساحة الصافية ${net} م² · وجه الطوبة مع العراميس ${faceL} × ${faceH} سم · مقرّب لأعلى، دون هدر أو كسر`,
+    adhesiveNote: (kg: string, exact: string) => `${kg} كجم · ${exact} كيس بالضبط، مقرّبة لأعلى إلى كيس كامل، دون هدر`,
+    boardsNote: (net: string, board: string) => `المساحة الصافية ${net} م² · مساحة اللوح ${board} م² · مقرّب لأعلى إلى لوح كامل، دون هدر أو قص`,
     paintNote: (cans: string, cansWord: string, net: string) => `${cans} ${cansWord} · المساحة الصافية ${net} م² · دون هدر`,
     mortarCement: 'الأسمنت',
     mortarCementNote: (kg: string, m3: string) => `${kg} كجم (${m3} م³)`,
@@ -274,6 +285,8 @@ export const calcTextAr = {
       blocks: 'لجدار أو عدة جدران، بمساحتها الإجمالية',
       paint: 'لمساحة أو عدة مساحات مجموعة',
       mortar: 'لمونة البناء أو اللياسة',
+      adhesive: 'لمساحة البلاط، بالاستهلاك المكتوب على الكيس',
+      boards: 'لسقف أو جدار من الجبسن بورد',
     } as Partial<Record<string, string>>,
     noAdditions: 'دون إضافات',
     /** «إضافة إلى جدول الكميات» (1 Dec 2026): the material and unit each result adds. */
@@ -292,6 +305,8 @@ export const calcTextAr = {
         concrete: { material: 'خرسانة', unit: 'م³' },
         tiles: { material: 'بلاط', unit: 'قطعة' },
         tileBoxes: { material: 'بلاط', unit: 'كرتونة' },
+        adhesive: { material: 'كولة بلاط', unit: 'كيس' },
+        boards: { material: 'ألواح جبسن بورد', unit: 'لوح' },
         blocks: { material: 'طوب', unit: 'طوبة' },
         paint: { material: 'دهان', unit: 'لتر' },
         cement: { material: 'أسمنت', unit: 'كيس' },
@@ -341,6 +356,7 @@ export const COUNT_WORDS = {
   blocks: { one: 'طوبة', two: 'طوبتان', few: 'طوبات', many: 'طوبة' },
   bags: { one: 'كيس', two: 'كيسان', few: 'أكياس', many: 'كيسًا' },
   cans: { one: 'علبة', two: 'علبتان', few: 'علب', many: 'علبة' },
+  boards: { one: 'لوح', two: 'لوحان', few: 'ألواح', many: 'لوحًا' },
   boxes: { one: 'كرتونة', two: 'كرتونتان', few: 'كراتين', many: 'كرتونة' },
 } satisfies Record<string, CountWordAr>;
 
@@ -361,6 +377,12 @@ export function tableSourceAr(basis: TableLineBasis): string {
       break;
     case 'paint':
       text = `حاسبة الدهان: ${n(t.areaM2)} م²${t.openingsM2 ? ` ناقص ${t.openingsM2}` : ''}، ${n(t.coats)} أوجه، ${n(t.coverageM2PerL)} م²/لتر`;
+      break;
+    case 'adhesive':
+      text = `حاسبة الكولة: ${n(t.areaM2)} م² × ${n(t.consumptionKgPerM2)} كجم/م²، كيس ${n(t.bagKg)} كجم`;
+      break;
+    case 'boards':
+      text = `حاسبة الجبسن بورد: ${n(t.areaM2)} م²${t.openingsM2 ? ` ناقص ${t.openingsM2}` : ''}، لوح ${n(t.boardLengthCm)}×${n(t.boardWidthCm)} سم`;
       break;
     case 'mortar':
       text = `حاسبة المونة: ${n(t.volumeM3)} م³ بخلطة ${n(t.cementPart)}:${n(t.sandPart)}${basis.unreviewedCoefficients ? `، ${calcTextAr.geometric.toTable.unreviewed}` : ''}`;

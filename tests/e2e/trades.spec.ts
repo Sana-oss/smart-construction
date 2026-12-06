@@ -22,37 +22,37 @@ test.describe.serial('trade packs (3.22)', () => {
     await createFirstProjectThroughUi(page, `مشروع الحزم ${owner.localPhone.slice(-4)}`);
     const ids = await phaseIds();
 
-    // From the phase page: no packs yet; the five packs, each unreviewed.
+    // From the phase page: no packs yet; the seven packs (five + two gypsum, 0056), each unreviewed.
     await page.goto(`/phases/${ids['المباني والتأسيسات']}`);
     const link = page.getByRole('link', { name: /حزم التشطيب/ });
     await expect(link).toContainText('لم تُطبَّق حزم بعد');
     await link.click();
     await expect(page.getByRole('heading', { name: 'حزم التشطيب' })).toBeVisible();
     const packs = page.getByRole('navigation', { name: 'حزم التشطيب' }).getByRole('link');
-    await expect(packs).toHaveCount(5);
+    await expect(packs).toHaveCount(7);
     await expect(packs.first()).toContainText('السباكة والصرف الصحي');
     await expect(packs.first()).toContainText('لم تُطبَّق على هذه المرحلة');
-    await expect(page.getByText('حزمة غير مراجَعة من مهندس')).toHaveCount(5);
+    await expect(page.getByText('حزمة غير مراجَعة من مهندس')).toHaveCount(7);
     await expect(page.getByText(/لا تُعد تصريحًا بإغلاق التمديدات/)).toBeVisible();
     await expectNoSidewaysScroll(page);
 
-    // Plumbing: its common mistakes, then applied: the list of seven items opens.
+    // Plumbing: its common mistakes, then applied: the list of 14 items opens (7 + 7 from 0056).
     await packs.first().click();
     await expect(page.getByRole('heading', { name: 'السباكة والصرف الصحي' })).toBeVisible();
     await expect(page.getByText('إغلاق التمديدات دون اختبار')).toBeVisible();
     await expectNoSidewaysScroll(page);
     await page.getByRole('button', { name: 'تطبيق الحزمة على المرحلة' }).click();
     await expect(page.getByRole('heading', { name: 'فحص السباكة والصرف الصحي قبل التغطية' })).toBeVisible();
-    await expect(page.getByRole('list', { name: 'بنود الفحص' }).getByRole('listitem')).toHaveCount(7);
+    await expect(page.getByRole('list', { name: 'بنود الفحص' }).getByRole('listitem')).toHaveCount(14);
     // Back goes to the phase's packs, which now show plumbing in progress.
     await page.getByRole('link', { name: 'العودة إلى المرحلة' }).click();
-    await expect(page.getByRole('navigation', { name: 'حزم التشطيب' }).getByRole('link').first()).toContainText('0 من 7 بندًا');
+    await expect(page.getByRole('navigation', { name: 'حزم التشطيب' }).getByRole('link').first()).toContainText('0 من 14 بندًا');
 
     // Plaster in phase 4: the plumbing check is incomplete and electrical was never applied. Nothing is saved until confirmed.
     await page.goto(`/trades/plaster?phase=${ids['العزل وأعمال التشطيب']}`);
     await page.getByRole('button', { name: 'تطبيق الحزمة على المرحلة' }).click();
     const gaps = page.getByRole('alert').filter({ hasText: 'فحص التمديدات لم يكتمل قبل اللياسة' });
-    await expect(gaps).toContainText('فحص السباكة والصرف الصحي لم يكتمل (0 من 7)');
+    await expect(gaps).toContainText('فحص السباكة والصرف الصحي لم يكتمل (0 من 14)');
     await expect(gaps).toContainText('لم تُنشأ قائمة فحص الكهرباء');
     await expectNoSidewaysScroll(page);
     const db = await signedInClient(owner);
@@ -65,11 +65,11 @@ test.describe.serial('trade packs (3.22)', () => {
     await db.auth.signOut();
     expect(logged).toHaveLength(1);
     expect(logged![0].detail.trade).toBe('plaster');
-    expect(logged![0].detail.gaps).toEqual(['فحص السباكة والصرف الصحي لم يكتمل (0 من 7)', 'لم تُنشأ قائمة فحص الكهرباء']);
+    expect(logged![0].detail.gaps).toEqual(['فحص السباكة والصرف الصحي لم يكتمل (0 من 14)', 'لم تُنشأ قائمة فحص الكهرباء']);
 
     // The phase page counts the applied pack.
     await page.goto(`/phases/${ids['العزل وأعمال التشطيب']}`);
-    await expect(page.getByRole('link', { name: /حزم التشطيب/ })).toContainText('1 من 5 حزم مطبّقة');
+    await expect(page.getByRole('link', { name: /حزم التشطيب/ })).toContainText('1 من 7 حزم مطبّقة');
   });
 
   test('a stranger can neither read the lists nor apply a pack to the owner\'s project', async ({ page }) => {
