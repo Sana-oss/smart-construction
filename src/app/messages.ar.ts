@@ -139,3 +139,20 @@ export const appGuideTextAr = {
   sync: { title: 'حالة المزامنة', does: 'المصروفات المحفوظة على هذا الجهاز بلا اتصال' },
   tour: { title: 'جولة في التطبيق', does: 'جولة قصيرة تعرّفك على الشاشة الرئيسية والتنقل، لمن يستعمل التطبيق أول مرة' },
 };
+
+// The installed app (web manifest, src/app/manifest.ts): its name on the home screen and its long-press shortcut.
+export const appManifestTextAr = {
+  name: 'ركيزة',
+  shortName: 'ركيزة',
+  description: 'إدارة بناء بيتك: الميزانية والمصروفات والمواد والمراحل في مكان واحد.',
+  quickExpense: 'مصروف سريع',
+  quickExpenseNote: 'سجّل مصروفًا في ثوانٍ، حتى بلا اتصال',
+};
+
+// «المزيد»: installing Rakeeza on the phone's home screen (3.20, feature flag 'offline').
+export const installPromptTextAr = {
+  title: 'ثبّت ركيزة على هاتفك',
+  note: 'افتحه من الشاشة الرئيسية مثل أي تطبيق، ويعمل المصروف السريع بلا اتصال',
+  button: 'تثبيت',
+  iosNote: 'في سفاري: اضغط زر المشاركة ثم «إضافة إلى الشاشة الرئيسية»',
+};

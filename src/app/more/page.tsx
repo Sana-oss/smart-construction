@@ -10,6 +10,7 @@ import { WEEKLY_REPORT_PATH } from '@/modules/notifications';
 import { DESIGN_REFS_PATH, getMyProject, PROJECTS_PATH, SETUP_DETAILS_PATH } from '@/modules/projects';
 import { isFeatureEnabled } from '@/platform/feature-flags';
 import { BottomNav } from '../_shell/BottomNav';
+import { InstallPrompt } from '../_shell/InstallPrompt';
 import { TOUR_PATH } from '../_shell/tour';
 import { morePageTextAr as t } from '../messages.ar';
 import styles from './more.module.css';
@@ -24,7 +25,8 @@ export default async function MorePage() {
   if (!project) redirect(SETUP_DETAILS_PATH);
   const { access } = project;
   // 3.20: quick expenses kept on this phone with no signal (those who record expenses; feature flag 'offline').
-  const showSync = access.canWriteMoney && (await isFeatureEnabled('offline'));
+  const offline = await isFeatureEnabled('offline');
+  const showSync = access.canWriteMoney && offline;
   // 3.6: the assistant, for every member (feature flag 'assistant').
   const showAssistant = await isFeatureEnabled('assistant');
   // Phase B (2 Dec 2026): the guided tour, for every member (feature flag 'tour').
@@ -64,6 +66,8 @@ export default async function MorePage() {
             {showAssistant && row(ASSISTANT_PATH, t.assistant, t.assistantNote)}
             {showTour && row(TOUR_PATH, t.tour, t.tourNote)}
             {showSync && row(SYNC_PATH, t.sync, t.syncNote)}
+            {/* 3.20: install on the home screen, for every member (shown only where the phone can install). */}
+            {offline && <InstallPrompt className={`${styles.row} ${styles.install}`} />}
             {review && row(MARKET_REVIEW_PATH, marketTextAr.review.moreLink, marketTextAr.review.moreNote(review.pending.length))}
             {row(SETTINGS_PATH, t.settings, t.settingsNote)}
           </div>
