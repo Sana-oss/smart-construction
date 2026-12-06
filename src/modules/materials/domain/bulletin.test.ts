@@ -82,3 +82,12 @@ describe('latestPerMaterial', () => {
     ).toEqual([r('أ', '2', '2026-11-26'), r('ب', '5', '2026-11-21')]);
   });
 });
+
+describe('gypsum powder in the trader\'s list (0057, 6 Dec 2026)', () => {
+  it('reads the row as the price-list source writes it, the town after the name ignored', () => {
+    // Made-up price; the row's shape is the trader's (name | unit | price).
+    expect(readBulletinLine('جبس العز 40 كيلو الزاوية | كيس | 55 د.ل', [...LIST, 'جبس العز 40 كيلو'])).toEqual({ material: 'جبس العز 40 كيلو', priceLyd: '55' });
+    // Lime is not in the list: the line is left.
+    expect(readBulletinLine('جير مصري | كيس | 55 د.ل', [...LIST, 'جبس العز 40 كيلو'])).toBeNull();
+  });
+});
