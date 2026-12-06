@@ -155,4 +155,10 @@ export const installPromptTextAr = {
   note: 'افتحه من الشاشة الرئيسية مثل أي تطبيق، ويعمل المصروف السريع بلا اتصال',
   button: 'تثبيت',
   iosNote: 'في سفاري: اضغط زر المشاركة ثم «إضافة إلى الشاشة الرئيسية»',
+  // «الإعدادات» only (the row is always shown there).
+  installed: 'مثبّت',
+  iosValue: 'من سفاري',
+  // No install offer right now (the prompt was dismissed, or the browser does not send one): the browser's own menu still works.
+  unavailable: 'من القائمة',
+  unavailableNote: 'افتح قائمة المتصفح واختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية»',
 };

@@ -2,6 +2,8 @@
 // (Arabic, LYD); the appearance is the brand's dark one. The weekly report row (3.21) is the owner's and links to its screen.
 // D18 (6 Dec 2026): the task and payment notifications are daily emails, the owner's, set on the weekly report's screen (they share its
 // email); others see «للمالك». The sync row opens «حالة المزامنة» (/sync) while the flag 'offline' is on. Server Component: display only.
+// 7 Dec 2026: the row «تطبيق ركيزة على هاتفك» (3.20, flag 'offline'). Whether this phone can install, or has, is known only in the
+// browser, so the page passes the row's note and state in (client pieces from the app shell); this screen only places them.
 
 import Link from 'next/link';
 import type { ReactNode } from 'react';
@@ -15,9 +17,11 @@ interface Props {
   weeklyReport: { enabled: boolean; taskAlerts: boolean; paymentAlerts: boolean; href: string; alertsHref: string } | null;
   /** «حالة المزامنة», or null when the feature flag 'offline' is off. */
   syncHref: string | null;
+  /** «تطبيق ركيزة على هاتفك»: its note and its state (worked out in the browser), or null when the flag 'offline' is off. */
+  install: { note: ReactNode; value: ReactNode } | null;
 }
 
-function Row({ title, note, value, href }: { title: string; note: string; value: ReactNode; href?: string }) {
+function Row({ title, note, value, href }: { title: string; note: ReactNode; value: ReactNode; href?: string }) {
   return (
     <li className={styles.row}>
       <span className={styles.rowText}>
@@ -39,7 +43,7 @@ function Row({ title, note, value, href }: { title: string; note: string; value:
   );
 }
 
-export function SettingsScreen({ backHref, weeklyReport, syncHref }: Props) {
+export function SettingsScreen({ backHref, weeklyReport, syncHref, install }: Props) {
   const r = t.rows;
   const alert = (on: boolean | undefined) => (weeklyReport ? (on ? t.on : t.off) : t.ownerOnly);
   return (
@@ -72,6 +76,15 @@ export function SettingsScreen({ backHref, weeklyReport, syncHref }: Props) {
           />
           <Row title={r.appearance.title} note={r.appearance.note} value={r.appearance.value} />
           <Row title={r.sync.title} note={r.sync.note} value={syncHref ? r.sync.open : t.off} href={syncHref ?? undefined} />
+          {install && (
+            <li className={styles.row}>
+              <span className={styles.rowText}>
+                <strong>{r.install.title}</strong>
+                <small>{install.note}</small>
+              </span>
+              <span className={styles.rowValue}>{install.value}</span>
+            </li>
+          )}
           {weeklyReport && (
             <Row
               title={r.weeklyReport.title}

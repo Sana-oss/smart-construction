@@ -5,6 +5,7 @@ import { getWeeklyReportSettings, WEEKLY_REPORT_PATH } from '@/modules/notificat
 import { getMyAccess, getMyProject } from '@/modules/projects';
 import { isFeatureEnabled } from '@/platform/feature-flags';
 import { BottomNav } from '../_shell/BottomNav';
+import { InstallNote, InstallValue } from '../_shell/InstallPrompt';
 
 export const metadata = { title: `${settingsTextAr.pageTitle} · ركيزة` };
 
@@ -34,6 +35,7 @@ export default async function SettingsPage() {
             : null
         }
         syncHref={offlineOn ? SYNC_PATH : null}
+        install={offlineOn ? { note: <InstallNote />, value: <InstallValue /> } : null}
       />
       <BottomNav active="more" />
     </>

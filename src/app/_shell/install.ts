@@ -2,12 +2,14 @@
 //   Android / desktop Chrome: the browser says the app can be installed (event "beforeinstallprompt"): show an «تثبيت» button
 //     that opens the browser's own install dialog.
 //   iPhone / iPad: Safari has no such event and no button can install; show how to do it by hand (Share → Add to Home Screen).
-//   Already opened from the home screen, or nothing to offer: show nothing.
+//   Already opened from the home screen: «المزيد» shows nothing; «الإعدادات» says «مثبّت».
+//   Nothing to offer (the prompt was dismissed, or the browser sends none): «المزيد» shows nothing; «الإعدادات» points to the
+//     browser's own menu («تثبيت التطبيق» / «إضافة إلى الشاشة الرئيسية»).
 
-export type InstallOffer = 'none' | 'button' | 'ios-hint';
+export type InstallOffer = 'installed' | 'button' | 'ios-hint' | 'none';
 
 export function installOffer(device: { installed: boolean; canPrompt: boolean; ios: boolean }): InstallOffer {
-  if (device.installed) return 'none';
+  if (device.installed) return 'installed';
   if (device.canPrompt) return 'button';
   if (device.ios) return 'ios-hint';
   return 'none';
