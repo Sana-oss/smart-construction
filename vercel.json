@@ -3,6 +3,9 @@
   "regions": ["fra1"],
   "crons": [
     { "path": "/api/cron/market-rates", "schedule": "0 20 * * 4" },
-    { "path": "/api/cron/market-prices", "schedule": "0 21 * * 4" }
+    { "path": "/api/cron/market-prices", "schedule": "0 21 * * 4" },
+    { "path": "/api/cron/weekly-report", "schedule": "0 7 * * *" },
+    { "path": "/api/cron/weekly-report", "schedule": "0 11 * * *" },
+    { "path": "/api/cron/weekly-report", "schedule": "0 15 * * *" }
   ]
 }
