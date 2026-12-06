@@ -1,3 +1,4 @@
+import type { ScenarioVoiceField } from '../domain/scenario-voice';
 import type { DecisionFailure } from '../application/comparison';
 import type { ReviewStep } from '../domain/review';
 import type { ComparisonErrorCode, MissingInput, Scenario } from '../domain/scenarios';
@@ -190,3 +191,37 @@ export const decisionFailedAr: Record<DecisionFailure | 'no_project', string> = 
   unavailable: 'تعذّر الاتصال الآن. تحقق من الاتصال وحاول مرة أخرى.',
   no_project: 'لا يوجد مشروع بعد. أنشئ مشروعك أولًا.',
 };
+
+/** Voice fill-in of «تكاليف السيناريوهات» (owner's request of 6 Dec 2026). Same wording as the other voice forms. */
+export const scenarioVoiceAr = {
+  button: 'قل التكاليف',
+  buttonNote: 'قل كل رقم بعد اسمه، مثل: «المتبقي مئتين ألف، الحماية خمسة آلاف، التخزين ألفين، والأسعار ترتفع عشرة بالمية». نملأ ما قلته لتراجعه.',
+  privacy: 'يُرسل ما تقوله إلى خدمة ذكاء اصطناعي خارجية لفهمه. لا يُحفظ شيء حتى تضغط «حفظ الأرقام».',
+  listening: 'أستمع… تكلّم الآن',
+  recording: 'أسجّل… اضغط للإيقاف',
+  stop: 'إيقاف',
+  thinking: 'جارٍ فهم ما قلته…',
+  heard: (text: string) => `سمعت: «${text}»`,
+  filled: (fields: string) => `ملأتُ: ${fields}. راجعها قبل الحفظ.`,
+  nothingFilled: 'لم أجد رقمًا أملؤه في الحقول التي لم تغيّرها. اكتب الأرقام بنفسك أو أعد المحاولة.',
+  notUnderstood: (fields: string) => `لم أفهم: ${fields}، فتركتها كما هي.`,
+  localNote: 'الخدمة الذكية غير متاحة الآن، ففُهم كلامك بطريقة مبسّطة. راجع الأرقام جيدًا.',
+  failed: {
+    not_configured: 'الإدخال بالصوت غير متاح الآن.',
+    quota: 'نفدت الحصة المجانية للإدخال بالصوت مؤقتًا. اكتب الأرقام بنفسك وأعد المحاولة لاحقًا.',
+    unavailable: 'تعذّر فهم الصوت الآن. تحقق من الاتصال وأعد المحاولة، أو اكتب الأرقام بنفسك.',
+    nothing_said: 'لم أسمع شيئًا واضحًا. أعد المحاولة وتكلّم قرب الهاتف.',
+    no_microphone: 'لم يُسمح باستعمال الميكروفون. اسمح به من إعدادات المتصفح، أو اكتب الأرقام بنفسك.',
+    not_allowed: 'الإدخال بالصوت لمن يسجّل المال في هذا المشروع.',
+  },
+  fields: {
+    remainingWorks: 'الأعمال المتبقية',
+    materialsOnHand: 'المواد في الموقع',
+    phaseId: 'المرحلة',
+    phaseCost: 'تكلفة إكمال المرحلة',
+    protection: 'الحماية',
+    storage: 'التخزين',
+    restart: 'إعادة التشغيل',
+    priceChangePct: 'تغير الأسعار',
+  } satisfies Record<ScenarioVoiceField, string>,
+} as const;
