@@ -1,50 +1,55 @@
-import { expect, test, type Page } from '@playwright/test';
-import { createFirstProjectThroughUi, expectNoSidewaysScroll, newTestAccount, signedInClient, signInThroughUi, signUpThroughUi, tripoliDate } from './helpers';
+import { expect, test } from '@playwright/test';
+import { createFirstProjectThroughUi, expectNoSidewaysScroll, newTestAccount, signedInClient, signInThroughUi, signUpThroughUi } from './helpers';
 
-// Foreign currency and the owner's reference rates (3.18, FR-FIN-04; decisions of 20 Nov 2026). Runs against the staging
-// project at phone size, and needs migration 0020 there. The wizard gives 5,000 spent before the app (helpers.ts).
+// Foreign currency (3.18, FR-FIN-04; decisions of 20 Nov and 6 Dec 2026). Runs against the staging project at phone size, and
+// needs migrations 0020 and 0051 (with the stored weekly dollar rates) there. The wizard gives 5,000 spent before the app
+// (helpers.ts). Since 6 Dec 2026 there is no reference rates log: the dollar starts at the latest parallel market rate.
 
 const owner = newTestAccount();
 const stranger = newTestAccount();
 
-async function addRate(page: Page, currency: string, rate: string, date?: string, note?: string) {
-  await page.goto('/rates/new');
-  await page.getByLabel('العملة').selectOption({ label: currency });
-  await page.getByLabel('د.ل لكل وحدة واحدة').fill(rate);
-  if (date) await page.getByLabel('التاريخ').fill(date);
-  if (note) await page.getByLabel(/ملاحظة/).fill(note);
-  await page.getByRole('button', { name: 'حفظ السعر' }).click();
-}
-
-test.describe.serial('foreign currency and reference rates (3.18)', () => {
-  test('owner keeps reference rates, and records an expense paid in dollars', async ({ page }) => {
+test.describe.serial('foreign currency (3.18)', () => {
+  test('the dollar starts at the market rate; the owner confirms the rate and the LYD amount is computed', async ({ page }) => {
     await signUpThroughUi(page, owner);
     await createFirstProjectThroughUi(page, `مشروع عملة ${owner.localPhone.slice(-4)}`);
 
-    // The log: empty, then two dollar rates; the newest is «آخر سعر». A rate with 5 decimals is refused.
+    // The rates screen is gone: not in «المزيد», and its address is not found.
     await page.goto('/more');
-    await page.getByRole('link', { name: /أسعار الصرف المرجعية/ }).click();
-    await expect(page.getByText('لا أسعار صرف مسجلة بعد')).toBeVisible();
-    await addRate(page, 'دولار أمريكي (USD)', '7.12345');
-    await expect(page.getByText('اكتب سعرًا مثل 7.25، بأربع خانات عشرية على الأكثر.')).toBeVisible();
-    await addRate(page, 'دولار أمريكي (USD)', '7.1', tripoliDate(-10));
-    await expect(page.getByRole('status').filter({ hasText: 'حُفظ سعر الصرف' })).toBeVisible();
-    await addRate(page, 'دولار أمريكي (USD)', '7.25', undefined, 'السوق الموازي');
-    const latest = page.getByRole('list', { name: 'آخر سعر لكل عملة' }).getByRole('listitem');
-    await expect(latest).toHaveCount(1);
-    await expect(latest.first()).toContainText('7.25');
-    await expect(page.getByRole('list', { name: 'كل الأسعار المسجلة' }).getByRole('listitem')).toHaveCount(2);
-    await expectNoSidewaysScroll(page);
+    await expect(page.getByRole('link', { name: /أسعار الصرف المرجعية/ })).toHaveCount(0);
+    expect((await page.goto('/rates'))?.status()).toBe(404);
 
-    // A quick expense paid in dollars: the rate starts at the latest one, and the LYD amount is computed, not typed.
+    const asOwner = await signedInClient(owner);
+    const { data: market } = await asOwner
+      .from('market_rates')
+      .select('lyd_per_unit::text')
+      .eq('currency', 'USD')
+      .eq('rate_type', 'parallel')
+      .order('observed_on', { ascending: false })
+      .limit(1)
+      .single<{ lyd_per_unit: string }>();
+    await asOwner.auth.signOut();
+    const marketRate = market!.lyd_per_unit.replace(/\.?0+$/, '');
+
     await page.goto('/expenses/new');
     await page.getByLabel('اسم المصروف').fill('حديد تركي');
     await page.getByLabel('نوع المصروف').selectOption({ label: 'مواد' });
     await page.getByText('دُفع بعملة أخرى').click();
+
+    // Another currency starts empty: the owner types it.
+    await page.getByLabel('العملة').selectOption({ label: 'يورو (EUR)' });
+    await expect(page.getByLabel(/سعر الصرف/)).toHaveValue('');
+
+    // The dollar starts at the market rate, with its source; the owner changes it to what they paid.
     await page.getByLabel('العملة').selectOption({ label: 'دولار أمريكي (USD)' });
-    await expect(page.getByLabel(/سعر الصرف/)).toHaveValue('7.25');
-    await expect(page.getByLabel('المبلغ · د.ل')).toHaveJSProperty('readOnly', true);
+    await expect(page.getByLabel(/سعر الصرف/)).toHaveValue(marketRate);
+    await expect(page.locator('#rate-hint')).toContainText('السوق الموازي');
+    await expect(page.locator('#rate-hint')).toContainText('fulus.ly');
+    await page.getByLabel(/سعر الصرف/).fill('7.12345');
     await page.getByLabel(/المبلغ بالعملة/).fill('1,000');
+    await page.getByRole('button', { name: 'حفظ المصروف' }).click();
+    await expect(page.getByText('اكتب سعرًا مثل 7.25، بأربع خانات عشرية على الأكثر.')).toBeVisible();
+    await page.getByLabel(/سعر الصرف/).fill('7.25');
+    await expect(page.getByLabel('المبلغ · د.ل')).toHaveJSProperty('readOnly', true);
     await expect(page.getByRole('status').filter({ hasText: 'المبلغ بالدينار' })).toContainText('7,250');
     await expectNoSidewaysScroll(page);
     await page.getByRole('button', { name: 'حفظ المصروف' }).click();
@@ -61,7 +66,7 @@ test.describe.serial('foreign currency and reference rates (3.18)', () => {
     await expect(page.getByRole('navigation', { name: 'لوحة المشروع' }).getByRole('link', { name: /المصروفات/ })).toContainText('12,250');
   });
 
-  test('editing the rate recomputes the expense; a newer rate in the log does not', async ({ page }) => {
+  test('editing the rate recomputes the expense; the saved rate stays the one the owner confirmed', async ({ page }) => {
     await signInThroughUi(page, owner);
     await page.goto('/expenses');
     await page.getByRole('link', { name: 'فتح المصروف: حديد تركي' }).click();
@@ -73,17 +78,14 @@ test.describe.serial('foreign currency and reference rates (3.18)', () => {
     await expect(page.getByRole('status').filter({ hasText: 'حُفظ التعديل' })).toBeVisible();
     await expect(page.getByRole('list', { name: 'المصروفات' }).getByRole('listitem').first()).toContainText('7,300');
 
-    await addRate(page, 'دولار أمريكي (USD)', '8');
-    await page.goto('/expenses');
-    await expect(page.getByRole('list', { name: 'المصروفات' }).getByRole('listitem').first()).toContainText('7,300');
-
     const asOwner = await signedInClient(owner);
     const { data } = await asOwner.from('expenses').select('amount_lyd::text, original_amount::text, original_currency, rate_lyd_per_unit::text').single();
     await asOwner.auth.signOut();
     expect(data).toEqual({ amount_lyd: '7300.000', original_amount: '1000.000', original_currency: 'USD', rate_lyd_per_unit: '7.3000' });
   });
 
-  test('a stranger can neither see nor change the rates', async ({ page }) => {
+  // exchange_rates stays in the database (no migration, decision of 6 Dec 2026): it must stay closed to strangers.
+  test('a stranger can neither see nor change the old rates table', async ({ page }) => {
     await signUpThroughUi(page, stranger);
     const asStranger = await signedInClient(stranger);
     const read = await asStranger.from('exchange_rates').select('id');

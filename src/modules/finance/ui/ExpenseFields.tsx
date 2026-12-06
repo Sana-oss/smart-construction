@@ -2,20 +2,18 @@
 
 // The six fields of an expense (design S14.1): name, amount, type, phase, supplier, date. Shared by the quick-expense
 // form and the edit form (decision of 19 Nov 2026), so both show and send exactly the same fields.
-// Then an optional, closed section «دُفع بعملة أخرى» (3.18, FR-FIN-04; decision of 20 Nov 2026): once a currency is
+// Then an optional, closed section «دُفع بعملة أخرى» (3.18, FR-FIN-04; decisions of 20 Nov and 6 Dec 2026): once a currency is
 // chosen, the LYD amount is not typed but shown, computed by the domain (validateForeign: original × rate), and the
 // server computes it again. Someone who never opens the section sees the form exactly as before (NFR-USE-03).
 
 import { useState } from 'react';
 import { formatAmount } from '@/shared-kernel';
-import { CURRENCIES, validateForeign, type Currency } from '../domain/currency';
+import { CURRENCIES, validateForeign, type Currency, type StartRates } from '../domain/currency';
 import { EXPENSE_TYPES, type ExpenseField } from '../domain/expense';
 import type { ExpenseFormValues } from './expense-form-values';
 import { currencyTextAr as c, expenseTextAr as t, expenseTypeAr, type ExpenseFieldErrors } from './messages.ar';
 import styles from './expense.module.css';
 
-/** The latest reference rate of each currency in the owner's log, to start the rate field with. */
-export type LatestRates = Partial<Record<Currency, { lydPerUnit: string; rateDate: string }>>;
 
 /** "7.2500" -> "7.25" for the field (the stored value keeps 4 places). */
 const plainRate = (r: string) => r.replace(/\.?0+$/, '');
@@ -31,8 +29,8 @@ interface Props {
   errors: ExpenseFieldErrors;
   /** The edit form requires the date (an empty date would move the expense to today). */
   dateRequired?: boolean;
-  /** The owner's latest reference rates (3.18). */
-  rates: LatestRates;
+  /** What the rate field starts with (getStartRates). */
+  rates: StartRates;
 }
 
 export function ExpenseFields({ phases, today, values, errors, dateRequired = false, rates }: Props) {
@@ -41,7 +39,7 @@ export function ExpenseFields({ phases, today, values, errors, dateRequired = fa
   const [rate, setRate] = useState(values.rate ?? '');
   const foreign = currency !== '' ? validateForeign({ currency, originalAmount, rate }) : null;
   const latest = currency !== '' ? rates[currency as Currency] : undefined;
-  /** Choosing a currency starts the rate at the owner's latest one; the owner can still change it. */
+  /** Choosing the dollar starts the rate at the market's latest one; the owner can still change it. Others start empty. */
   const chooseCurrency = (next: string) => {
     setCurrency(next);
     const r = rates[next as Currency];
@@ -250,7 +248,7 @@ export function ExpenseFields({ phases, today, values, errors, dateRequired = fa
                 aria-describedby={errors.rate ? 'rate-hint rate-error' : 'rate-hint'}
               />
               <p id="rate-hint" className={styles.hint}>
-                {latest ? c.latest(plainRate(latest.lydPerUnit), dayMonthAr(latest.rateDate)) : c.noLatest} {c.rateHint}
+                {latest ? `${c.latest(plainRate(latest.lydPerUnit), dayMonthAr(latest.rateDate))} ${c.rateHint}` : c.noLatest}
               </p>
               {errorOf('rate')}
             </div>

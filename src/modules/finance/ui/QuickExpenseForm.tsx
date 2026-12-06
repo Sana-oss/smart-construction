@@ -29,7 +29,8 @@ import { deviceExpenseQueue } from '../infra/device-expense-queue';
 import { createExpenseAction, prepareReceiptUploadAction, type ExpenseFormState } from './actions';
 import { EXPENSE_VALUE_FIELDS, type ExpenseValueField } from './expense-form-values';
 import { announceChange, OFFLINE_CHANGED_EVENT } from './offline-sync';
-import { ExpenseFields, type LatestRates } from './ExpenseFields';
+import type { StartRates } from '../domain/currency';
+import { ExpenseFields } from './ExpenseFields';
 import { BackIcon } from './icons';
 import { ForeignNote } from './ForeignNote';
 import { currencyTextAr, expenseErrorsAr, expenseFailedAr, expenseTextAr as t, expenseTypeAr, offlineTextAr, voiceTextAr, type ExpenseFieldErrors } from './messages.ar';
@@ -51,8 +52,8 @@ interface Props {
   today: string;
   /** Where the back button goes. */
   homeHref: string;
-  /** The owner's latest reference rates (3.18), to start the rate field with. */
-  rates: LatestRates;
+  /** What the rate field starts with (getStartRates): the dollar's market rate. */
+  rates: StartRates;
   /** 3.20: with the feature flag 'offline' on, who is typing and for which project (a waiting expense keeps both). */
   offline?: { userId: string; projectId: string } | null;
   /** Voice fill-in, when a model is configured (and whether the server has the speech-to-text backup); null = no button. */
@@ -151,7 +152,7 @@ function ExpenseRound({ phases, today, homeHref, rates, offline = null, voice = 
     const current = formRef.current ? readValues(new FormData(formRef.current)) : ({} as Record<string, string>);
     const fill = fillUntouched({ values: result.values, dropped: result.dropped }, VOICE_FIELDS.filter((f) => touched.current.has(f)));
     const next: ExpenseFormValues = { ...current, ...fill };
-    // A currency chosen by voice starts with the owner's latest rate, as choosing it by hand does (never a rate from the model).
+    // A currency chosen by voice starts the rate as choosing it by hand does (never a rate from the model).
     if (fill.currency && !current.rate) next.rate = rates[fill.currency as keyof typeof rates]?.lydPerUnit.replace(/\.?0+$/, '') ?? '';
     const filled = (Object.keys(fill) as VoiceField[]).map((f) => voiceTextAr.fields[f]);
     const dropped = result.dropped.map((f) => voiceTextAr.fields[f]);

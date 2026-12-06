@@ -54,11 +54,8 @@ export { CASHFLOW_NEW_PATH, CASHFLOW_PATH } from './ui/routes';
 export { cashflowTextAr } from './ui/messages.ar';
 export { cashflowOutlook, currentLiquidity, CASHFLOW_HORIZON_DAYS, type CashflowOutlook, type Movement } from './domain/cashflow';
 
-// Foreign currency and reference rates (3.18, FR-FIN-04; decisions of 20 Nov 2026)
-export { RateLog } from './ui/RateLog';
-export { RateForm } from './ui/RateForm';
-export { getLatestRates, getRateLogView } from './ui/queries';
-export { RATE_NEW_PATH, RATES_PATH } from './ui/routes';
+// Foreign currency (3.18, FR-FIN-04; decisions of 20 Nov and 6 Dec 2026: the dollar starts at the market rate, no rates log)
+export { getStartRates } from './ui/queries';
 export { currencyTextAr } from './ui/messages.ar';
 
 // The budget plan (design S15.1, S15.2; FR-FIN-11; 3.16 financial part, slice 1)

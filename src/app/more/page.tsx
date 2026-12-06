@@ -3,7 +3,7 @@ import { redirect } from 'next/navigation';
 import { DOCUMENTS_PATH, PHOTOS_PATH } from '@/modules/documents';
 import { DECISION_PATH } from '@/modules/decisions';
 import { ASSISTANT_PATH } from '@/modules/knowledge';
-import { BUDGET_PATH, CASHFLOW_PATH, RATES_PATH, SYNC_PATH } from '@/modules/finance';
+import { BUDGET_PATH, CASHFLOW_PATH, SYNC_PATH } from '@/modules/finance';
 import { getMarketReviewView, MARKET_REVIEW_PATH, marketTextAr, PRICES_PATH } from '@/modules/materials';
 import { getSignedInUserId, MEMBERS_PATH, SETTINGS_PATH, SHARE_PATH, SIGN_IN_PATH, SignOutButton } from '@/modules/identity';
 import { WEEKLY_REPORT_PATH } from '@/modules/notifications';
@@ -55,7 +55,6 @@ export default async function MorePage() {
             {access.canSeeMoney && row(DECISION_PATH, t.decision, t.decisionNote)}
             {access.canSeeMoney && row(CASHFLOW_PATH, t.cashflow, t.cashflowNote)}
             {access.canSeeMoney && row(PRICES_PATH, t.prices, t.pricesNote)}
-            {access.canSeeMoney && row(RATES_PATH, t.rates, t.ratesNote)}
             {/* Engineering review §5.4: the design references, for every member. */}
             {row(DESIGN_REFS_PATH, t.designRefs, t.designRefsNote)}
             {row(DOCUMENTS_PATH, t.documents, t.documentsNote)}

@@ -1,9 +1,9 @@
-import { isIsoDate, money, readMoneyInput, toAsciiDigits, type Money } from '@/shared-kernel';
+import { money, readMoneyInput, toAsciiDigits, type DatedValue, type Money } from '@/shared-kernel';
 
 // Foreign currency and the owner's reference exchange rate (3.18, FR-FIN-04, UC-08). Pure: no React, no database.
 // Owner's decisions of 20 Nov 2026 (change register): four currencies; an optional section at the end of the quick
-// expense; a simple log of reference rates that pre-fills the expense form. The rate is the OWNER's (what they paid, or
-// the market rate they use): never fetched, never forecast, never claimed to be official.
+// expense. The rate saved is the OWNER's (what they paid), never claimed to be official. Decision of 6 Dec 2026: the
+// reference rates log is gone; the dollar starts at the latest parallel market rate (FR-FIN-14) and stays editable.
 // Money stays in LYD everywhere: a foreign expense keeps its original amount, currency and rate, and its LYD equivalent
 // is what every total uses.
 
@@ -15,7 +15,6 @@ export const isCurrency = (v: unknown): v is Currency => (CURRENCIES as readonly
 
 /** exchange_rates.lyd_per_unit and expenses.rate_lyd_per_unit are numeric(12,4): 8 digits, 4 decimals. */
 export const RATE_DECIMALS = 4;
-export const RATE_NOTE_MAX = 200;
 
 export type RateErrorCode = 'required' | 'invalid_number' | 'must_be_positive' | 'too_large';
 
@@ -79,69 +78,19 @@ export function validateForeign(
   return { ok: true, value: { currency: currency as Currency, originalAmount: amount.value, rateLydPerUnit: rate.value, amountLyd } };
 }
 
-// ---------------------------------------------------------------------------------------------------------------
-// The log of reference rates (table exchange_rates).
+/** What the rate field of an expense starts with, per currency (only those with a rate). */
+export type StartRates = Partial<Record<Currency, { lydPerUnit: string; rateDate: string }>>;
 
-export type RateField = 'currency' | 'rate' | 'rateDate' | 'note';
-export type RateLogErrorCode = RateErrorCode | 'unknown_choice' | 'invalid_date' | 'date_in_future' | 'too_long';
-
-export interface RateInput {
-  currency?: string | null;
-  rate?: string | null;
-  /** Empty = today in Libya. */
-  rateDate?: string | null;
-  note?: string | null;
-}
-
-export interface NewRate {
-  currency: Currency;
-  lydPerUnit: string;
-  /** null = today in Libya (the database's default). */
-  rateDate: string | null;
-  note: string | null;
-}
-
-/** @param today the date in Libya. A rate is one the owner saw or paid: not in the future. */
-export function validateRate(input: RateInput, today: string): { ok: true; value: NewRate } | { ok: false; errors: { field: RateField; code: RateLogErrorCode }[] } {
-  const errors: { field: RateField; code: RateLogErrorCode }[] = [];
-  const currency = (input.currency ?? '').trim().toUpperCase();
-  if (!isCurrency(currency)) errors.push({ field: 'currency', code: currency === '' ? 'required' : 'unknown_choice' });
-  const rate = readRate(input.rate);
-  if (!rate.ok) errors.push({ field: 'rate', code: rate.code });
-  let rateDate: string | null = null;
-  const date = (input.rateDate ?? '').trim();
-  if (date !== '') {
-    if (!isIsoDate(date)) errors.push({ field: 'rateDate', code: 'invalid_date' });
-    else if (date > today) errors.push({ field: 'rateDate', code: 'date_in_future' });
-    else rateDate = date;
-  }
-  const note = (input.note ?? '').trim().replace(/\s+/g, ' ') || null;
-  if (note !== null && [...note].length > RATE_NOTE_MAX) errors.push({ field: 'note', code: 'too_long' });
-  if (errors.length > 0 || !rate.ok) return { ok: false, errors };
-  return { ok: true, value: { currency: currency as Currency, lydPerUnit: rate.value, rateDate, note } };
-}
-
-export interface RateRecord {
-  id: string;
-  currency: Currency;
-  /** "7.2500" */
-  lydPerUnit: string;
-  rateDate: string;
-  note: string | null;
-  createdAt: string;
-}
-
-const newestFirst = (a: RateRecord, b: RateRecord) =>
-  a.rateDate === b.rateDate ? b.createdAt.localeCompare(a.createdAt) : a.rateDate < b.rateDate ? 1 : -1;
-
-/** The log, newest first. */
-export const sortRates = (records: readonly RateRecord[]) => [...records].sort(newestFirst);
-
-/** The latest rate of each currency, to pre-fill the expense form. Currencies without a rate are absent. */
-export function latestRates(records: readonly RateRecord[]): Partial<Record<Currency, RateRecord>> {
-  const out: Partial<Record<Currency, RateRecord>> = {};
-  for (const r of sortRates(records)) out[r.currency] ??= r;
-  return out;
+/**
+ * The dollar starts at its latest parallel market rate (decision of 6 Dec 2026; rows from market_rates, FR-FIN-14); the other
+ * currencies start empty. Only a start: the rate saved is the one the owner confirms (FR-FIN-04).
+ */
+export function startRates(dollarRows: readonly DatedValue[]): StartRates {
+  let last: DatedValue | undefined;
+  for (const r of dollarRows) if (!last || r.date > last.date) last = r;
+  if (!last) return {};
+  const rate = readRate(typeof last.value === 'string' ? last.value : last.value.toFixed(RATE_DECIMALS));
+  return rate.ok ? { USD: { lydPerUnit: rate.value, rateDate: last.date } } : {};
 }
 
 /** A foreign amount as stored and shown (decimal strings, never JS numbers). */

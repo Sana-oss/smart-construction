@@ -14,9 +14,6 @@ export const EXPENSES_REPORT_PATH = '/expenses/report';
 /** Obligations and expected income (design S16.1), and adding one (S16.2). */
 export const CASHFLOW_PATH = '/cashflow';
 export const CASHFLOW_NEW_PATH = '/cashflow/new';
-/** The owner's reference exchange rates (3.18), and adding one. */
-export const RATES_PATH = '/rates';
-export const RATE_NEW_PATH = '/rates/new';
 /** The budget (design S15.1), its plan per phase (S15.2) and the plan's form. */
 export const BUDGET_PATH = '/budget';
 export const BUDGET_PHASES_PATH = '/budget/phases';

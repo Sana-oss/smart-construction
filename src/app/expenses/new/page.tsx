@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation';
 import { todayInTripoli } from '@/shared-kernel';
-import { expenseTextAr as t, getLatestRates, QuickExpenseForm } from '@/modules/finance';
+import { expenseTextAr as t, getStartRates, QuickExpenseForm } from '@/modules/finance';
 import { getSignedInUserId, SIGN_IN_PATH } from '@/modules/identity';
 import { isAiSpeechConfigured } from '@/platform/ai/openai-compatible';
 import { isFeatureEnabled } from '@/platform/feature-flags';
@@ -23,7 +23,7 @@ export default async function NewExpensePage() {
       phases={project.phases.map((p) => ({ id: p.id, name: p.name, current: p.id === current?.id }))}
       today={todayInTripoli()}
       homeHref={PROJECT_HOME_PATH}
-      rates={await getLatestRates(project.id)}
+      rates={await getStartRates()}
       // 3.20: with no signal the expense waits on the phone for this user and project (feature flag 'offline').
       offline={(await isFeatureEnabled('offline')) ? { userId, projectId: project.id } : null}
       // Voice fill-in, while the flag 'voice' is on: the models configured on the server, or the local reader when none answers.
