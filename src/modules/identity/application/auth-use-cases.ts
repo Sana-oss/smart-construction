@@ -1,7 +1,9 @@
 import {
+  validatePasswordChange,
   validateSignIn,
   validateSignUp,
   type FieldError,
+  type PasswordChangeInput,
   type SignInInput,
   type SignUpInput,
 } from '../domain/credentials';
@@ -50,4 +52,22 @@ export async function verifyPhone(gateway: AuthGateway, input: { phone: string; 
 
 export async function signOut(gateway: AuthGateway): Promise<void> {
   await gateway.signOut();
+}
+
+export type PasswordChangeResult = { ok: true } | { ok: false; fieldErrors: FieldError[] } | { ok: false; failure: AuthFailure };
+
+/**
+ * FR-ID-10 «تغيير كلمة المرور» in «حسابي». A wrong current password is reported on its own field (not as a form error), so the
+ * owner sees which of the three boxes to fix.
+ */
+export async function changePassword(gateway: AuthGateway, input: PasswordChangeInput): Promise<PasswordChangeResult> {
+  const valid = validatePasswordChange(input);
+  if (!valid.ok) return { ok: false, fieldErrors: valid.errors };
+
+  const outcome = await gateway.changePassword(valid.value.currentPassword, valid.value.password);
+  if (outcome.status === 'changed') return { ok: true };
+  if (outcome.reason === 'invalid_credentials') {
+    return { ok: false, fieldErrors: [{ field: 'currentPassword', code: 'current_password_wrong' }] };
+  }
+  return { ok: false, failure: outcome.reason };
 }

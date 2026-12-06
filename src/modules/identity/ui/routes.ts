@@ -13,3 +13,5 @@ export const MEMBER_NEW_PATH = '/members/new';
 export const memberPath = (userId: string) => `/members/${userId}`;
 /** «الإعدادات» (design S04.1). */
 export const SETTINGS_PATH = '/settings';
+/** «حسابي» (FR-ID-10): the name, the phone number and the password. */
+export const ACCOUNT_PATH = '/settings/account';

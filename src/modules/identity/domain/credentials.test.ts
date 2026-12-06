@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { PASSWORD_MIN_LENGTH, validateSignIn, validateSignUp, type SignUpInput } from './credentials';
+import {
+  FULL_NAME_MAX_LENGTH,
+  PASSWORD_MIN_LENGTH,
+  validateFullName,
+  validatePasswordChange,
+  validateSignIn,
+  validateSignUp,
+  type SignUpInput,
+} from './credentials';
 
 const good: SignUpInput = {
   phone: '0912345678',
@@ -91,5 +99,54 @@ describe('validateSignIn', () => {
         { field: 'password', code: 'password_required' },
       ],
     });
+  });
+});
+
+describe('validateFullName (FR-ID-10)', () => {
+  it('tidies the spaces', () => {
+    expect(validateFullName('  علي   محمد ')).toEqual({ ok: true, value: 'علي محمد' });
+  });
+
+  it('requires a name', () => {
+    expect(validateFullName('   ')).toEqual({ ok: false, error: 'full_name_required' });
+    expect(validateFullName(null)).toEqual({ ok: false, error: 'full_name_required' });
+  });
+
+  it('refuses a name that is too long', () => {
+    expect(validateFullName('أ'.repeat(FULL_NAME_MAX_LENGTH + 1))).toEqual({ ok: false, error: 'full_name_too_long' });
+    expect(validateFullName('أ'.repeat(FULL_NAME_MAX_LENGTH)).ok).toBe(true);
+  });
+});
+
+describe('validatePasswordChange (FR-ID-10)', () => {
+  const good = { currentPassword: 'old-password', password: 'new-password', passwordConfirm: 'new-password' };
+
+  it('accepts a new password typed twice', () => {
+    expect(validatePasswordChange(good)).toEqual({ ok: true, value: { currentPassword: 'old-password', password: 'new-password' } });
+  });
+
+  it('asks for the current password first', () => {
+    const r = validatePasswordChange({ ...good, currentPassword: '' });
+    expect(r).toEqual({ ok: false, errors: [{ field: 'currentPassword', code: 'current_password_required' }] });
+  });
+
+  it('applies the sign-up rules to the new one', () => {
+    const r = validatePasswordChange({ ...good, password: 'short', passwordConfirm: 'short' });
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.errors).toContainEqual({ field: 'password', code: 'password_too_short' });
+  });
+
+  it('refuses a confirmation that does not match', () => {
+    const r = validatePasswordChange({ ...good, passwordConfirm: 'new-passwordX' });
+    expect(r).toEqual({ ok: false, errors: [{ field: 'passwordConfirm', code: 'password_mismatch' }] });
+  });
+
+  it('refuses the same password as now', () => {
+    const r = validatePasswordChange({ currentPassword: 'same-password', password: 'same-password', passwordConfirm: 'same-password' });
+    expect(r).toEqual({ ok: false, errors: [{ field: 'password', code: 'password_unchanged' }] });
+  });
+
+  it('never trims passwords', () => {
+    expect(validatePasswordChange({ currentPassword: 'pass word', password: ' new pass ', passwordConfirm: ' new pass ' }).ok).toBe(true);
   });
 });

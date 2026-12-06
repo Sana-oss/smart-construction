@@ -41,3 +41,8 @@ export function normalizeLibyanMobile(input: string): PhoneResult {
 
   return valid ? { ok: true, value: `+${COUNTRY_CODE}${digits}` } : { ok: false, error: 'phone_invalid' };
 }
+
+/** How a Libyan mobile number is shown to its owner (the way they type it): +218912345678 -> 0912345678. */
+export function localMobile(e164: string): string {
+  return e164.startsWith(`+${COUNTRY_CODE}`) ? `0${e164.slice(1 + COUNTRY_CODE.length)}` : e164;
+}

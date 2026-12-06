@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { AuthGateway } from './auth-gateway';
-import { signIn, signOut, signUp, verifyPhone } from './auth-use-cases';
+import { changePassword, signIn, signOut, signUp, verifyPhone } from './auth-use-cases';
 
 function fakeGateway(overrides: Partial<AuthGateway> = {}): AuthGateway {
   return {
@@ -8,6 +8,7 @@ function fakeGateway(overrides: Partial<AuthGateway> = {}): AuthGateway {
     signIn: vi.fn(async () => ({ status: 'signed_in' as const })),
     verifyPhone: vi.fn(async () => ({ status: 'signed_in' as const })),
     signOut: vi.fn(async () => {}),
+    changePassword: vi.fn(async () => ({ status: 'changed' as const })),
     ...overrides,
   };
 }
@@ -91,5 +92,35 @@ describe('signOut', () => {
     const gw = fakeGateway();
     await signOut(gw);
     expect(gw.signOut).toHaveBeenCalledOnce();
+  });
+});
+
+describe('changePassword (FR-ID-10)', () => {
+  const input = { currentPassword: 'old-password', password: 'new-password', passwordConfirm: 'new-password' };
+
+  it('sends the current and the new password to the provider', async () => {
+    const gw = fakeGateway();
+    expect(await changePassword(gw, input)).toEqual({ ok: true });
+    expect(gw.changePassword).toHaveBeenCalledWith('old-password', 'new-password');
+  });
+
+  it('never calls the provider with invalid input', async () => {
+    const gw = fakeGateway();
+    const r = await changePassword(gw, { ...input, passwordConfirm: 'other-password' });
+    expect(r).toEqual({ ok: false, fieldErrors: [{ field: 'passwordConfirm', code: 'password_mismatch' }] });
+    expect(gw.changePassword).not.toHaveBeenCalled();
+  });
+
+  it('puts a wrong current password on its own field', async () => {
+    const gw = fakeGateway({ changePassword: async () => ({ status: 'failed', reason: 'invalid_credentials' }) });
+    expect(await changePassword(gw, input)).toEqual({
+      ok: false,
+      fieldErrors: [{ field: 'currentPassword', code: 'current_password_wrong' }],
+    });
+  });
+
+  it('passes other failures on', async () => {
+    const gw = fakeGateway({ changePassword: async () => ({ status: 'failed', reason: 'rate_limited' }) });
+    expect(await changePassword(gw, input)).toEqual({ ok: false, failure: 'rate_limited' });
   });
 });

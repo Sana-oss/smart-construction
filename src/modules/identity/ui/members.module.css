@@ -4,6 +4,8 @@
   display: flex;
   flex-direction: column;
   min-block-size: calc(100dvh - var(--bottom-nav-space, 0px));
+  /* A screen longer than the phone (settings, «حسابي») scrolls its last button out from under the fixed bottom bar. */
+  margin-block-end: var(--bottom-nav-space, 0px);
   max-inline-size: 640px;
   margin-inline: auto;
   background: var(--color-surface);
@@ -200,6 +202,13 @@
   background: var(--color-bg);
   color: var(--color-text);
   font-size: 16px;
+}
+
+/* A box that shows a value the user cannot change («حسابي»: the phone number): no border, so it does not look typeable. */
+.input[readonly] {
+  border-color: transparent;
+  background: var(--color-surface);
+  color: var(--color-text-muted);
 }
 
 .input[aria-invalid='true'] {

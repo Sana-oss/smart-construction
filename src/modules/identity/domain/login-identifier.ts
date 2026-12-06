@@ -28,3 +28,13 @@ export function loginEmailForPhone(e164Phone: string): string {
   }
   return `${e164Phone.slice(1)}@${LOGIN_EMAIL_DOMAIN}`;
 }
+
+/**
+ * The reverse, for «حسابي» (FR-ID-10): 218912345678@phone.rakeeza.invalid -> +218912345678. null for anything else (an account
+ * made another way), so the screen shows no number rather than a wrong one.
+ */
+export function phoneFromLoginEmail(email: string | null | undefined): string | null {
+  const match = /^(2189[0-9]{8})@(.+)$/.exec(email ?? '');
+  if (!match || match[2] !== LOGIN_EMAIL_DOMAIN) return null;
+  return `+${match[1]}`;
+}

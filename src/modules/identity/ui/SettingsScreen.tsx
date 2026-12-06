@@ -4,9 +4,11 @@
 // email); others see «للمالك». The sync row opens «حالة المزامنة» (/sync) while the flag 'offline' is on. Server Component: display only.
 // 7 Dec 2026: the row «تطبيق ركيزة على هاتفك» (3.20, flag 'offline'). Whether this phone can install, or has, is known only in the
 // browser, so the page passes the row's note and state in (client pieces from the app shell); this screen only places them.
+// FR-ID-10 (7 Dec 2026): «حسابي» in the account section, for every signed-in user.
 
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { ACCOUNT_PATH } from './routes';
 import { settingsTextAr as t } from './settings-messages.ar';
 import { SignOutButton } from './SignOutButton';
 import styles from './members.module.css';
@@ -97,6 +99,9 @@ export function SettingsScreen({ backHref, weeklyReport, syncHref, install }: Pr
 
         <section className={styles.section}>
           <h2 className={styles.sectionTitle}>{t.account}</h2>
+          <ul className={styles.list} aria-label={t.account}>
+            <Row title={t.accountRow.title} note={t.accountRow.note} value={t.accountRow.open} href={ACCOUNT_PATH} />
+          </ul>
           <SignOutButton />
         </section>
 

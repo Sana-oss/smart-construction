@@ -21,4 +21,5 @@ export const settingsTextAr = {
     weeklyReport: { title: 'التقرير الأسبوعي', note: 'رسالة بالبريد كل أسبوع عن مشروعك', on: 'مفعّل', off: 'متوقف' },
   },
   account: 'الحساب',
+  accountRow: { title: 'حسابي', note: 'الاسم ورقم الهاتف وكلمة المرور', open: 'فتح' },
 } as const;

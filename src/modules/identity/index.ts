@@ -63,3 +63,9 @@ export type { MemberRow } from './application/project-members';
 export { SettingsScreen } from './ui/SettingsScreen';
 export { settingsTextAr } from './ui/settings-messages.ar';
 export { SETTINGS_PATH } from './ui/routes';
+
+// «حسابي» (FR-ID-10): the name, the phone number and the password.
+export { AccountScreen } from './ui/AccountScreen';
+export { loadAccount } from './ui/account-load';
+export { accountTextAr } from './ui/account-messages.ar';
+export { ACCOUNT_PATH } from './ui/routes';
