@@ -8,3 +8,5 @@ export { getWeeklyReportSettings, saveWeeklyReportSettings } from './ui/report-s
 export { reportTextAr, reportErrorsAr, reportFailedAr, weekdayAr } from './ui/messages.ar';
 export { WEEKLY_REPORT_PATH } from './ui/routes';
 export type { ReportFormState } from './ui/report-form-state';
+// The weekly job (decision D17, 6 Dec 2026): the app sends the report that n8n carried until the n8n Cloud trial ended.
+export { runWeeklyReports } from './ui/weekly-job';
