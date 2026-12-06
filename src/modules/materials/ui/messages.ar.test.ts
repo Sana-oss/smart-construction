@@ -44,3 +44,15 @@ describe('tableSourceAr with several rows (accuracy slice 2)', () => {
     );
   });
 });
+
+describe('adhesive and board wording (6 Dec 2026)', () => {
+  it('counts boards and writes each source', () => {
+    expect([1, 2, 5, 12].map((n) => countWordAr(n, COUNT_WORDS.boards))).toEqual(['لوح', 'لوحان', 'ألواح', 'لوحًا']);
+    expect(tableSourceAr({ kind: 'adhesive', typed: { areaM2: '40', consumptionKgPerM2: '5', bagKg: '25' }, unreviewedCoefficients: false })).toBe(
+      'حاسبة الكولة: 40 م² × 5 كجم/م²، كيس 25 كجم',
+    );
+    expect(tableSourceAr({ kind: 'boards', typed: { areaM2: '30', openingsM2: '2', boardLengthCm: '240', boardWidthCm: '120' }, unreviewedCoefficients: false })).toBe(
+      'حاسبة الجبسن بورد: 30 م² ناقص 2، لوح 240×120 سم',
+    );
+  });
+});
