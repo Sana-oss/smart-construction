@@ -520,3 +520,14 @@ ul.list {
 .inlineForm .input {
   inline-size: 8rem;
 }
+
+/* Voice fill-in «قل التكاليف» (6 Dec 2026): the button and its notes, above the fields (as in the finance forms). */
+.voiceBox {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  margin-block-end: var(--space-3);
+  border: 1px dashed var(--color-border, currentColor);
+  border-radius: 12px;
+}

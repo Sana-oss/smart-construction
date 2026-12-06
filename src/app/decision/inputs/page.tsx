@@ -3,6 +3,7 @@ import { ComparisonForm, DECISION_PATH, decisionTextAr, getCompletion, getStored
 import { getSignedInUserId, SIGN_IN_PATH } from '@/modules/identity';
 import { currentPhaseOf, getMyProject, SETUP_DETAILS_PATH } from '@/modules/projects';
 import { getStopPlanView, protectionCostText, stopPlanPath } from '@/modules/quality';
+import { isAiSpeechConfigured } from '@/platform/ai/openai-compatible';
 import { isFeatureEnabled } from '@/platform/feature-flags';
 import { todayInTripoli } from '@/shared-kernel';
 import { BottomNav } from '../../_shell/BottomNav';
@@ -27,6 +28,8 @@ export default async function DecisionInputsPage({ searchParams }: { searchParam
   const current = currentPhaseOf(project.phases);
   const plan = current ? await getStopPlanView(project.id, current.id) : null;
   const total = plan ? protectionCostText(plan.protectionCost) : null;
+  // Voice «قل التكاليف» for those who write money, while the flag 'voice' is on (6 Dec 2026).
+  const voice = (await isFeatureEnabled('voice')) && project.access.canWriteMoney ? { backup: isAiSpeechConfigured() } : null;
   return (
     <>
       <ComparisonForm
@@ -35,6 +38,7 @@ export default async function DecisionInputsPage({ searchParams }: { searchParam
         backHref={DECISION_PATH}
         planProtection={current && total ? { phaseName: current.name, total, href: stopPlanPath(current.id) } : null}
         fromCompletion={fromCompletion}
+        voice={voice}
       />
       <BottomNav active="more" />
     </>

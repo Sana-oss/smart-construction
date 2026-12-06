@@ -3,15 +3,21 @@
 // The owner's figures for the three scenarios (no design screen yet: built from the design's fields and styles, change
 // register 20 Nov 2026). Every field is optional: what is left empty shows as «ناقص» in S18.1 (FR-DEC-03). The system
 // never suggests a cost: protection, storage and restart are the owner's (or their engineer's) estimates.
+// Voice «قل التكاليف» (owner's request of 6 Dec 2026) only copies the figures the owner SAYS into the fields not changed by hand.
 
 import Link from 'next/link';
 import { useActionState } from 'react';
 import { formatAmount } from '@/shared-kernel';
+import { VoiceCapture } from '@/platform/voice/VoiceCapture';
+import { VoiceNote } from '@/platform/voice/VoiceNote';
+import { useShownValues, useVoiceFill } from '@/platform/voice/use-voice-fill';
+import { SCENARIO_VOICE_FIELDS } from '../domain/scenario-voice';
 import type { StoredComparison } from '../application/comparison';
 import type { ComparisonField } from '../domain/scenarios';
 import { saveComparisonAction, type ComparisonFormState } from './actions';
 import { BackIcon } from './icons';
-import { decisionTextAr } from './messages.ar';
+import { decisionTextAr, scenarioVoiceAr } from './messages.ar';
+import { proposeScenarioFromRecordingAction, proposeScenarioFromSpeechAction } from './scenario-voice-actions';
 import styles from './decisions.module.css';
 
 const t = decisionTextAr.form;
@@ -33,12 +39,16 @@ interface Props {
    * place of the saved figure, with a note; nothing is saved until the owner presses «حفظ».
    */
   fromCompletion?: string | null;
+  /** Voice fill-in, while the flag 'voice' is on, for those who write money; backup = the server has speech-to-text. */
+  voice?: { backup: boolean } | null;
 }
 
-export function ComparisonForm({ stored, phases, backHref, planProtection = null, fromCompletion = null }: Props) {
+export function ComparisonForm({ stored, phases, backHref, planProtection = null, fromCompletion = null, voice = null }: Props) {
   const [state, formAction, pending] = useActionState(saveComparisonAction, {} as ComparisonFormState);
   const errors = state.fieldErrors ?? {};
-  const values = state.values ?? {
+  const voiceFill = useVoiceFill(SCENARIO_VOICE_FIELDS, SCENARIO_VOICE_FIELDS, scenarioVoiceAr);
+  const shown = useShownValues(state.values, voiceFill.filledValues);
+  const values = shown ?? {
     remainingWorks: plain(fromCompletion ?? stored?.remainingWorks),
     materialsOnHand: plain(stored?.materialsOnHand),
     phaseId: stored?.phaseId ?? '',
@@ -96,13 +106,25 @@ export function ComparisonForm({ stored, phases, backHref, planProtection = null
       </header>
 
       <div className={styles.scroll}>
-        <form id={FORM_ID} action={formAction} noValidate key={JSON.stringify(state.values ?? {})}>
+        {voice && (
+          <VoiceCapture
+            backup={voice.backup}
+            fromSpeech={proposeScenarioFromSpeechAction}
+            fromRecording={proposeScenarioFromRecordingAction}
+            onResult={voiceFill.apply}
+            labels={scenarioVoiceAr}
+            classes={{ box: styles.voiceBox, button: styles.secondary, hint: styles.hint }}
+            disabled={pending}
+          />
+        )}
+        <VoiceNote note={voiceFill.note} classes={{ info: styles.info, error: styles.errorSummary }} />
+        <form id={FORM_ID} ref={voiceFill.formRef} onInput={voiceFill.markTouched} onChange={voiceFill.markTouched} action={formAction} noValidate key={JSON.stringify(shown ?? {})}>
           {state.formError && (
             <p role="alert" className={styles.errorSummary}>
               {state.formError}
             </p>
           )}
-          {fromCompletion && !state.values && (
+          {fromCompletion && !shown && (
             <p role="status" className={styles.info}>
               {t.fromCompletion(formatAmount(fromCompletion))}
             </p>
