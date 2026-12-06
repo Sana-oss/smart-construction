@@ -30,6 +30,8 @@ export interface TemplateRecord {
   kind: ChecklistKind;
   title: string;
   itemCount: number;
+  /** The items' text, in order (the assistant reads them as unreviewed references, D16). */
+  itemTexts: string[];
   status: 'unreviewed' | 'approved';
   source: string;
 }

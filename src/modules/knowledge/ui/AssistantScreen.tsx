@@ -97,7 +97,12 @@ export function AssistantScreen({ action, backHref, withMoney }: Props) {
               {reply.kind === 'answered' &&
                 reply.cited.map((c) => (
                   <small key={c.entryId}>
-                    {t.sourceEntry(c.title, knowledgeTextAr.citation(c.citation.reviewedBy, dateAr(c.citation.reviewedOn), c.citation.source))}
+                    {t.sourceEntry(
+                      c.title,
+                      c.citation.reviewed
+                        ? knowledgeTextAr.citation(c.citation.reviewedBy, dateAr(c.citation.reviewedOn), c.citation.source)
+                        : t.unreviewedSource(c.citation.source),
+                    )}
                   </small>
                 ))}
             </li>

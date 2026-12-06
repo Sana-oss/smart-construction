@@ -58,4 +58,37 @@ describe('assistantFacts', () => {
     const f = byLabel(assistantFacts(input(true)));
     expect(f['المادة: إسمنت']).toBe('المخطط 100 كيس · المسموح مع الهدر 110 كيس · المشترى 120 كيس · المتبقي للشراء 0 كيس · فوق المسموح بـ 10 كيس');
   });
+
+  // D16 (6 Dec 2026): more of the project, totals only.
+  const more = (canSeeMoney: boolean): FactsInput => ({
+    ...input(canSeeMoney),
+    tasks: [
+      { id: 't1', phaseId: 'b', title: 'مهمة أ', status: 'done', dueDate: null },
+      { id: 't2', phaseId: 'b', title: 'مهمة ب', status: 'todo', dueDate: '2026-11-01' },
+    ],
+    checklists: { b: { count: 3, open: 1 } },
+    pours: { count: 2, totalM3: '14.500', reminders: 1 },
+    contracts: [{ title: 'عقد الهيكل', value: '90000.000', paid: '30000.000', remaining: '60000.000', retained: '0.000' }],
+    contractsTotal: '90000.000',
+    cashflow: { until: '2026-12-28', income: '0.000', obligations: '15000.000', overdue: 1 },
+  });
+
+  it('adds the tasks and pre-pour lists of each phase, overdue tasks and the pours for everyone', () => {
+    const f = byLabel(assistantFacts(more(false)));
+    expect(f['المرحلة 2: الهيكل']).toContain(' · المهام: 1 منجزة من 2 · قوائم فحص ما قبل الصب: 1 مفتوحة من 3');
+    expect(f['المرحلة 1: الأساسات']).not.toContain('المهام');
+    expect(f['المهام المتأخرة عن موعدها']).toBe('1');
+    expect(f['صبات الخرسانة المسجلة']).toBe('2 صبة، مجموعها 14.5 م³');
+    expect(f['تذكيرات الخرسانة المستحقة أو المتأخرة (المعالجة وفك الشدات)']).toBe('1');
+  });
+
+  it('adds each contract (no contractor name) and the next 30 days with money only', () => {
+    const f = byLabel(assistantFacts(more(true)));
+    expect(f['عدد العقود وقيمتها الكلية']).toBe('1 عقد، قيمتها 90,000 د.ل');
+    expect(f['العقد: عقد الهيكل']).toBe('القيمة 90,000 د.ل · المدفوع 30,000 د.ل · المتبقي 60,000 د.ل · المحجوز حتى التسليم 0 د.ل');
+    expect(f['الالتزامات والدخل حتى 2026-12-28']).toBe('التزامات 15,000 د.ل · دخل منتظر 0 د.ل');
+    expect(f['التزامات فات موعدها ولم تُسجَّل']).toBe('1');
+    const none = assistantFacts(more(false));
+    expect(none.some((l) => l.label.startsWith('العقد') || l.label.startsWith('الالتزامات'))).toBe(false);
+  });
 });

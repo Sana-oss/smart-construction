@@ -24,8 +24,8 @@ const PROJECT = '0b9d3c1a-2e4f-4a6b-8c7d-9e0f1a2b3c4d';
 const PHASE = '7f1c0d2e-5b8a-4c3d-9e6f-1a2b3c4d5e6f';
 const OTHER_PHASE = '8a2d1e3f-6c9b-4d4e-8f70-2b3c4d5e6f70';
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
-const TEMPLATE: TemplateRecord = { id: id(1), kind: 'hold_point', title: 'فحص ما قبل الصب', itemCount: 3, status: 'unreviewed', source: 'S26.1' };
-const READINESS_TEMPLATE: TemplateRecord = { id: id(2), kind: 'readiness', title: 'جاهزية المشروع', itemCount: 5, status: 'unreviewed', source: 'FR-PRJ-05' };
+const TEMPLATE: TemplateRecord = { id: id(1), kind: 'hold_point', title: 'فحص ما قبل الصب', itemCount: 3, itemTexts: ['أ', 'ب', 'ج'], status: 'unreviewed', source: 'S26.1' };
+const READINESS_TEMPLATE: TemplateRecord = { id: id(2), kind: 'readiness', title: 'جاهزية المشروع', itemCount: 5, itemTexts: ['أ', 'ب', 'ج', 'د', 'هـ'], status: 'unreviewed', source: 'FR-PRJ-05' };
 
 /** A fake database that copies the template like create_checklist and completes a list like the 0025 trigger. */
 function fakeStore({ rebarNeedsPhoto = false } = {}) {

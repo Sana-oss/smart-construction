@@ -23,6 +23,10 @@ export function mapChecklistError(error: { code?: string }): ChecklistFailure {
   }
 }
 
+/** The text of one template item ({ text, requires_photo, … }); '' when it has none. */
+const itemText = (i: unknown): string =>
+  typeof i === 'object' && i !== null && typeof (i as { text?: unknown }).text === 'string' ? (i as { text: string }).text.trim() : '';
+
 interface TemplateRow {
   id: string;
   kind: 'hold_point' | 'readiness' | 'safe_stop' | 'closing' | 'trade';
@@ -74,7 +78,17 @@ export function supabaseChecklistStore(supabase: SupabaseClient): ChecklistStore
         .order('title')
         .returns<TemplateRow[]>();
       if (error) throw new Error(`checklist templates unavailable: ${error.message}`);
-      return (data ?? []).map((r): TemplateRecord => ({ id: r.id, kind: r.kind, title: r.title, itemCount: r.items.length, status: r.status, source: r.source }));
+      return (data ?? []).map(
+        (r): TemplateRecord => ({
+          id: r.id,
+          kind: r.kind,
+          title: r.title,
+          itemCount: r.items.length,
+          itemTexts: r.items.map(itemText).filter((x) => x !== ''),
+          status: r.status,
+          source: r.source,
+        }),
+      );
     },
 
     async listChecklists(projectId) {

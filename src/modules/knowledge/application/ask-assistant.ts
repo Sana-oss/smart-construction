@@ -10,9 +10,10 @@ import {
   OUT_OF_SCOPE_AR,
   type FactLine,
   type ScreenLink,
+  type SourceNote,
 } from '../domain/assistant';
 import type { GuideScreen } from '../domain/app-guide';
-import type { Citation, KbEntry } from '../domain/phase-guide';
+import type { KbEntry } from '../domain/phase-guide';
 
 export type ModelResult = { ok: true; text: string; provider?: number; model?: string } | { ok: false; reason: 'quota' | 'unavailable' | 'not_configured' };
 
@@ -29,8 +30,8 @@ export interface AssistantLogRow {
 }
 
 export interface AssistantDeps {
-  /** The approved entries the user may read (RLS). */
-  listApproved(): Promise<KbEntry[]>;
+  /** The entries the user may read (RLS): approved ones and, since 0058 (D16), drafts that name their source. */
+  listEntries(): Promise<KbEntry[]>;
   /** One answer from the model chain; `accept` refuses an unusable answer so the next model is tried. */
   ask(prompt: { system: string; user: string }, accept: (text: string) => boolean): Promise<ModelResult>;
   /** Writes the review log (best effort: a failed log never hides the answer). */
@@ -43,7 +44,7 @@ export type AssistantReply =
       kind: 'answered';
       question: string;
       answer: string;
-      cited: { entryId: string; title: string; citation: Citation }[];
+      cited: { entryId: string; title: string; citation: SourceNote }[];
       /** «افتح» links to app screens (the app guide, 2 Dec 2026): built from the screens the app gave, never from the model's text. */
       screens: ScreenLink[];
     }
@@ -53,18 +54,21 @@ export type AssistantReply =
 export async function askAssistant(
   deps: AssistantDeps,
   /** `screens`: the app screens this user may open (already filtered by access and flags); none = no app guide. */
-  input: { projectId: string; question: string; facts: FactLine[]; screens?: GuideScreen[] },
+  /** `references`: more unreviewed content the app composed (the trade packs, D16), shaped as draft entries with a source. */
+  input: { projectId: string; question: string; facts: FactLine[]; screens?: GuideScreen[]; references?: KbEntry[] },
 ): Promise<AssistantReply> {
   const q = checkQuestion(input.question);
   if (!q.ok) return { kind: 'invalid', error: q.error };
   const question = q.question;
 
-  let entries: KbEntry[] = [];
+  let kb: KbEntry[] = [];
   try {
-    entries = await deps.listApproved();
+    kb = await deps.listEntries();
   } catch {
-    entries = []; // the facts alone can still answer a money or phase question
+    kb = []; // the facts alone can still answer a money or phase question
   }
+  const kbIds = new Set(kb.map((e) => e.id));
+  const entries = [...kb, ...(input.references ?? [])];
 
   const screens = input.screens ?? [];
   const prompt = buildAssistantPrompt(input.facts, entries, question, screens);
@@ -80,7 +84,8 @@ export async function askAssistant(
       projectId: input.projectId,
       question,
       answer: checked.answer,
-      kbEntryIds: checked.cited.map((c) => c.entryId),
+      // kb_entry_ids is uuid[] of kb_entries (0042): a cited trade pack (an app reference) is not logged there.
+      kbEntryIds: checked.cited.map((c) => c.entryId).filter((id) => kbIds.has(id)),
       provider: r.provider ?? null,
       model: r.model ?? null,
       outcome,

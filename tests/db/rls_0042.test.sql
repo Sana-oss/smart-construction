@@ -49,7 +49,7 @@ select add_project_member(current_setting('test.project')::uuid, '2189420000001@
 -- 2. A signed-in user (even a stranger) reads approved entries only; no one writes through the API
 set app.uid = '00000000-0000-0000-0000-0000000042a2';
 do $$ begin
-  if exists (select 1 from kb_entries where status <> 'approved') then raise exception 'LEAK: a draft entry is readable'; end if;
+  if exists (select 1 from kb_entries where title = 'مسودة تجريبية') then raise exception 'LEAK: a draft without a source is readable'; end if; -- 0058 (D16): sourced drafts are readable
   if not exists (select 1 from kb_entries where title = 'مدخل معتمد تجريبي') then raise exception 'FAIL: the approved entry is not readable'; end if;
   begin
     insert into kb_entries (kind, title, content) values ('what_to_check', 'من المستخدم', 'نص');
