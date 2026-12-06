@@ -1,4 +1,4 @@
-// «حسابي» (FR-ID-10, owner's decisions of 7 Dec 2026), opened from «الإعدادات». No design screen exists for it; it uses the
+// «حسابي» (FR-ID-10, owner's decisions of 6 Dec 2026), opened from «الإعدادات». No design screen exists for it; it uses the
 // settings screen's header and the members screens' form pieces. Server Component: the forms are client components.
 
 import Link from 'next/link';

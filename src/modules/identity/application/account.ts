@@ -2,7 +2,7 @@ import { validateFullName, type FieldError } from '../domain/credentials';
 import { phoneFromLoginEmail } from '../domain/login-identifier';
 import { localMobile } from '../domain/phone';
 
-// «حسابي» (FR-ID-10, owner's decisions of 7 Dec 2026): the signed-in user's name (they may change it) and phone number (shown
+// «حسابي» (FR-ID-10, owner's decisions of 6 Dec 2026): the signed-in user's name (they may change it) and phone number (shown
 // only: it is the login, and changing it would need an SMS check we do not have). The identity document (FR-ID-06) is never read.
 
 /** Port: the signed-in user's own account. The Supabase adapter is infra/supabase-account-store.ts; tests use a fake. */

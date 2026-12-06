@@ -5,7 +5,7 @@
 //     it is kept here so «المزيد» and «الإعدادات» can use it later. Keeping it also stops Chrome's own install bar.
 //   InstallPrompt: a row in «المزيد»: an «تثبيت» button (Android, desktop Chrome) or the how-to hint (iPhone). Hidden once
 //     the app is installed, or where the browser cannot install.
-//   InstallNote + InstallValue: the row «تطبيق ركيزة على هاتفك» in «الإعدادات» (7 Dec 2026): always shown, with the state
+//   InstallNote + InstallValue: the row «تطبيق ركيزة على هاتفك» in «الإعدادات» (6 Dec 2026): always shown, with the state
 //     («مثبّت», «تثبيت», how to on iPhone, or which browsers can).
 // What to show is decided by installOffer (install.ts, unit-tested).
 

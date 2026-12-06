@@ -69,3 +69,9 @@ export { AccountScreen } from './ui/AccountScreen';
 export { loadAccount } from './ui/account-load';
 export { accountTextAr } from './ui/account-messages.ar';
 export { ACCOUNT_PATH } from './ui/routes';
+
+// «عن ركيزة» (6 Dec 2026): the safety note and the running version.
+export { AboutScreen } from './ui/AboutScreen';
+export { aboutTextAr } from './ui/settings-messages.ar';
+export { appVersion, type AppVersion } from './domain/app-version';
+export { ABOUT_PATH } from './ui/routes';

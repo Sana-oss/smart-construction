@@ -30,7 +30,7 @@ export interface AuthGateway {
   signOut(): Promise<void>;
   /**
    * FR-ID-10: checks the signed-in user's current password, sets the new one, then signs out every other device (owner's
-   * decision 7 Dec 2026). A wrong current password is 'invalid_credentials'.
+   * decision 6 Dec 2026). A wrong current password is 'invalid_credentials'.
    */
   changePassword(currentPassword: string, newPassword: string): Promise<{ status: 'changed' } | { status: 'failed'; reason: AuthFailure }>;
 }

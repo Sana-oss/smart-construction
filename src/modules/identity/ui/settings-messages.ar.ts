@@ -22,4 +22,28 @@ export const settingsTextAr = {
   },
   account: 'الحساب',
   accountRow: { title: 'حسابي', note: 'الاسم ورقم الهاتف وكلمة المرور', open: 'فتح' },
+  aboutRow: { title: 'عن ركيزة', note: 'ما يفعله النظام وما لا يفعله، ورقم النسخة', open: 'فتح' },
+} as const;
+
+// «عن ركيزة» (owner's decisions of 6 Dec 2026). The safety note is the wording of docs/engineer_review_request.md (owner's choice);
+// the principle is the master reference's rule 11 and decision D2. The project team is left out for now (owner's choice).
+export const aboutTextAr = {
+  pageTitle: 'عن ركيزة',
+  title: 'عن ركيزة',
+  subtitle: 'ما يفعله النظام وما لا يفعله',
+  back: 'رجوع',
+  intro: 'ركيزة تساعد من يبني بيته لأول مرة في ليبيا على متابعة مشروعه: الميزانية والمصروفات والمواد والمراحل وقوائم الفحص.',
+  safety: {
+    title: 'تنبيه',
+    body: 'ركيزة توثّق وتنبّه، ولا تعتمد سلامة البناء ولا تحل محل المهندس المسؤول.',
+    review: 'المحتوى الهندسي (قوائم الفحص والأدلة والنِسَب) لا يُعتمد إلا بعد مراجعة مهندس مسمّى، وما لم يُراجَع يظهر موسومًا «غير مراجَع من مهندس».',
+    warnings: 'التنبيهات لا تمنعك من المتابعة: تطلب تأكيدك وتُسجَّل في سجل المشروع.',
+  },
+  version: {
+    title: 'النسخة',
+    number: 'رقم النسخة',
+    build: 'رمز النشر',
+    builtOn: 'تاريخ النشر',
+    unknown: 'غير متاح',
+  },
 } as const;

@@ -143,7 +143,7 @@ export interface PasswordChangeInput {
 }
 
 /**
- * Changing the password in «حسابي» (FR-ID-10, owner's decision 7 Dec 2026): the current password is asked first, so someone holding
+ * Changing the password in «حسابي» (FR-ID-10, owner's decision 6 Dec 2026): the current password is asked first, so someone holding
  * a phone left signed in cannot take the account. The new one follows the sign-up rules, must be typed twice, and must differ
  * from the current one. Whether the current one is RIGHT is checked by the auth provider, not here.
  */

@@ -2,13 +2,13 @@
 // (Arabic, LYD); the appearance is the brand's dark one. The weekly report row (3.21) is the owner's and links to its screen.
 // D18 (6 Dec 2026): the task and payment notifications are daily emails, the owner's, set on the weekly report's screen (they share its
 // email); others see «للمالك». The sync row opens «حالة المزامنة» (/sync) while the flag 'offline' is on. Server Component: display only.
-// 7 Dec 2026: the row «تطبيق ركيزة على هاتفك» (3.20, flag 'offline'). Whether this phone can install, or has, is known only in the
+// 6 Dec 2026: the row «تطبيق ركيزة على هاتفك» (3.20, flag 'offline'). Whether this phone can install, or has, is known only in the
 // browser, so the page passes the row's note and state in (client pieces from the app shell); this screen only places them.
-// FR-ID-10 (7 Dec 2026): «حسابي» in the account section, for every signed-in user.
+// FR-ID-10 (6 Dec 2026): «حسابي» in the account section, for every signed-in user. «عن ركيزة» (6 Dec 2026) under it.
 
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { ACCOUNT_PATH } from './routes';
+import { ABOUT_PATH, ACCOUNT_PATH } from './routes';
 import { settingsTextAr as t } from './settings-messages.ar';
 import { SignOutButton } from './SignOutButton';
 import styles from './members.module.css';
@@ -101,6 +101,7 @@ export function SettingsScreen({ backHref, weeklyReport, syncHref, install }: Pr
           <h2 className={styles.sectionTitle}>{t.account}</h2>
           <ul className={styles.list} aria-label={t.account}>
             <Row title={t.accountRow.title} note={t.accountRow.note} value={t.accountRow.open} href={ACCOUNT_PATH} />
+            <Row title={t.aboutRow.title} note={t.aboutRow.note} value={t.aboutRow.open} href={ABOUT_PATH} />
           </ul>
           <SignOutButton />
         </section>
