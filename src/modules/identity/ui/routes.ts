@@ -15,3 +15,5 @@ export const memberPath = (userId: string) => `/members/${userId}`;
 export const SETTINGS_PATH = '/settings';
 /** «حسابي» (FR-ID-10): the name, the phone number and the password. */
 export const ACCOUNT_PATH = '/settings/account';
+/** «عن ركيزة»: what the system does and does not do, and the running version. */
+export const ABOUT_PATH = '/settings/about';

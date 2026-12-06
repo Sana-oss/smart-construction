@@ -98,7 +98,7 @@ export function supabaseAuthGateway(supabase: SupabaseClient): AuthGateway {
       await supabase.auth.signOut();
     },
 
-    // FR-ID-10 (owner's decisions of 7 Dec 2026). Three steps, as the signed-in user (no service-role key):
+    // FR-ID-10 (owner's decisions of 6 Dec 2026). Three steps, as the signed-in user (no service-role key):
     //   1. check the current password by signing in again with it (Supabase has no "check password" call); this also gives a
     //      fresh session, which Supabase's "secure password change" setting asks for before a change;
     //   2. set the new password;

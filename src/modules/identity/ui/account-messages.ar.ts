@@ -1,4 +1,4 @@
-// Arabic texts of «حسابي» (FR-ID-10, owner's decisions of 7 Dec 2026). The field error messages are fieldMessagesAr (messages.ar.ts).
+// Arabic texts of «حسابي» (FR-ID-10, owner's decisions of 6 Dec 2026). The field error messages are fieldMessagesAr (messages.ar.ts).
 
 import { PASSWORD_MIN_LENGTH } from '../domain/credentials';
 
