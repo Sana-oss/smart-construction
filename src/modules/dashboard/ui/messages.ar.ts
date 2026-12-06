@@ -90,6 +90,10 @@ export const summaryTextAr = {
     window: (until: string) => `الالتزامات والدخل حتى ${until}`,
     windowValue: (obligations: string, income: string) => `التزامات ${obligations} د.ل · دخل منتظر ${income} د.ل`,
     overdueMovements: 'التزامات فات موعدها ولم تُسجَّل',
+    // 6 Dec 2026: the market dollar the app stores (0051), as in the weekly report and the decision screen.
+    dollar: 'سعر الدولار في السوق الموازي (آخر سعر مخزن في التطبيق)',
+    dollarValue: (rate: string, date: string) => `${rate} د.ل للدولار، بتاريخ ${date}`,
+    dollarChange: (change: string) => ` · تغيّره عن الأسبوع السابق ${change} د.ل`,
   },
   addExpense: 'إضافة مصروف سريع',
   // FR-PRJ-02. Warning text; to be reviewed by the project's engineer (engineering content).

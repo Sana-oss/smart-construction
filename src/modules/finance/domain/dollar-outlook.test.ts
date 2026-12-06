@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addMonths, DOLLAR_STALE_DAYS, dollarOutlook } from './dollar-outlook';
+import { addMonths, DOLLAR_STALE_DAYS, dollarOutlook, latestDollar } from './dollar-outlook';
 
 // Made-up weekly rates (test fixtures, not market data).
 const day = (days: number) => new Date(Date.UTC(2026, 0, 1) + days * 86_400_000).toISOString().slice(0, 10);
@@ -42,5 +42,30 @@ describe('dollarOutlook', () => {
     expect(o.horizons.every((h) => !h.ok)).toBe(true);
     expect(o.horizons[0]).toMatchObject({ ok: false, reason: 'too_few_points' });
     expect(dollarOutlook([], day(0))).toMatchObject({ latest: null, points: 0, fromDate: null });
+  });
+});
+
+describe('latestDollar', () => {
+  it('gives nothing when no rate is stored', () => {
+    expect(latestDollar([])).toBeNull();
+  });
+
+  it('gives the latest rate and no change when no reading is a week older', () => {
+    expect(latestDollar([{ date: '2026-12-01', value: '9.5' }, { date: '2026-12-06', value: '9.6' }])).toEqual({
+      date: '2026-12-06',
+      rate: '9.600',
+      weekChange: null,
+    });
+  });
+
+  it('compares with the latest reading at least seven days before, as the weekly report does (0055)', () => {
+    const rows = [
+      { date: '2026-12-06', value: '9.62' },
+      { date: '2026-11-22', value: '9.10' },
+      { date: '2026-11-29', value: '9.50' },
+      { date: '2026-12-01', value: '9.80' },
+    ];
+    expect(latestDollar(rows)).toEqual({ date: '2026-12-06', rate: '9.620', weekChange: '+0.120' });
+    expect(latestDollar([{ date: '2026-11-29', value: '9.7' }, { date: '2026-12-06', value: '9.65' }])?.weekChange).toBe('-0.050');
   });
 });

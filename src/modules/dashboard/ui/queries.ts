@@ -2,7 +2,8 @@
 
 import { createServerSupabase } from '@/platform/supabase/server';
 import type { FactLine } from '@/modules/knowledge';
-import { getCashflowView, getContractsView } from '@/modules/finance';
+import { getCashflowView, getContractsView, getDollarRates, latestDollar } from '@/modules/finance';
+import { isFeatureEnabled } from '@/platform/feature-flags';
 import { getQuantityTableView } from '@/modules/materials';
 import { getProjectTasks, type MyProject } from '@/modules/projects';
 import { getChecklistCountsView, getConcreteLogView, getOpenIssueCounts } from '@/modules/quality';
@@ -21,7 +22,7 @@ export async function getAssistantFacts(project: MyProject, today: string): Prom
   const withMoney = project.access.canSeeMoney;
   // The D16 reads (6 Dec 2026) are best effort: a failed one leaves its lines out, it never hides the rest.
   const maybe = <T,>(p: Promise<T>): Promise<T | null> => p.catch(() => null);
-  const [tasks, issues, expenses, quantities, checklists, pours, contracts, cashflow] = await Promise.all([
+  const [tasks, issues, expenses, quantities, checklists, pours, contracts, cashflow, dollarRates] = await Promise.all([
     getProjectTasks(project.id),
     getOpenIssueCounts(project.id),
     withMoney ? getRecordedExpensesLyd(project.id) : Promise.resolve('0'),
@@ -30,6 +31,8 @@ export async function getAssistantFacts(project: MyProject, today: string): Prom
     maybe(getConcreteLogView(project.id)),
     withMoney ? maybe(getContractsView(project.id)) : Promise.resolve(null),
     withMoney ? maybe(getCashflowView(project, today)) : Promise.resolve(null),
+    // The market dollar (0051), as the decision screen shows it: money access and the flag 'forecast' (R6).
+    withMoney ? maybe(isFeatureEnabled('forecast').then((on) => (on ? getDollarRates() : []))) : Promise.resolve(null),
   ]);
   return assistantFacts({
     project,
@@ -56,5 +59,6 @@ export async function getAssistantFacts(project: MyProject, today: string): Prom
           overdue: cashflow.items.filter((m) => m.overdue).length,
         }
       : undefined,
+    dollar: dollarRates ? latestDollar(dollarRates) : undefined,
   });
 }

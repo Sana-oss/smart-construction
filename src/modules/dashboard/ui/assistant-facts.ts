@@ -5,9 +5,10 @@
 // A member without money (decision D11) gets no money line and no material line (purchases are money, 0035).
 // D16 (6 Dec 2026, «مساعد شخصي خاص بالمشروع»): also the tasks and pre-pour lists of each phase, overdue tasks, the concrete pours and
 // their reminders; with money, each contract (its title, never the contractor's name) and the next 30 days of the cash flow.
+// 6 Dec 2026 (owner: «Yes, add it»): with money and the flag 'forecast', the latest stored market dollar and its weekly change.
 
 import { formatAmount } from '@/shared-kernel';
-import { budgetSummary, spentShareOfBudget, totalSpent } from '@/modules/finance';
+import { budgetSummary, spentShareOfBudget, totalSpent, type LatestDollar } from '@/modules/finance';
 import type { ItemProgress } from '@/modules/materials';
 import type { FactLine } from '@/modules/knowledge';
 import { currentPhaseOf, isTaskOverdue, overallProgress, phaseStatusAr, progressByPhase, type MyProject, type PhaseTask } from '@/modules/projects';
@@ -35,6 +36,8 @@ export interface FactsInput {
   contractsTotal?: string;
   /** The next 30 days of the cash flow (finance); ignored without money access. */
   cashflow?: { until: string; income: string; obligations: string; overdue: number };
+  /** The latest stored market dollar (finance, 0051); ignored without money access; absent = not read or flag 'forecast' off. */
+  dollar?: LatestDollar | null;
 }
 
 export function assistantFacts(i: FactsInput): FactLine[] {
@@ -99,6 +102,9 @@ export function assistantFacts(i: FactsInput): FactLine[] {
           { label: t.window(i.cashflow.until), value: t.windowValue(formatAmount(i.cashflow.obligations), formatAmount(i.cashflow.income)) },
           { label: t.overdueMovements, value: String(i.cashflow.overdue) },
         ]
+      : []),
+    ...(i.dollar
+      ? [{ label: t.dollar, value: t.dollarValue(i.dollar.rate, i.dollar.date) + (i.dollar.weekChange ? t.dollarChange(i.dollar.weekChange) : '') }]
       : []),
   );
   return lines;
