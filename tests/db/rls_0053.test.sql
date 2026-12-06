@@ -10,7 +10,8 @@ insert into market_reviewers (user_id) values ('00000000-0000-0000-0000-00000000
 
 -- 0. The owner's list of 4 Dec 2026: 48 products as the bulletins write them; none of 0052's eight left
 do $$ begin
-  if (select count(*) from market_materials where created_by is null) <> 48 then
+  -- 0057 adds gypsum powder (6 Dec 2026); the 48 here are 0053's
+  if (select count(*) from market_materials where created_by is null and name <> 'جبس العز 40 كيلو') <> 48 then
     raise exception 'FAIL: the market list does not have its 48 products';
   end if;
   if exists (select 1 from market_materials where name in ('إسمنت عادي', 'إسمنت مقاوم', 'حديد تسليح', 'رمل', 'حصى (زلط)', 'خرسانة جاهزة', 'طوب إسمنتي 15 سم', 'طوب إسمنتي 20 سم')) then
