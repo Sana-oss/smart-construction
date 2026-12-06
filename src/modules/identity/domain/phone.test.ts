@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { normalizeLibyanMobile } from './phone';
+import { localMobile, normalizeLibyanMobile } from './phone';
 
 describe('normalizeLibyanMobile', () => {
   it.each([
@@ -32,5 +32,16 @@ describe('normalizeLibyanMobile', () => {
     ['other country code', '+201012345678'],
   ])('rejects %s', (_label, input) => {
     expect(normalizeLibyanMobile(input)).toEqual({ ok: false, error: 'phone_invalid' });
+  });
+});
+
+describe('localMobile', () => {
+  it('shows the number the way its owner types it', () => {
+    expect(localMobile('+218912345678')).toBe('0912345678');
+    expect(localMobile('+218945551234')).toBe('0945551234');
+  });
+
+  it('leaves any other number as it is', () => {
+    expect(localMobile('+201012345678')).toBe('+201012345678');
   });
 });

@@ -24,9 +24,20 @@ export type CredentialsErrorCode =
   | 'password_too_long'
   | 'password_mismatch'
   | 'full_name_required'
-  | 'full_name_too_long';
+  | 'full_name_too_long'
+  // FR-ID-10: changing the password in «حسابي».
+  | 'current_password_required'
+  | 'current_password_wrong'
+  | 'password_unchanged';
 
-export type CredentialsField = 'phone' | 'password' | 'passwordConfirm' | 'fullName' | 'code' | IdentityDocumentField;
+export type CredentialsField =
+  | 'phone'
+  | 'password'
+  | 'passwordConfirm'
+  | 'fullName'
+  | 'code'
+  | 'currentPassword'
+  | IdentityDocumentField;
 export interface FieldError {
   field: CredentialsField;
   code: CredentialsErrorCode;
@@ -79,20 +90,19 @@ export function validateSignUp(input: SignUpInput, today: Date = new Date()): Va
     errors.push({ field: 'passwordConfirm', code: 'password_mismatch' });
   }
 
-  const name = (input.fullName ?? '').trim().replace(/\s+/g, ' ');
-  if (name === '') errors.push({ field: 'fullName', code: 'full_name_required' });
-  else if ([...name].length > FULL_NAME_MAX_LENGTH) errors.push({ field: 'fullName', code: 'full_name_too_long' });
+  const name = validateFullName(input.fullName);
+  if (!name.ok) errors.push({ field: 'fullName', code: name.error });
 
   const document = validateIdentityDocument(input, today);
   if (!document.ok) errors.push(document.error);
 
-  if (errors.length > 0 || !phone.ok || !document.ok) return { ok: false, errors };
+  if (errors.length > 0 || !phone.ok || !document.ok || !name.ok) return { ok: false, errors };
   return {
     ok: true,
     value: {
       phone: phone.value,
       password: input.password,
-      fullName: name,
+      fullName: name.value,
       identityDocument: document.value,
     },
   };
@@ -111,4 +121,42 @@ export function validateSignIn(input: SignInInput): Validation<SignInData> {
 
   if (errors.length > 0 || !phone.ok) return { ok: false, errors };
   return { ok: true, value: { phone: phone.value, password: input.password } };
+}
+
+/**
+ * The full name, at sign-up and in «حسابي» (FR-ID-10): spaces at the ends removed and runs of spaces made one; required; at most
+ * FULL_NAME_MAX_LENGTH characters.
+ */
+export function validateFullName(
+  raw: string | null | undefined,
+): { ok: true; value: string } | { ok: false; error: 'full_name_required' | 'full_name_too_long' } {
+  const name = (raw ?? '').trim().replace(/\s+/g, ' ');
+  if (name === '') return { ok: false, error: 'full_name_required' };
+  if ([...name].length > FULL_NAME_MAX_LENGTH) return { ok: false, error: 'full_name_too_long' };
+  return { ok: true, value: name };
+}
+
+export interface PasswordChangeInput {
+  currentPassword: string;
+  password: string;
+  passwordConfirm: string;
+}
+
+/**
+ * Changing the password in «حسابي» (FR-ID-10, owner's decision 7 Dec 2026): the current password is asked first, so someone holding
+ * a phone left signed in cannot take the account. The new one follows the sign-up rules, must be typed twice, and must differ
+ * from the current one. Whether the current one is RIGHT is checked by the auth provider, not here.
+ */
+export function validatePasswordChange(input: PasswordChangeInput): Validation<{ currentPassword: string; password: string }> {
+  const errors: FieldError[] = [];
+  if (!input.currentPassword) errors.push({ field: 'currentPassword', code: 'current_password_required' });
+  checkPassword(input.password ?? '', errors);
+  if (input.password && input.passwordConfirm !== input.password) {
+    errors.push({ field: 'passwordConfirm', code: 'password_mismatch' });
+  }
+  if (input.currentPassword && input.password && input.password === input.currentPassword && errors.length === 0) {
+    errors.push({ field: 'password', code: 'password_unchanged' });
+  }
+  if (errors.length > 0) return { ok: false, errors };
+  return { ok: true, value: { currentPassword: input.currentPassword, password: input.password } };
 }

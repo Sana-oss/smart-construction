@@ -54,7 +54,7 @@ export function mapAuthError(error: Pick<AuthError, 'code' | 'status'> & { messa
  * Users never see the login name; every input and message is about the phone number.
  */
 export function supabaseAuthGateway(supabase: SupabaseClient): AuthGateway {
-  const failed = (error: AuthError): SignInOutcome => ({ status: 'failed', reason: mapAuthError(error) });
+  const failed = (error: AuthError) => ({ status: 'failed', reason: mapAuthError(error) }) satisfies SignInOutcome;
 
   return {
     async signUp({ phone, password, fullName, identityDocument }) {
@@ -96,6 +96,27 @@ export function supabaseAuthGateway(supabase: SupabaseClient): AuthGateway {
     async signOut() {
       // Errors are ignored on purpose: signing out must always clear the local session.
       await supabase.auth.signOut();
+    },
+
+    // FR-ID-10 (owner's decisions of 7 Dec 2026). Three steps, as the signed-in user (no service-role key):
+    //   1. check the current password by signing in again with it (Supabase has no "check password" call); this also gives a
+    //      fresh session, which Supabase's "secure password change" setting asks for before a change;
+    //   2. set the new password;
+    //   3. sign out every OTHER device of this account ("others": this phone stays signed in). If only this step fails, the
+    //      password is already changed, so the owner is told it changed; the other devices then stay in until their session ends.
+    async changePassword(currentPassword, newPassword) {
+      const { data: userData, error: userError } = await supabase.auth.getUser();
+      const email = userData.user?.email;
+      if (userError || !email) return { status: 'failed', reason: 'auth_unavailable' };
+
+      const check = await supabase.auth.signInWithPassword({ email, password: currentPassword });
+      if (check.error) return failed(check.error);
+
+      const { error } = await supabase.auth.updateUser({ password: newPassword });
+      if (error) return failed(error);
+
+      await supabase.auth.signOut({ scope: 'others' }).catch(() => undefined);
+      return { status: 'changed' };
     },
   };
 }

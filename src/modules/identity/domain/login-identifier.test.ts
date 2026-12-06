@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { normalizeLibyanMobile } from './phone';
-import { LOGIN_EMAIL_DOMAIN, loginEmailForPhone } from './login-identifier';
+import { LOGIN_EMAIL_DOMAIN, loginEmailForPhone, phoneFromLoginEmail } from './login-identifier';
 
 describe('loginEmailForPhone', () => {
   it('maps a normalized number to a fixed login name on a non-deliverable domain', () => {
@@ -22,5 +22,19 @@ describe('loginEmailForPhone', () => {
     expect(() => loginEmailForPhone('0912345678')).toThrow();
     expect(() => loginEmailForPhone('+201012345678')).toThrow();
     expect(() => loginEmailForPhone('+218912345678@x')).toThrow();
+  });
+});
+
+describe('phoneFromLoginEmail', () => {
+  it('gives back the number of a phone login name', () => {
+    expect(phoneFromLoginEmail('218912345678@phone.rakeeza.invalid')).toBe('+218912345678');
+    expect(phoneFromLoginEmail(loginEmailForPhone('+218945551234'))).toBe('+218945551234');
+  });
+
+  it('is null for anything that is not one', () => {
+    expect(phoneFromLoginEmail('218912345678@example.com')).toBeNull();
+    expect(phoneFromLoginEmail('someone@phone.rakeeza.invalid')).toBeNull();
+    expect(phoneFromLoginEmail(null)).toBeNull();
+    expect(phoneFromLoginEmail('')).toBeNull();
   });
 });
