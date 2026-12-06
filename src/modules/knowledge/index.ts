@@ -11,6 +11,7 @@ export type { PhaseGuide } from './domain/phase-guide';
 // The assistant (3.6 slice 2; FR-KNW-03, FR-KNW-05; design S32.1, S32.2), behind the same flag 'assistant'. The app composes the facts
 // sheet (dashboard) and calls answerQuestion; the knowledge module never reads other modules' data.
 export type { FactLine } from './domain/assistant';
+export type { KbEntry } from './domain/phase-guide';
 export type { AssistantReply } from './application/ask-assistant';
 export { answerQuestion } from './ui/assistant-service';
 export { AssistantScreen } from './ui/AssistantScreen';

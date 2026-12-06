@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { FactLine } from '../domain/assistant';
-import { ENGINEER_LINE_AR, NO_DATA_AR, OUT_OF_SCOPE_AR } from '../domain/assistant';
+import { ENGINEER_LINE_AR, NO_DATA_AR, OUT_OF_SCOPE_AR, UNREVIEWED_LINE_AR } from '../domain/assistant';
 import type { GuideScreen } from '../domain/app-guide';
 import type { KbEntry } from '../domain/phase-guide';
 import { askAssistant, type AssistantDeps, type AssistantLogRow, type ModelResult } from './ask-assistant';
@@ -23,7 +23,7 @@ const entry: KbEntry = {
 function deps(answers: ModelResult[], over: Partial<AssistantDeps> = {}) {
   const logs: AssistantLogRow[] = [];
   const d: AssistantDeps = {
-    listApproved: async () => [entry],
+    listEntries: async () => [entry],
     ask: async (_prompt, accept) => {
       let last: ModelResult = { ok: false, reason: 'not_configured' };
       for (const a of answers) {
@@ -90,7 +90,7 @@ describe('askAssistant', () => {
 
   it('still answers from the facts when the entries cannot be read, and when the log fails', async () => {
     const { d } = deps([{ ok: true, text: 'المصروف 125,000 د.ل.' }], {
-      listApproved: async () => {
+      listEntries: async () => {
         throw new Error('down');
       },
       log: async () => {
@@ -99,6 +99,18 @@ describe('askAssistant', () => {
     });
     expect(await askAssistant(d, input)).toMatchObject({ kind: 'answered' });
   });
+  it('uses a reference the app gave (a trade pack, D16), marks it unreviewed, and logs only kb_entries ids', async () => {
+    const pack: KbEntry = { ...entry, id: 'pack-1', title: 'حزمة تجريبية', status: 'draft', reviewedBy: null, reviewedOn: null };
+    const { d, logs } = deps([{ ok: true, text: 'افحص هذا [K1] وهذا [K2].', provider: 1, model: 'm' }]);
+    const r = await askAssistant(d, { ...input, references: [pack] });
+    expect(r).toMatchObject({ kind: 'answered', answer: `افحص هذا وهذا. ${UNREVIEWED_LINE_AR} ${ENGINEER_LINE_AR}` });
+    expect(r.kind === 'answered' && r.cited.map((c) => [c.entryId, c.citation.reviewed])).toEqual([
+      ['e1', true],
+      ['pack-1', false],
+    ]);
+    expect(logs[0].kbEntryIds).toEqual(['e1']);
+  });
+
   it('points to an app screen the app gave, and tries the next model when a marker was not given', async () => {
     const screens: GuideScreen[] = [{ id: 'S14.1', title: 'مصروف سريع', does: 'تسجيل مصروف جديد', path: '/expenses/new', access: 'money', flag: null }];
     const { d, logs } = deps([

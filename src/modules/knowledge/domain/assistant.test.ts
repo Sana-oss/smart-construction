@@ -5,6 +5,8 @@ import {
   checkQuestion,
   ENGINEER_LINE_AR,
   ENTRIES_MAX,
+  sourceNoteOf,
+  UNREVIEWED_LINE_AR,
   numbersIn,
   unknownNumbers,
   usableEntries,
@@ -75,12 +77,22 @@ describe('unknownNumbers', () => {
 });
 
 describe('usableEntries', () => {
-  it('keeps approved, cited entries only and numbers them K1, K2 …', () => {
-    const u = usableEntries([entry({ id: 'a' }), entry({ id: 'd', status: 'draft' }), entry({ id: 'b', source: null }), entry({ id: 'c' })]);
-    expect(u.map((x) => [x.marker, x.entry.id])).toEqual([
-      ['K1', 'a'],
-      ['K2', 'c'],
+  it('keeps approved cited entries first, then sourced drafts (D16), and numbers them K1, K2 …', () => {
+    const u = usableEntries([
+      entry({ id: 'a' }),
+      entry({ id: 'd', status: 'draft', reviewedBy: null, reviewedOn: null }),
+      entry({ id: 'b', source: null }),
+      entry({ id: 'n', status: 'draft', source: '  ' }),
+      entry({ id: 'c' }),
     ]);
+    expect(u.map((x) => [x.marker, x.entry.id, x.citation.reviewed])).toEqual([
+      ['K1', 'a', true],
+      ['K2', 'c', true],
+      ['K3', 'd', false],
+    ]);
+  });
+  it('never treats a draft as reviewed, even with a reviewer name', () => {
+    expect(sourceNoteOf(entry({ status: 'draft' }))).toEqual({ reviewed: false, source: 'مصدر تجريبي' });
   });
   it('sends at most ENTRIES_MAX entries', () => {
     expect(usableEntries(Array.from({ length: ENTRIES_MAX + 5 }, (_, i) => entry({ id: `e${i}` })))).toHaveLength(ENTRIES_MAX);
@@ -89,17 +101,23 @@ describe('usableEntries', () => {
 
 describe('buildAssistantPrompt', () => {
   it('puts the facts, the usable entries and the fenced question in the user message', () => {
-    const { system, user } = buildAssistantPrompt(facts, [entry(), entry({ id: 'd', title: 'مسودة', status: 'draft' })], 'كم صرفنا؟');
+    const { system, user } = buildAssistantPrompt(
+      facts,
+      [entry({ id: 'd', title: 'مسودة', status: 'draft' }), entry(), entry({ id: 'x', title: 'بلا مصدر', status: 'draft', source: null })],
+      'كم صرفنا؟',
+    );
     expect(user).toContain('- المصروف الكلي: 125,000.000 د.ل');
-    expect(user).toContain('[K1] عنوان تجريبي: نص تجريبي');
-    expect(user).not.toContain('مسودة');
+    expect(user).toContain('[K1] (معتمدة) عنوان تجريبي: نص تجريبي');
+    expect(user).toContain('[K2] (غير مراجَعة) مسودة: نص تجريبي');
+    expect(user).not.toContain('بلا مصدر');
+    expect(system).toContain('غير مراجَعة');
     expect(user).toContain('<<<كم صرفنا؟>>>');
     expect(system).toContain('لا تحسب');
   });
   it('says plainly when there are no facts and no entries', () => {
     const { user } = buildAssistantPrompt([], [], 'سؤال');
     expect(user).toContain('- لا توجد بيانات.');
-    expect(user).toContain('- لا توجد معلومات معتمدة بعد.');
+    expect(user).toContain('- لا توجد معلومات هندسية بعد.');
   });
 });
 
@@ -122,14 +140,30 @@ describe('checkAnswer', () => {
     expect(r).toEqual({
       ok: true,
       answer: `افحص هذا. وهذا أيضًا. ${ENGINEER_LINE_AR}`,
-      cited: [{ entryId: 'e1', title: 'عنوان تجريبي', citation: { reviewedBy: 'م. مراجع', reviewedOn: '2026-11-28', source: 'مصدر تجريبي' } }],
+      cited: [
+        { entryId: 'e1', title: 'عنوان تجريبي', citation: { reviewed: true, reviewedBy: 'م. مراجع', reviewedOn: '2026-11-28', source: 'مصدر تجريبي' } },
+      ],
       screens: [],
     });
   });
 
-  it('refuses a citation of an entry that was not given (or was a draft)', () => {
+  it('refuses a citation of an entry that was not given (or was a draft without a source)', () => {
     expect(checkAnswer('معلومة [K2].', facts, [entry()], 'س؟')).toEqual({ ok: false, error: 'unknown_citation' });
-    expect(checkAnswer('معلومة [K1].', facts, [entry({ status: 'draft' })], 'س؟')).toEqual({ ok: false, error: 'unknown_citation' });
+    expect(checkAnswer('معلومة [K1].', facts, [entry({ status: 'draft', source: null })], 'س؟')).toEqual({ ok: false, error: 'unknown_citation' });
+  });
+
+  it('marks an answer that cites an unreviewed entry, in the domain (D16)', () => {
+    const r = checkAnswer('افحص هذا [K1].', facts, [entry({ status: 'draft' })], 'ماذا أفحص؟');
+    expect(r).toEqual({
+      ok: true,
+      answer: `افحص هذا. ${UNREVIEWED_LINE_AR} ${ENGINEER_LINE_AR}`,
+      cited: [{ entryId: 'e1', title: 'عنوان تجريبي', citation: { reviewed: false, source: 'مصدر تجريبي' } }],
+      screens: [],
+    });
+  });
+
+  it('refuses an answer that is only the closing lines', () => {
+    expect(checkAnswer(`${UNREVIEWED_LINE_AR} [K1]`, facts, [entry({ status: 'draft' })], 'س؟')).toEqual({ ok: false, error: 'empty' });
   });
 
   it('accepts numbers that come from a cited entry', () => {

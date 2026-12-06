@@ -44,12 +44,12 @@ do $$ begin
   raise notice 'OK: the stop plan and handover keep their shape';
 end $$;
 
--- 3. A signed-in user (even a stranger) reads no draft entry
+-- 3. A signed-in user (even a stranger) reads the 50 sourced drafts since 0058 (D16: the assistant uses them, marked unreviewed)
 set role authenticated;
 set app.uid = '00000000-0000-0000-0000-0000000042a2';
 do $$ begin
-  if exists (select 1 from kb_entries where status = 'draft') then raise exception 'LEAK: a draft entry is readable'; end if;
-  raise notice 'OK: the drafts stay hidden';
+  if (select count(*) from kb_entries where status = 'draft') <> 50 then raise exception 'FAIL: the 50 sourced drafts are not readable (0058)'; end if;
+  raise notice 'OK: the sourced drafts are readable';
 end $$;
 reset role;
 

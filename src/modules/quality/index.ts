@@ -40,7 +40,7 @@ export { getConcreteLogView, getPourView } from './ui/concrete-queries';
 export { concreteTextAr, pourFollowUpTextAr } from './ui/messages.ar';
 export { concretePath, newPourPath, pourFollowUpPath, pourPath } from './ui/routes';
 export { protectionCostText } from './application/checklists';
-export { getChecklistCountsView, getChecklistDetailView, getChecklistTemplates, getCheckPhotoUrl, getPhaseChecklistsView } from './ui/queries';
+export { getAllChecklistTemplates, getChecklistCountsView, getChecklistDetailView, getChecklistTemplates, getCheckPhotoUrl, getPhaseChecklistsView } from './ui/queries';
 export { checklistTextAr, ENGINEER_NOTE_AR } from './ui/messages.ar';
 export { checklistPath, checkItemPath, newChecklistPath, phaseChecklistsPath } from './ui/routes';
 

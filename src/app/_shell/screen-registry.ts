@@ -4,15 +4,17 @@
 // the same as the page's isFeatureEnabled (R6). Only screens that open without a phase or an item in the address: the phase's own screens
 // (checklists, trade packs, the phase guide) are reached from «مراحل المشروع».
 
-import { DECISION_PATH } from '@/modules/decisions';
+import { DECISION_INPUTS_PATH, DECISION_PATH } from '@/modules/decisions';
 import { DOCUMENTS_PATH, PHOTOS_PATH } from '@/modules/documents';
 import {
   BUDGET_PATH,
+  BUDGET_PHASES_PATH,
   CASHFLOW_PATH,
   CONTRACTS_PATH,
   EXPENSE_NEW_PATH,
   EXPENSES_PATH,
   EXPENSES_REPORT_PATH,
+  EXTRAS_PATH,
   SYNC_PATH,
 } from '@/modules/finance';
 import { MEMBERS_PATH, SETTINGS_PATH, SHARE_PATH } from '@/modules/identity';
@@ -41,9 +43,13 @@ export const APP_SCREENS: readonly GuideScreen[] = [
   screen('S13.1', t.expenses, EXPENSES_PATH, 'money'),
   screen('expenses-report', t.expensesReport, EXPENSES_REPORT_PATH, 'money'),
   screen('S15.1', t.budget, BUDGET_PATH, 'money'),
+  screen('S15.2', t.budgetPhases, BUDGET_PHASES_PATH, 'money'),
+  screen('extras', t.extras, EXTRAS_PATH, 'money'),
   screen('S16.1', t.cashflow, CASHFLOW_PATH, 'money'),
   screen('S17.1', t.contracts, CONTRACTS_PATH, 'money'),
   screen('S18.1', t.decision, DECISION_PATH, 'money'),
+  // 6 Dec 2026 (D16): the decision inputs, the budget per phase and the extra works. The market review is left out: reviewers only.
+  screen('decision-inputs', t.decisionInputs, DECISION_INPUTS_PATH, 'write'),
   screen('S20.1', t.materials, MATERIALS_PATH, 'member'),
   screen('S22.1', t.rebar, REBAR_PATH, 'member'),
   screen('S23.1', t.calculators, CALCULATORS_PATH, 'member'),

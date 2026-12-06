@@ -14,9 +14,13 @@
 //  - The app guide (2 Dec 2026, READ ONLY): the app's screens the user may open go with the question, each with its marker S1, S2 …
 //    (domain/app-guide.ts). The model names a screen as [S1]; the screen shows an «افتح» link the APP built. A marker it was not given
 //    refuses the answer. With no screens given, the prompt is exactly as before.
+//  - Unreviewed content (owner's decision D16 of 6 Dec 2026, change register: «أريده أن يكون على دراية بكل شيء»): a DRAFT entry that
+//    names its source may go with the question too, after the approved ones, marked «غير مراجَعة من مهندس» in the prompt. When the
+//    answer cites one, the DOMAIN adds UNREVIEWED_LINE_AR (not the model) and the screen shows «من مصادر عامة، غير مراجَعة من مهندس»
+//    with its source. A draft without a source is never used. The app adds the trade packs (lists and common mistakes) as such drafts.
 
 import { SCREEN_LINKS_MAX, usableScreens, type GuideScreen } from './app-guide';
-import type { Citation, KbEntry } from './phase-guide';
+import type { KbEntry } from './phase-guide';
 import { citationOf } from './phase-guide';
 
 /** One line of the facts sheet: an Arabic label and its value, both already written by the composer. */
@@ -27,8 +31,11 @@ export interface FactLine {
 
 export const QUESTION_MIN = 2;
 export const QUESTION_MAX = 300;
-/** At most this many approved entries go with a question (the base is small: no search needed, ai_scope §4). */
-export const ENTRIES_MAX = 30;
+/**
+ * At most this many entries go with a question (the base is small: no search needed, ai_scope §4). 80 (D16, 6 Dec 2026): the 50 drafts
+ * of 0044 and two per trade pack (7 packs) fit, with room; approved entries come first.
+ */
+export const ENTRIES_MAX = 80;
 /** The answer is short: about 120 words. Longer text is cut by the model or refused. */
 export const ANSWER_MAX = 1200;
 
@@ -86,16 +93,29 @@ export function unknownNumbers(answer: string, given: readonly string[]): string
 // ---------------------------------------------------------------------------------------------------------------
 // Prompt
 
-/** The entries the model may use, each with its marker K1, K2 …: approved and cited only, at most ENTRIES_MAX. */
-export function usableEntries(entries: readonly KbEntry[]): { marker: string; entry: KbEntry; citation: Citation }[] {
-  const out: { marker: string; entry: KbEntry; citation: Citation }[] = [];
-  for (const entry of entries) {
-    const citation = citationOf(entry);
-    if (!citation) continue;
-    out.push({ marker: `K${out.length + 1}`, entry, citation });
-    if (out.length === ENTRIES_MAX) break;
-  }
-  return out;
+/**
+ * Where an entry the assistant used comes from: approved by a named engineer, or (D16) a draft from public sources that no engineer
+ * reviewed. The screen shows either one under the answer.
+ */
+export type SourceNote =
+  | { reviewed: true; reviewedBy: string; reviewedOn: string; source: string }
+  | { reviewed: false; source: string };
+
+/** The source note of an entry the assistant may use, or null: approved with a full citation, or a draft that names its source. */
+export function sourceNoteOf(e: KbEntry): SourceNote | null {
+  const c = citationOf(e);
+  if (c) return { reviewed: true, ...c };
+  if (e.status === 'draft' && e.source !== null && e.source.trim() !== '') return { reviewed: false, source: e.source.trim() };
+  return null;
+}
+
+/** The entries the model may use, each with its marker K1, K2 …: approved ones first, then sourced drafts (D16), at most ENTRIES_MAX. */
+export function usableEntries(entries: readonly KbEntry[]): { marker: string; entry: KbEntry; citation: SourceNote }[] {
+  const noted = entries
+    .map((entry) => ({ entry, citation: sourceNoteOf(entry) }))
+    .filter((u): u is { entry: KbEntry; citation: SourceNote } => u.citation !== null);
+  const ordered = [...noted.filter((u) => u.citation.reviewed), ...noted.filter((u) => !u.citation.reviewed)];
+  return ordered.slice(0, ENTRIES_MAX).map((u, i) => ({ marker: `K${i + 1}`, ...u }));
 }
 
 /** The fixed sentences the model must use (so the screen and the tests can recognise them). */
@@ -107,6 +127,8 @@ export const OUT_OF_SCOPE_AR = 'أجيب فقط عن مشروع البناء ه�
  * screen already says under every answer that it is not an engineering recommendation).
  */
 export const ENGINEER_LINE_AR = 'لا يحل محل المهندس المسؤول.';
+/** Added by the domain before ENGINEER_LINE_AR when the answer cites an unreviewed entry (D16). */
+export const UNREVIEWED_LINE_AR = 'هذه المعلومة من مصادر عامة، غير مراجَعة من مهندس.';
 
 /** The text without short bracket tags on one line («[بيانات المشروع]», «[المصدر]»): the model's own labels, not content. */
 export function withoutBracketTags(text: string): string {
@@ -116,12 +138,17 @@ export function withoutBracketTags(text: string): string {
     .trim();
 }
 
-/** The answer without any «لا يحل محل المهندس» sentence the model wrote, then with ENGINEER_LINE_AR when it cites an approved entry. */
-export function withEngineerLine(answer: string, citesEntry: boolean): string {
+/**
+ * The answer without any «لا يحل محل المهندس» sentence the model wrote, then with ENGINEER_LINE_AR when it cites an entry, and before it
+ * UNREVIEWED_LINE_AR when one of those entries is unreviewed (D16).
+ */
+export function withEngineerLine(answer: string, citesEntry: boolean, citesUnreviewed = false): string {
   const bare = answer
     .replace(/\s*(?:وهذا\s+|هذا\s+)?(?:الشرح\s+)?لا\s+يحل\s+محل\s+(?:ال)?مهندس(?:\s+(?:ال)?مسؤول)?[.!]?/g, '')
+    .replace(UNREVIEWED_LINE_AR, '')
     .trim();
-  return citesEntry ? `${bare} ${ENGINEER_LINE_AR}`.trim() : bare;
+  if (!citesEntry) return bare;
+  return [bare, citesUnreviewed ? UNREVIEWED_LINE_AR : '', ENGINEER_LINE_AR].filter((x) => x !== '').join(' ');
 }
 
 export function buildAssistantPrompt(
@@ -136,13 +163,14 @@ export function buildAssistantPrompt(
   const system = [
     'أنت «مساعد ركيزة»، تشرح لمالك منزل في ليبيا بيانات مشروع بنائه بعربية بسيطة وجمل قصيرة.',
     withScreens
-      ? 'تجيب فقط من «بيانات المشروع» و«المعلومات المعتمدة» و«شاشات التطبيق» المكتوبة في رسالة المستخدم. لا تستعمل أي معرفة أخرى.'
-      : 'تجيب فقط من «بيانات المشروع» و«المعلومات المعتمدة» المكتوبة في رسالة المستخدم. لا تستعمل أي معرفة أخرى.',
+      ? 'تجيب فقط من «بيانات المشروع» و«المعلومات الهندسية» و«شاشات التطبيق» المكتوبة في رسالة المستخدم. لا تستعمل أي معرفة أخرى.'
+      : 'تجيب فقط من «بيانات المشروع» و«المعلومات الهندسية» المكتوبة في رسالة المستخدم. لا تستعمل أي معرفة أخرى.',
     'انقل الأرقام كما هي مكتوبة حرفيًا. لا تحسب ولا تجمع ولا تطرح ولا تقرّب ولا تقدّر أي رقم، ولا تكتب رقمًا غير موجود في البيانات.',
     `إن لم تجد الجواب في البيانات فاكتب حرفيًا: «${NO_DATA_AR}» واقترح أن يسجّله المالك في التطبيق.`,
     `إن كان السؤال خارج هذا المشروع أو طلب نصيحة مالية أو قانونية أو حكمًا على سلامة البناء فاكتب: «${OUT_OF_SCOPE_AR}» ووجّهه إلى المهندس.`,
-    'لا تذكر أي قيمة هندسية (غطاء، هدر، ضغط، أيام معالجة، مقاسات) إلا من معلومة معتمدة.',
-    'إذا استعملت معلومة معتمدة فاذكر علامتها بين قوسين مربعين بعد الجملة، مثل [K1].',
+    'لا تذكر أي قيمة هندسية (غطاء، هدر، ضغط، أيام معالجة، مقاسات) إلا من «المعلومات الهندسية».',
+    'كل معلومة هندسية موسومة: «معتمدة» راجعها مهندس، و«غير مراجَعة» من مصادر عامة لم يراجعها مهندس. إن استعملت معلومة غير مراجَعة فقل ذلك بوضوح، ولا تقدّمها كأنها مؤكدة.',
+    'إذا استعملت معلومة هندسية فاذكر علامتها بين قوسين مربعين بعد الجملة، مثل [K1].',
     ...(withScreens
       ? [
           'إن سأل المالك أين يجد شيئًا في التطبيق أو كيف يسجّله، فاشرح بجملة قصيرة من «شاشات التطبيق» واذكر علامة الشاشة بين قوسين مربعين، مثل [S1]. لا تكتب روابط ولا مسارات. أسئلة استعمال التطبيق ليست خارج النطاق.',
@@ -153,10 +181,12 @@ export function buildAssistantPrompt(
   ].join('\n');
   const factsText = facts.length ? facts.map((f) => `- ${f.label}: ${f.value}`).join('\n') : '- لا توجد بيانات.';
   const entriesText = usable.length
-    ? usable.map((u) => `[${u.marker}] ${u.entry.title}: ${u.entry.content}`).join('\n')
-    : '- لا توجد معلومات معتمدة بعد.';
+    ? usable
+        .map((u) => `[${u.marker}] (${u.citation.reviewed ? 'معتمدة' : 'غير مراجَعة'}) ${u.entry.title}: ${u.entry.content}`)
+        .join('\n')
+    : '- لا توجد معلومات هندسية بعد.';
   const screensText = withScreens ? `\n\nشاشات التطبيق:\n${shown.map((u) => `[${u.marker}] ${u.screen.title}: ${u.screen.does}`).join('\n')}` : '';
-  const user = `بيانات المشروع:\n${factsText}\n\nالمعلومات المعتمدة:\n${entriesText}${screensText}\n\nسؤال المالك:\n<<<${question}>>>`;
+  const user = `بيانات المشروع:\n${factsText}\n\nالمعلومات الهندسية:\n${entriesText}${screensText}\n\nسؤال المالك:\n<<<${question}>>>`;
   return { system, user };
 }
 
@@ -171,7 +201,7 @@ export interface ScreenLink {
 }
 
 export type AnswerCheck =
-  | { ok: true; answer: string; cited: { entryId: string; title: string; citation: Citation }[]; screens: ScreenLink[] }
+  | { ok: true; answer: string; cited: { entryId: string; title: string; citation: SourceNote }[]; screens: ScreenLink[] }
   | { ok: false; error: 'empty' | 'too_long' | 'unknown_number' | 'unknown_citation' | 'unknown_screen' };
 
 /**
@@ -191,7 +221,7 @@ export function checkAnswer(
 
   const usable = usableEntries(entries);
   const byMarker = new Map(usable.map((u) => [u.marker, u]));
-  const cited: { entryId: string; title: string; citation: Citation }[] = [];
+  const cited: { entryId: string; title: string; citation: SourceNote }[] = [];
   for (const m of text.matchAll(/\[\s*K\s*(\d+)\s*\]/gi)) {
     const u = byMarker.get(`K${m[1]}`);
     if (!u) return { ok: false, error: 'unknown_citation' };
@@ -216,7 +246,7 @@ export function checkAnswer(
     question,
   ];
   if (unknownNumbers(answer, given).length > 0) return { ok: false, error: 'unknown_number' };
-  const shown = withEngineerLine(answer, cited.length > 0);
-  if (shown === '' || shown === ENGINEER_LINE_AR) return { ok: false, error: 'empty' };
+  const shown = withEngineerLine(answer, cited.length > 0, cited.some((c) => !c.citation.reviewed));
+  if (withEngineerLine(answer, false) === '') return { ok: false, error: 'empty' };
   return { ok: true, answer: shown, cited, screens: links };
 }

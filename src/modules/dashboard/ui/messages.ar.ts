@@ -75,6 +75,21 @@ export const summaryTextAr = {
     materialValue: (unit: string, planned: string, allowed: string, purchased: string, remaining: string) =>
       `المخطط ${planned} ${unit} · المسموح مع الهدر ${allowed} ${unit} · المشترى ${purchased} ${unit} · المتبقي للشراء ${remaining} ${unit}`,
     materialOver: (overBy: string, unit: string) => ` · فوق المسموح بـ ${overBy} ${unit}`,
+    // D16 (6 Dec 2026): more of the project, totals only.
+    phaseTasks: (done: number, total: number) => ` · المهام: ${done} منجزة من ${total}`,
+    phaseLists: (open: number, count: number) => ` · قوائم فحص ما قبل الصب: ${open} مفتوحة من ${count}`,
+    overdueTasks: 'المهام المتأخرة عن موعدها',
+    pours: 'صبات الخرسانة المسجلة',
+    poursValue: (count: number, m3: string) => `${count} صبة، مجموعها ${m3} م³`,
+    pourReminders: 'تذكيرات الخرسانة المستحقة أو المتأخرة (المعالجة وفك الشدات)',
+    contracts: 'عدد العقود وقيمتها الكلية',
+    contractsValue: (count: number, total: string) => `${count} عقد، قيمتها ${total} د.ل`,
+    contract: (title: string) => `العقد: ${title}`,
+    contractValue: (value: string, paid: string, remaining: string, retained: string) =>
+      `القيمة ${value} د.ل · المدفوع ${paid} د.ل · المتبقي ${remaining} د.ل · المحجوز حتى التسليم ${retained} د.ل`,
+    window: (until: string) => `الالتزامات والدخل حتى ${until}`,
+    windowValue: (obligations: string, income: string) => `التزامات ${obligations} د.ل · دخل منتظر ${income} د.ل`,
+    overdueMovements: 'التزامات فات موعدها ولم تُسجَّل',
   },
   addExpense: 'إضافة مصروف سريع',
   // FR-PRJ-02. Warning text; to be reviewed by the project's engineer (engineering content).

@@ -39,6 +39,11 @@ export async function getChecklistTemplates(): Promise<TemplateRecord[]> {
   return (await (await store()).listTemplates()).filter((t) => t.kind === 'hold_point');
 }
 
+/** Every list template with its items' text (all kinds), for the assistant's references (D16, 6 Dec 2026). Read only. */
+export async function getAllChecklistTemplates(): Promise<TemplateRecord[]> {
+  return (await store()).listTemplates();
+}
+
 /** A short-lived link to an item's photo (NFR-SEC-03: private bucket), or null when it is not readable. */
 export async function getCheckPhotoUrl(path: string | null): Promise<string | null> {
   if (!path) return null;

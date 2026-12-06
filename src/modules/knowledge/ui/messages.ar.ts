@@ -69,6 +69,8 @@ export const assistantTextAr = {
   sourceTitle: 'مصدر الملخص',
   sourceFacts: 'بيانات المشروع المسجلة في التطبيق',
   sourceEntry: (title: string, citation: string) => `${title} — ${citation}`,
+  /** An unreviewed entry the answer used (D16, 6 Dec 2026): said plainly, with its source. */
+  unreviewedSource: (source: string) => `من مصادر عامة، غير مراجَعة من مهندس · المصدر: ${source}`,
   answerNote: 'إجابة آلية من بيانات مشروعك، وليست توصية هندسية ولا تحل محل المهندس المسؤول.',
   again: 'طرح سؤال آخر',
 

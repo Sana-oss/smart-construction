@@ -3,7 +3,8 @@ import type { KbStore } from '../application/phase-guide';
 import type { KbEntry, KbKind } from '../domain/phase-guide';
 
 // Supabase adapter for the knowledge base (kb_entries, 0001 + 0042). Always used with the signed-in user's client, so RLS
-// decides: users read approved entries only. It still asks for status = 'approved' (and the domain checks again).
+// decides: users read approved entries and, since 0058 (D16), drafts that name their source. The phase guide still asks for
+// status = 'approved' (and the domain checks again); only the assistant reads drafts, marked unreviewed.
 
 export interface KbRow {
   id: string;
@@ -33,12 +34,15 @@ export const toKbEntry = (r: KbRow): KbEntry => ({
 
 const COLUMNS = 'id, phase_position, kind, title, content, source, status, reviewed_by, reviewed_on, position';
 
-/** Every approved entry, by phase then part then order: the assistant's knowledge (the base is small, ai_scope §4). */
-export async function listApprovedEntries(client: SupabaseClient): Promise<KbEntry[]> {
+/**
+ * The assistant's knowledge (the base is small, ai_scope §4): approved entries and, since 0058 (D16, 6 Dec 2026), drafts that name their
+ * source, by phase then part then order. RLS decides what the user reads; the domain marks each draft «غير مراجَعة».
+ */
+export async function listAssistantEntries(client: SupabaseClient): Promise<KbEntry[]> {
   const { data, error } = await client
     .from('kb_entries')
     .select(COLUMNS)
-    .eq('status', 'approved')
+    .in('status', ['approved', 'draft'])
     .order('phase_position', { ascending: true, nullsFirst: false })
     .order('kind')
     .order('position')
