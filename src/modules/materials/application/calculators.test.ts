@@ -164,3 +164,20 @@ describe('several sizes, openings on the area, rebar to the table (accuracy slic
     expect(r.ok && rebarTableLine(r.value)).toEqual({ diameterMm: '16', tons: '0.948', wastePct: '5', count: '50', lengthM: '12', unreviewed: true });
   });
 });
+
+describe('tile adhesive and gypsum board (owner\'s request of 6 Dec 2026)', () => {
+  it('runs both from what the owner typed and offers each to the quantity table', () => {
+    const glue = { areaM2: '40', consumptionKgPerM2: '5', bagKg: '25' };
+    const g = runGeometricCalculator('adhesive', glue);
+    expect(g).toEqual({ ok: true, kind: 'adhesive', inputs: ['40', '5', '25'], value: { kg: '200', bagsExact: '8', bags: '8' } });
+    expect(quantityTableLines(g, glue).map((l) => [l.material, l.qty])).toEqual([['adhesive', '8']]);
+
+    const boards = { areaM2: '30', openingsM2: '2', boardLengthCm: '240', boardWidthCm: '120' };
+    const b = runGeometricCalculator('boards', boards);
+    expect(b).toEqual({ ok: true, kind: 'boards', inputs: ['30', '2', '240', '120'], value: { netAreaM2: '28', boardAreaM2: '2.88', count: '10' } });
+    expect(quantityTableLines(b, boards).map((l) => [l.material, l.qty])).toEqual([['boards', '10']]);
+  });
+  it('knows both kinds', () => {
+    expect([isGeometricKind('adhesive'), isGeometricKind('boards')]).toEqual([true, true]);
+  });
+});

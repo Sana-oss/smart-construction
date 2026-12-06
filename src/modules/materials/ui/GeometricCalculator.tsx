@@ -51,6 +51,8 @@ const COUNTED: Partial<Record<TableMaterial, (typeof COUNT_WORDS)[keyof typeof C
   tileBoxes: COUNT_WORDS.boxes,
   blocks: COUNT_WORDS.blocks,
   cement: COUNT_WORDS.bags,
+  adhesive: COUNT_WORDS.bags,
+  boards: COUNT_WORDS.boards,
 };
 const tableUnitAr = (material: TableMaterial, qty: string, unit: string) => {
   const words = COUNTED[material];
@@ -70,6 +72,10 @@ function coefficientRow(label: string, c: CoefficientView) {
     </li>
   );
 }
+
+/** The same field name can need other words in another calculator: the adhesive bag is not cement, a board's area is one face. */
+const fieldLabel = (kind: GeometricKind, f: string) => (kind === 'adhesive' && f === 'bagKg' ? g.fields.adhesiveBagKg : g.fields[f]);
+const fieldHint = (kind: GeometricKind, f: string) => (kind === 'boards' && f === 'areaM2' ? g.hints.boardAreaM2 : g.hints[f]);
 
 export function GeometricCalculator({ kind, values, calculation, rows = 1 }: Props) {
   const text = g[kind];
@@ -122,6 +128,10 @@ export function GeometricCalculator({ kind, values, calculation, rows = 1 }: Pro
         unit: counted(v.count!, COUNT_WORDS.blocks),
         note: g.blocksNote(formatAmount(v.netAreaM2!), formatAmount(v.faceLengthCm!), formatAmount(v.faceHeightCm!)),
       };
+    else if (kind === 'adhesive')
+      result = { value: v.bags!, unit: counted(v.bags!, COUNT_WORDS.bags), note: g.adhesiveNote(formatAmount(v.kg!), formatAmount(v.bagsExact!)) };
+    else if (kind === 'boards')
+      result = { value: v.count!, unit: counted(v.count!, COUNT_WORDS.boards), note: g.boardsNote(formatAmount(v.netAreaM2!), formatAmount(v.boardAreaM2!)) };
     else if (kind === 'paint')
       result = { value: v.litres!, note: g.paintNote(formatAmount(v.cans!), counted(v.cans!, COUNT_WORDS.cans), formatAmount(v.netAreaM2!)) };
     else {
@@ -267,11 +277,11 @@ export function GeometricCalculator({ kind, values, calculation, rows = 1 }: Pro
               <CalcField
                 key={f}
                 name={f}
-                label={g.fields[f]}
+                label={fieldLabel(kind, f)}
                 value={values[f] ?? ''}
                 error={errors.find((e) => e.field === f)?.code}
                 required={!OPTIONAL_FIELDS.includes(f)}
-                hint={g.hints[f]}
+                hint={fieldHint(kind, f)}
               />
             ))
           )}

@@ -1,7 +1,9 @@
 import { parseDecimalInput } from '@/shared-kernel';
 import {
+  adhesiveQuantity,
   areaTotal,
   blockCount,
+  boardCount,
   calculateRebar,
   type CalcErrorCode,
   concreteTotal,
@@ -43,7 +45,8 @@ export async function getRebarCalculator(reader: CoefficientReader, input: Rebar
  * The other calculators of design S23.1 in the design's order, then blocks, paint, and cement and sand (1 Dec 2026). The first
  * five use only what the owner types; cement and sand also use the two stored mortar coefficients.
  */
-export const GEOMETRIC_KINDS = ['concrete', 'area', 'tiles', 'blocks', 'paint', 'mortar'] as const;
+// Tile adhesive after the tiles, gypsum board last (owner's request of 6 Dec 2026).
+export const GEOMETRIC_KINDS = ['concrete', 'area', 'tiles', 'adhesive', 'blocks', 'paint', 'mortar', 'boards'] as const;
 export type GeometricKind = (typeof GEOMETRIC_KINDS)[number];
 export const isGeometricKind = (s: string): s is GeometricKind => (GEOMETRIC_KINDS as readonly string[]).includes(s);
 
@@ -52,9 +55,11 @@ export const GEOMETRIC_FIELDS = {
   concrete: ['lengthM', 'widthM', 'thicknessM', 'elementCount'],
   area: ['lengthM', 'widthM', 'elementCount', 'openingsM2'],
   tiles: ['areaM2', 'tileLengthCm', 'tileWidthCm', 'piecesPerBox'],
+  adhesive: ['areaM2', 'consumptionKgPerM2', 'bagKg'],
   blocks: ['wallAreaM2', 'openingsM2', 'blockLengthCm', 'blockHeightCm', 'jointMm'],
   paint: ['areaM2', 'openingsM2', 'coats', 'coverageM2PerL', 'canL'],
   mortar: ['volumeM3', 'cementPart', 'sandPart', 'bagKg'],
+  boards: ['areaM2', 'openingsM2', 'boardLengthCm', 'boardWidthCm'],
 } as const satisfies Record<GeometricKind, readonly string[]>;
 
 export type GeometricField = (typeof GEOMETRIC_FIELDS)[GeometricKind][number];
@@ -121,6 +126,8 @@ export type GeometricCalculation =
         bagsExact?: string;
         bags?: string;
         sandM3?: string;
+        kg?: string;
+        boardAreaM2?: string;
       };
       /** Cement and sand only: the stored coefficients the result used. */
       coefficients?: { dryFactor: CoefficientView; cementDensity: CoefficientView };
@@ -199,6 +206,18 @@ export function runGeometricCalculator(
     const v = r.value;
     return { ok: true, kind, inputs: inputs(), value: { netAreaM2: v.netAreaM2.toString(), litres: v.litres.toString(), cans: v.cans.toString() } };
   }
+  if (kind === 'adhesive') {
+    const r = adhesiveQuantity(input);
+    if (!r.ok) return { ok: false, kind, errors: r.errors };
+    const v = r.value;
+    return { ok: true, kind, inputs: inputs(), value: { kg: v.kg.toString(), bagsExact: v.bagsExact.toString(), bags: v.bags.toString() } };
+  }
+  if (kind === 'boards') {
+    const r = boardCount(input);
+    if (!r.ok) return { ok: false, kind, errors: r.errors };
+    const v = r.value;
+    return { ok: true, kind, inputs: inputs(), value: { netAreaM2: v.netAreaM2.toString(), boardAreaM2: v.boardAreaM2.toString(), count: v.count.toString() } };
+  }
   if (kind === 'mortar') {
     const r = mortarMaterials(input, mortar);
     if (!r.ok) return 'noCoefficient' in r ? { ok: false, kind, noCoefficient: true } : { ok: false, kind, errors: r.errors };
@@ -234,7 +253,7 @@ export function runGeometricCalculator(
 }
 
 /** What a calculator result can add to the quantity table (FR-MAT-01; owner's decision of 1 Dec 2026). The finish area is not a material. */
-export type TableMaterial = 'concrete' | 'tiles' | 'tileBoxes' | 'blocks' | 'paint' | 'cement' | 'sand';
+export type TableMaterial = 'concrete' | 'tiles' | 'tileBoxes' | 'adhesive' | 'blocks' | 'paint' | 'cement' | 'sand' | 'boards';
 
 /** How a line was calculated, for its source in the quantity table: the typed numbers (normalised) and whether a stored coefficient
  * it used is still unreviewed (live review of 1 Dec 2026: an unreviewed number must stay marked wherever it goes). */
@@ -272,6 +291,10 @@ export function quantityTableLines(
     case 'tiles':
       // Bought by the box when the owner typed the pieces per box.
       return [v.boxes ? line('tileBoxes', v.boxes) : line('tiles', v.count!)];
+    case 'adhesive':
+      return [line('adhesive', v.bags!)];
+    case 'boards':
+      return [line('boards', v.count!)];
     case 'blocks':
       return [line('blocks', v.count!)];
     case 'paint':

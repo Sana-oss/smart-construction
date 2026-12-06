@@ -27,6 +27,9 @@ export const LIMITS = {
   volumeM3: 100000,
   mixPart: 20,
   bagKg: 100,
+  /** Tile adhesive consumption, kg per m² (6 Dec 2026): typed from the bag. */
+  consumptionKgPerM2: 50,
+  boardCm: 500,
 } as const;
 
 export type CalcErrorCode = 'required' | 'invalid_number' | 'must_be_positive' | 'too_large' | 'must_be_whole' | 'openings_too_large';
@@ -397,4 +400,63 @@ export function areaTotal(
   const net = netArea(gross, values.openingsM2, 'openingsM2' as const);
   if (!net.ok) return { ok: false, errors: [{ row: 0, ...net.error }] };
   return { ok: true, value: { grossM2: gross.toDecimalPlaces(3), openingsM2: values.openingsM2, areaM2: net.value.toDecimalPlaces(3) } };
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Tile adhesive and gypsum board (owner's request of 6 Dec 2026, D15: «حاسبة خاصة بالأرضيات وحاسبة خاصة بالجبس والجبسن بورد»).
+// As for paint: the consumption and the sizes are TYPED by the owner (from the bag or the board); no stored number, no waste.
+
+export type AdhesiveField = 'areaM2' | 'consumptionKgPerM2' | 'bagKg';
+/**
+ * Tile adhesive («الكولة»): area × the consumption written on the bag (kg per m²; it depends on the tile and the trowel, so the
+ * owner reads it for his tile), then whole bags. No waste allowance.
+ */
+export function adhesiveQuantity(
+  input: Partial<Record<AdhesiveField, string | null>>,
+): CalcResult<AdhesiveField, { kg: Decimal; bagsExact: Decimal; bags: Decimal }> {
+  const { errors, values } = readAll<AdhesiveField>(input, {
+    areaM2: { max: LIMITS.areaM2 },
+    consumptionKgPerM2: { max: LIMITS.consumptionKgPerM2 },
+    bagKg: { max: LIMITS.bagKg },
+  });
+  if (errors.length > 0) return { ok: false, errors };
+  const kg = values.areaM2!.times(values.consumptionKgPerM2!);
+  const bags = kg.div(values.bagKg!);
+  return {
+    ok: true,
+    value: {
+      // Rounded up: 10.001 kg is not covered by 10.
+      kg: kg.toDecimalPlaces(2, Decimal.ROUND_CEIL),
+      bagsExact: bags.toDecimalPlaces(2),
+      bags: bags.toDecimalPlaces(0, Decimal.ROUND_CEIL),
+    },
+  };
+}
+
+export type BoardField = 'areaM2' | 'openingsM2' | 'boardLengthCm' | 'boardWidthCm';
+/**
+ * Gypsum boards («الجبسن بورد») for a ceiling or one face of a wall: net area ÷ the board's area, rounded UP to whole boards.
+ * No waste or cutting allowance (an engineering value the app does not invent).
+ */
+export function boardCount(
+  input: Partial<Record<BoardField, string | null>>,
+): CalcResult<BoardField, { netAreaM2: Decimal; boardAreaM2: Decimal; count: Decimal }> {
+  const { errors, values } = readAll<BoardField>(input, {
+    areaM2: { max: LIMITS.areaM2 },
+    openingsM2: { max: LIMITS.areaM2, optional: true, allowZero: true },
+    boardLengthCm: { max: LIMITS.boardCm },
+    boardWidthCm: { max: LIMITS.boardCm },
+  });
+  if (errors.length > 0) return { ok: false, errors };
+  const net = netArea(values.areaM2!, values.openingsM2, 'openingsM2');
+  if (!net.ok) return { ok: false, errors: [net.error] };
+  const board = values.boardLengthCm!.times(values.boardWidthCm!).div(10000);
+  return {
+    ok: true,
+    value: {
+      netAreaM2: net.value.toDecimalPlaces(3),
+      boardAreaM2: board.toDecimalPlaces(4),
+      count: net.value.div(board).toDecimalPlaces(0, Decimal.ROUND_CEIL),
+    },
+  };
 }
