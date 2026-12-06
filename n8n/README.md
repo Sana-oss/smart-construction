@@ -1,5 +1,10 @@
 # The weekly report in n8n (3.21, FR-NTF-01..05)
 
+> **Retired by decision D17 (6 Dec 2026).** The n8n Cloud trial ended and there is no budget for a plan, so the app itself now sends
+> the report: `src/app/api/cron/weekly-report/route.ts` (Vercel Cron, 09:00, 13:00 and 17:00 Tripoli), same view, same role
+> (`rakeeza_n8n` through `REPORTING_DATABASE_URL`), Gmail SMTP (`SMTP_USER`, `SMTP_APP_PASSWORD`). This folder is kept as the record
+> of the earlier design and as a fallback; do not run both, or a report could go out twice.
+
 n8n only **carries** the report (rules R5 and R7). Every number is computed by the database in the view `public.weekly_report_v`
 (migration 0037). n8n can do exactly two things with the database:
 
