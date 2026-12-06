@@ -10,7 +10,8 @@ import { useActionState, useState } from 'react';
 import { formatAmount } from '@/shared-kernel';
 import type { ExpenseListItem } from '../application/list-expenses';
 import { deleteExpenseAction, updateExpenseAction, type DeleteExpenseState, type ExpenseFormState } from './actions';
-import { ExpenseFields, type LatestRates } from './ExpenseFields';
+import type { StartRates } from '../domain/currency';
+import { ExpenseFields } from './ExpenseFields';
 import { BackIcon } from './icons';
 import { expenseTextAr as t } from './messages.ar';
 import styles from './expense.module.css';
@@ -24,8 +25,8 @@ interface Props {
   today: string;
   /** Where the back button goes (the expenses list). */
   backHref: string;
-  /** The owner's latest reference rates (3.18). */
-  rates: LatestRates;
+  /** What the rate field starts with (getStartRates). */
+  rates: StartRates;
 }
 
 export function EditExpenseForm({ expense, phases, today, backHref, rates }: Props) {

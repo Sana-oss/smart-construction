@@ -327,9 +327,9 @@ export const currencyTextAr = {
   currencyNone: 'بالدينار الليبي',
   originalAmount: (code: string) => `المبلغ بالعملة · ${code}`,
   rate: (code: string) => `سعر الصرف · د.ل لكل 1 ${code}`,
-  rateHint: 'سعرك المرجعي: ما دفعته أو ما تعتمده أنت. لا يجلب النظام سعر الصرف ولا يتوقعه.',
-  latest: (rate: string, date: string) => `آخر سعر في سجلك: ${rate} د.ل بتاريخ ${date}`,
-  noLatest: 'لا سعر لهذه العملة في سجلك بعد.',
+  rateHint: 'غيّره إلى السعر الذي دفعت به فعلًا؛ يُحفظ مع المصروف كما تكتبه.',
+  latest: (rate: string, date: string) => `سعر الدولار في السوق الموازي: ${rate} د.ل بتاريخ ${date} (المصدر: fulus.ly).`,
+  noLatest: 'اكتب السعر الذي دفعت به.',
   equivalent: 'المبلغ بالدينار',
   equivalentHint: 'يُحسب من المبلغ بالعملة × سعر الصرف، ويدخل في كل المجاميع.',
   amountFromForeign: 'يُحسب من العملة الأخرى في آخر النموذج',
@@ -338,38 +338,6 @@ export const currencyTextAr = {
   /** «1,000 USD بسعر 7.25» (ForeignNote). */
   at: 'بسعر',
 
-  // The log (decision of 20 Nov 2026)
-  log: {
-    pageTitle: 'أسعار الصرف المرجعية',
-    title: 'أسعار الصرف المرجعية',
-    subtitle: 'أسعارك أنت لكل عملة، بتاريخها',
-    latestTitle: 'آخر سعر لكل عملة',
-    perUnit: (code: string) => `د.ل لكل 1 ${code}`,
-    history: 'كل الأسعار المسجلة',
-    empty: 'لا أسعار صرف مسجلة بعد',
-    emptyNote: 'سجّل السعر الذي تعتمده لكل عملة، فيبدأ به نموذج المصروف.',
-    notice: 'لا يجلب النظام سعر الصرف ولا يتوقعه، وتغيير السعر هنا لا يغيّر مصروفًا سُجّل من قبل.',
-    add: 'إضافة سعر صرف',
-    added: 'حُفظ سعر الصرف.',
-    deleted: 'حُذف سعر الصرف، وبقي أثره في سجل التدقيق.',
-    delete: 'حذف',
-    deleteLabel: (code: string, date: string) => `حذف سعر ${code} بتاريخ ${date}`,
-    deleteConfirm: (code: string, date: string) => `حذف سعر ${code} بتاريخ ${date}؟ لا يتغير أي مصروف مسجل.`,
-  },
-  form: {
-    pageTitle: 'إضافة سعر صرف',
-    title: 'إضافة سعر صرف',
-    subtitle: 'سعرك المرجعي لعملة واحدة',
-    currency: 'العملة',
-    currencyPlaceholder: 'اختر العملة',
-    rate: 'د.ل لكل وحدة واحدة',
-    date: 'التاريخ',
-    note: 'ملاحظة',
-    notePlaceholder: 'مثل: السوق الموازي، أو سعر المورد',
-    optional: 'اختياري',
-    submit: 'حفظ السعر',
-    submitting: 'جارٍ الحفظ…',
-  },
 } as const;
 
 /**

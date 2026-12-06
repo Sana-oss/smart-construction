@@ -7,7 +7,6 @@ import { dollarOutlook, type DollarOutlook } from '../domain/dollar-outlook';
 import { contractsStillToPay } from '../domain/contracts';
 import { readMarketRates } from '../infra/supabase-market-rates';
 import { getCashflow, type CashflowView } from '../application/cashflow';
-import { getRateLog, type RateLog } from '../application/rates';
 import { getBudgetView, type BudgetView, type ProjectBudget } from '../application/budget-plan';
 import { supabaseBudgetStore } from '../infra/supabase-budget-store';
 import { getContract, getContracts, type ContractDetail, type ContractsView } from '../application/contracts';
@@ -15,8 +14,7 @@ import { getExtras, type ExtrasView } from '../application/extras';
 import { contractExtras, type ContractExtras } from '../domain/extras';
 import { supabaseContractStore } from '../infra/supabase-contract-store';
 import { supabaseExtraStore } from '../infra/supabase-extra-store';
-import { supabaseRateStore } from '../infra/supabase-rate-store';
-import type { LatestRates } from './ExpenseFields';
+import { startRates, type StartRates } from '../domain/currency';
 import { supabaseCashflowStore } from '../infra/supabase-cashflow-store';
 import { supabaseFileStore } from '@/platform/supabase/storage';
 import type { ExpenseFilter } from '../domain/expense-filter';
@@ -48,15 +46,13 @@ export async function getCashflowView(
   return getCashflow(supabaseCashflowStore(await createServerSupabase()), project, today);
 }
 
-/** The reference rates log (3.18). */
-export async function getRateLogView(projectId: string): Promise<RateLog> {
-  return getRateLog(supabaseRateStore(await createServerSupabase()), projectId);
-}
-
-/** The latest rate of each currency, for the expense forms to start with. */
-export async function getLatestRates(projectId: string): Promise<LatestRates> {
-  const { latest } = await getRateLogView(projectId);
-  return Object.fromEntries(Object.entries(latest).map(([code, r]) => [code, { lydPerUnit: r!.lydPerUnit, rateDate: r!.rateDate }])) as LatestRates;
+/**
+ * What the rate field of the expense forms starts with (decision of 6 Dec 2026, «Merge into the dollar»): the dollar starts at
+ * the latest parallel market rate (0051, FR-FIN-14); the other currencies start empty. The owner can always change it, and the
+ * rate saved with the expense is the one they confirm (FR-FIN-04). Empty when no rate is stored or the table cannot be read.
+ */
+export async function getStartRates(): Promise<StartRates> {
+  return startRates(await getDollarRates());
 }
 
 /** The budget and its plan per phase (design S15.1, S15.2). `project` comes from the projects module (the page). */

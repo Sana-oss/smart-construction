@@ -30,7 +30,7 @@ describe('APP_SCREENS', () => {
   it('keeps the quick expense and the money screens from those who may not write or see money (D11)', () => {
     const byId = new Map(APP_SCREENS.map((s) => [s.id, s]));
     expect(byId.get('S14.1')?.access).toBe('write');
-    for (const id of ['S13.1', 'S15.1', 'S16.1', 'S17.1', 'S18.1', 'S24.1', 'readiness', 'rates']) expect(byId.get(id)?.access, id).toBe('money');
+    for (const id of ['S13.1', 'S15.1', 'S16.1', 'S17.1', 'S18.1', 'S24.1', 'readiness']) expect(byId.get(id)?.access, id).toBe('money');
     for (const id of ['S03.1', 'S05.1', 'weekly-report']) expect(byId.get(id)?.access, id).toBe('owner');
   });
 });

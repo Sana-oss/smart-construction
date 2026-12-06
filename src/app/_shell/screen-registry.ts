@@ -13,7 +13,6 @@ import {
   EXPENSE_NEW_PATH,
   EXPENSES_PATH,
   EXPENSES_REPORT_PATH,
-  RATES_PATH,
   SYNC_PATH,
 } from '@/modules/finance';
 import { MEMBERS_PATH, SETTINGS_PATH, SHARE_PATH } from '@/modules/identity';
@@ -45,7 +44,6 @@ export const APP_SCREENS: readonly GuideScreen[] = [
   screen('S16.1', t.cashflow, CASHFLOW_PATH, 'money'),
   screen('S17.1', t.contracts, CONTRACTS_PATH, 'money'),
   screen('S18.1', t.decision, DECISION_PATH, 'money'),
-  screen('rates', t.rates, RATES_PATH, 'money'),
   screen('S20.1', t.materials, MATERIALS_PATH, 'member'),
   screen('S22.1', t.rebar, REBAR_PATH, 'member'),
   screen('S23.1', t.calculators, CALCULATORS_PATH, 'member'),

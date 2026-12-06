@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { latestRates, readRate, sortRates, toLyd, validateForeign, validateRate, type RateRecord } from './currency';
+import { readRate, startRates, toLyd, validateForeign } from './currency';
 import { validateNewExpense } from './expense';
 
 const TODAY = '2026-11-20';
@@ -74,43 +74,19 @@ describe('validateNewExpense with a foreign currency', () => {
   });
 });
 
-describe('validateRate (the reference rates log)', () => {
-  it('accepts a rate with today as the default date', () => {
-    expect(validateRate({ currency: 'eur', rate: '7.9', note: ' السوق  الموازي ' }, TODAY)).toEqual({
-      ok: true,
-      value: { currency: 'EUR', lydPerUnit: '7.9000', rateDate: null, note: 'السوق الموازي' },
-    });
+describe('startRates (decision of 6 Dec 2026: the dollar starts at the market rate)', () => {
+  it('starts the dollar at the latest stored day, kept to 4 places', () => {
+    const rows = [
+      { date: '2026-11-22', value: '8.1000' },
+      { date: '2026-11-29', value: '8.2500' },
+      { date: '2026-11-15', value: '8.0000' },
+    ];
+    expect(startRates(rows)).toEqual({ USD: { lydPerUnit: '8.2500', rateDate: '2026-11-29' } });
   });
-  it('refuses a future date, an unknown currency and a long note', () => {
-    const r = validateRate({ currency: 'LYD', rate: '1', rateDate: '2026-11-21', note: 'ن'.repeat(201) }, TODAY);
-    expect(r.ok ? [] : r.errors).toEqual([
-      { field: 'currency', code: 'unknown_choice' },
-      { field: 'rateDate', code: 'date_in_future' },
-      { field: 'note', code: 'too_long' },
-    ]);
+  it('gives no currency a start when nothing is stored', () => {
+    expect(startRates([])).toEqual({});
   });
-});
-
-describe('latestRates and sortRates', () => {
-  const rec = (id: string, currency: RateRecord['currency'], lydPerUnit: string, rateDate: string, createdAt = `${rateDate}T10:00:00Z`): RateRecord => ({
-    id,
-    currency,
-    lydPerUnit,
-    rateDate,
-    note: null,
-    createdAt,
-  });
-  const records = [
-    rec('1', 'USD', '7.1000', '2026-11-01'),
-    rec('2', 'USD', '7.2500', '2026-11-15'),
-    rec('3', 'USD', '7.2000', '2026-11-15', '2026-11-15T08:00:00Z'), // same day, recorded earlier
-    rec('4', 'EUR', '7.9000', '2026-11-10'),
-  ];
-  it('takes the newest rate of each currency', () => {
-    const l = latestRates(records);
-    expect([l.USD?.lydPerUnit, l.EUR?.lydPerUnit, l.TRY]).toEqual(['7.2500', '7.9000', undefined]);
-  });
-  it('sorts the log newest first', () => {
-    expect(sortRates(records).map((r) => r.id)).toEqual(['2', '3', '4', '1']);
+  it('never starts EUR, TRY or CNY: the owner types them', () => {
+    expect(Object.keys(startRates([{ date: '2026-11-29', value: '8.25' }]))).toEqual(['USD']);
   });
 });
