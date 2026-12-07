@@ -4,14 +4,15 @@ import { listMySupportMessages, sendSupportMessage, type SupportNotice, type Sup
 const P = '11111111-1111-4111-8111-111111111111';
 const sender = { fullName: 'سارة', phone: '0912345678', projectName: 'بيت', roleAr: 'المالك', appVersion: '0.1.0' };
 
-function memoryStore(opts: { refuse?: boolean; fail?: boolean } = {}) {
+function memoryStore(opts: { refuse?: boolean; fail?: boolean; limited?: boolean } = {}) {
   const rows: SupportRow[] = [];
   const store: SupportStore = {
     async add(_p, kind, message) {
       if (opts.fail) throw new Error('down');
-      if (opts.refuse) return false;
+      if (opts.refuse) return 'refused';
+      if (opts.limited) return 'rate_limited';
       rows.unshift({ kind, message, createdAt: '2026-12-07T12:00:00Z' });
-      return true;
+      return 'saved';
     },
     async listMine(limit) {
       if (opts.fail) throw new Error('down');
@@ -68,6 +69,17 @@ describe('sendSupportMessage (FR-NTF-08)', () => {
       expect(await sendSupportMessage(memoryStore(opts).store, P, { kind: 'problem', message: 'الصفحة لا تفتح عندي' }, n)).toEqual({ ok: false, kind: 'failed' });
       expect(n.send).not.toHaveBeenCalled();
     }
+  });
+});
+
+describe('the hourly limit (0062)', () => {
+  it('reports it apart, and mails nothing', async () => {
+    const n = notice();
+    expect(await sendSupportMessage(memoryStore({ limited: true }).store, P, { kind: 'problem', message: 'الصفحة لا تفتح عندي' }, n)).toEqual({
+      ok: false,
+      kind: 'rate_limited',
+    });
+    expect(n.send).not.toHaveBeenCalled();
   });
 });
 

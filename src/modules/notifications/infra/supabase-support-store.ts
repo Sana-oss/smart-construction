@@ -15,7 +15,9 @@ export function supabaseSupportStore(client: SupabaseClient): SupportStore {
   return {
     async add(projectId, kind, message) {
       const { error } = await client.from('support_requests').insert({ project_id: projectId, kind, message });
-      return !error;
+      if (!error) return 'saved';
+      // RK429: the database's hourly limit (0062). Anything else is a refusal (RLS) or a check.
+      return error.code === 'RK429' ? 'rate_limited' : 'refused';
     },
     async listMine(limit) {
       const { data, error } = await client

@@ -16,4 +16,4 @@ export { sendSupport, getMySupportMessages } from './ui/support-save';
 export { supportTextAr } from './ui/messages.ar';
 export { SUPPORT_PATH } from './ui/routes';
 export type { SupportFormState } from './ui/support-form-state';
-export type { SupportSender } from './domain/support';
+export { SUPPORT_HOURLY_LIMIT, type SupportSender } from './domain/support';

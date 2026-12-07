@@ -5,7 +5,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { appVersion, loadAccount } from '@/modules/identity';
-import { sendSupport, SUPPORT_PATH, supportTextAr as t, type SupportFormState } from '@/modules/notifications';
+import { sendSupport, SUPPORT_HOURLY_LIMIT, SUPPORT_PATH, supportTextAr as t, type SupportFormState } from '@/modules/notifications';
 import { getMyProject } from '@/modules/projects';
 
 export async function sendSupportAction(_prev: SupportFormState, form: FormData): Promise<SupportFormState> {
@@ -29,6 +29,7 @@ export async function sendSupportAction(_prev: SupportFormState, form: FormData)
   });
   if (!result.ok) {
     if (result.kind === 'failed') return { formError: t.failed, values };
+    if (result.kind === 'rate_limited') return { formError: t.rateLimited(SUPPORT_HOURLY_LIMIT), values };
     const fieldErrors: SupportFormState['fieldErrors'] = {};
     for (const e of result.errors) fieldErrors[e.field] ??= t.errors[e.code];
     return { fieldErrors, values };

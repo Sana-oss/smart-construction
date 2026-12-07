@@ -6,6 +6,8 @@ export type SupportKind = (typeof SUPPORT_KINDS)[number];
 /** Sanity limits, the same as the database's (0061). */
 export const SUPPORT_MESSAGE_MIN = 10;
 export const SUPPORT_MESSAGE_MAX = 2000;
+/** Messages one user may send in an hour. The database enforces it (0062); this mirrors it for the message text only. */
+export const SUPPORT_HOURLY_LIMIT = 5;
 
 export type SupportErrorCode = 'kind_required' | 'too_short' | 'too_long';
 export type SupportField = 'kind' | 'message';

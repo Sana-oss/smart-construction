@@ -17,9 +17,11 @@ export interface SupportRow {
   createdAt: string;
 }
 
+/** 'refused': not a member of the project (RLS); 'rate_limited': the hourly limit of the database (0062). */
+export type SupportAddResult = 'saved' | 'refused' | 'rate_limited';
+
 export interface SupportStore {
-  /** false when the database refused (not a member of the project). */
-  add(projectId: string, kind: SupportKind, message: string): Promise<boolean>;
+  add(projectId: string, kind: SupportKind, message: string): Promise<SupportAddResult>;
   /** The caller's own messages, newest first. */
   listMine(limit: number): Promise<SupportRow[]>;
 }
@@ -27,7 +29,8 @@ export interface SupportStore {
 export type SendSupportResult =
   | { ok: true; mailed: boolean }
   | { ok: false; kind: 'invalid'; errors: { field: SupportField; code: SupportErrorCode }[] }
-  | { ok: false; kind: 'failed' };
+  | { ok: false; kind: 'failed' }
+  | { ok: false; kind: 'rate_limited' };
 
 export interface SupportNotice {
   /** The team's address (SUPPORT_EMAIL), or null when it is not set: then nothing is mailed. */
@@ -47,7 +50,9 @@ export async function sendSupportMessage(
   const checked = validateSupportMessage(input);
   if (!checked.ok) return { ok: false, kind: 'invalid', errors: checked.errors };
   try {
-    if (!(await store.add(projectId, checked.value.kind, checked.value.message))) return { ok: false, kind: 'failed' };
+    const added = await store.add(projectId, checked.value.kind, checked.value.message);
+    if (added === 'rate_limited') return { ok: false, kind: 'rate_limited' };
+    if (added !== 'saved') return { ok: false, kind: 'failed' };
   } catch {
     return { ok: false, kind: 'failed' };
   }
