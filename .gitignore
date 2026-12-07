@@ -9,3 +9,6 @@ coverage
 next-env.d.ts
 test-results
 playwright-report
+
+# Personal Claude Code instructions (e.g. the designer's copy of docs/designer/designer_claude_instructions.md)
+CLAUDE.local.md
