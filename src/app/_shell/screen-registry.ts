@@ -21,7 +21,7 @@ import { MEMBERS_PATH, SETTINGS_PATH, SHARE_PATH } from '@/modules/identity';
 import { visibleScreens, type GuideScreen, type GuideViewer, type ScreenAccess } from '@/modules/knowledge';
 import { CALCULATORS_PATH, MATERIALS_PATH, PRICES_PATH, REBAR_PATH, STOCK_PATH } from '@/modules/materials';
 import { WEEKLY_REPORT_PATH } from '@/modules/notifications';
-import { DESIGN_REFS_PATH, PHASES_PATH, PROJECT_HOME_PATH, PROJECTS_PATH } from '@/modules/projects';
+import { DESIGN_REFS_PATH, PHASES_PATH, PROJECT_HOME_PATH, PROJECTS_PATH, SITE_PATH } from '@/modules/projects';
 import { concretePath, issuesPath, READINESS_PATH } from '@/modules/quality';
 import { isFeatureEnabled, type FeatureFlag } from '@/platform/feature-flags';
 import { appGuideTextAr as t } from '../messages.ar';
@@ -61,6 +61,7 @@ export const APP_SCREENS: readonly GuideScreen[] = [
   screen('S30.1', t.documents, DOCUMENTS_PATH, 'member'),
   screen('S31.1', t.photos, PHOTOS_PATH, 'member'),
   screen('design-refs', t.designRefs, DESIGN_REFS_PATH, 'member'),
+  screen('project-site', t.site, SITE_PATH, 'member'),
   screen('S08.1', t.projects, PROJECTS_PATH, 'member'),
   screen('S03.1', t.members, MEMBERS_PATH, 'owner'),
   screen('S05.1', t.share, SHARE_PATH, 'owner'),

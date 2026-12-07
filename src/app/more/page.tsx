@@ -7,7 +7,7 @@ import { BUDGET_PATH, CASHFLOW_PATH, SYNC_PATH } from '@/modules/finance';
 import { getMarketReviewView, MARKET_REVIEW_PATH, marketTextAr, PRICES_PATH } from '@/modules/materials';
 import { getSignedInUserId, MEMBERS_PATH, SETTINGS_PATH, SHARE_PATH, SIGN_IN_PATH, SignOutButton } from '@/modules/identity';
 import { WEEKLY_REPORT_PATH } from '@/modules/notifications';
-import { DESIGN_REFS_PATH, getMyProject, PROJECTS_PATH, SETUP_DETAILS_PATH } from '@/modules/projects';
+import { DESIGN_REFS_PATH, getMyProject, PROJECTS_PATH, SETUP_DETAILS_PATH, SITE_PATH } from '@/modules/projects';
 import { isFeatureEnabled } from '@/platform/feature-flags';
 import { BottomNav } from '../_shell/BottomNav';
 import { InstallPrompt } from '../_shell/InstallPrompt';
@@ -59,6 +59,8 @@ export default async function MorePage() {
             {access.canSeeMoney && row(PRICES_PATH, t.prices, t.pricesNote)}
             {/* Engineering review §5.4: the design references, for every member. */}
             {row(DESIGN_REFS_PATH, t.designRefs, t.designRefsNote)}
+            {/* FR-PRJ-07: where the plot is, for every member (the owner sets it). */}
+            {row(SITE_PATH, t.site, t.siteNote)}
             {row(DOCUMENTS_PATH, t.documents, t.documentsNote)}
             {row(PHOTOS_PATH, t.photos, t.photosNote)}
             {access.isOwner && row(SHARE_PATH, t.share, t.shareNote)}

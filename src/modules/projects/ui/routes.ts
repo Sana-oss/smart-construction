@@ -15,6 +15,9 @@ export const PHASES_PATH = '/phases';
 /** The project's design references (engineering review §5.4): read by every member, edited by the owner. */
 export const DESIGN_REFS_PATH = '/project-design';
 export const DESIGN_REFS_EDIT_PATH = '/project-design/edit';
+/** Where the plot is, on a map (FR-PRJ-07): read by every member, set by the owner. */
+export const SITE_PATH = '/project-site';
+export const SITE_EDIT_PATH = '/project-site/edit';
 export const phasePath = (phaseId: string) => `/phases/${phaseId}`;
 /** One phase's status and dates form (FR-PRJ-03); the phase page itself shows its tasks (FR-PRJ-04). */
 export const phaseSchedulePath = (phaseId: string) => `/phases/${phaseId}/schedule`;
