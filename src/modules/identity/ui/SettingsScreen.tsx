@@ -21,6 +21,8 @@ interface Props {
   syncHref: string | null;
   /** «تطبيق ركيزة على هاتفك»: its note and its state (worked out in the browser), or null when the flag 'offline' is off. */
   install: { note: ReactNode; value: ReactNode } | null;
+  /** «الدعم والتواصل» (FR-NTF-08), or null when the user has no open project (a message is kept with its project). */
+  supportHref: string | null;
 }
 
 function Row({ title, note, value, href }: { title: string; note: ReactNode; value: ReactNode; href?: string }) {
@@ -45,7 +47,7 @@ function Row({ title, note, value, href }: { title: string; note: ReactNode; val
   );
 }
 
-export function SettingsScreen({ backHref, weeklyReport, syncHref, install }: Props) {
+export function SettingsScreen({ backHref, weeklyReport, syncHref, install, supportHref }: Props) {
   const r = t.rows;
   const alert = (on: boolean | undefined) => (weeklyReport ? (on ? t.on : t.off) : t.ownerOnly);
   return (
@@ -102,6 +104,7 @@ export function SettingsScreen({ backHref, weeklyReport, syncHref, install }: Pr
           <ul className={styles.list} aria-label={t.account}>
             <Row title={t.accountRow.title} note={t.accountRow.note} value={t.accountRow.open} href={ACCOUNT_PATH} />
             <Row title={t.aboutRow.title} note={t.aboutRow.note} value={t.aboutRow.open} href={ABOUT_PATH} />
+            {supportHref && <Row title={t.supportRow.title} note={t.supportRow.note} value={t.supportRow.open} href={supportHref} />}
           </ul>
           <SignOutButton />
         </section>

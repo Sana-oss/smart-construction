@@ -6,7 +6,7 @@ import { ASSISTANT_PATH } from '@/modules/knowledge';
 import { BUDGET_PATH, CASHFLOW_PATH, SYNC_PATH } from '@/modules/finance';
 import { getMarketReviewView, MARKET_REVIEW_PATH, marketTextAr, PRICES_PATH } from '@/modules/materials';
 import { getSignedInUserId, MEMBERS_PATH, SETTINGS_PATH, SHARE_PATH, SIGN_IN_PATH, SignOutButton } from '@/modules/identity';
-import { WEEKLY_REPORT_PATH } from '@/modules/notifications';
+import { SUPPORT_PATH, WEEKLY_REPORT_PATH } from '@/modules/notifications';
 import { DESIGN_REFS_PATH, getMyProject, PROJECTS_PATH, SETUP_DETAILS_PATH, SITE_PATH } from '@/modules/projects';
 import { isFeatureEnabled } from '@/platform/feature-flags';
 import { BottomNav } from '../_shell/BottomNav';
@@ -71,6 +71,8 @@ export default async function MorePage() {
             {/* 3.20: install on the home screen, for every member (shown only where the phone can install). */}
             {offline && <InstallPrompt className={`${styles.row} ${styles.install}`} />}
             {review && row(MARKET_REVIEW_PATH, marketTextAr.review.moreLink, marketTextAr.review.moreNote(review.pending.length))}
+            {/* FR-NTF-08: a message to the team, for every member. */}
+            {row(SUPPORT_PATH, t.support, t.supportNote)}
             {row(SETTINGS_PATH, t.settings, t.settingsNote)}
           </div>
           <div className={styles.account}>

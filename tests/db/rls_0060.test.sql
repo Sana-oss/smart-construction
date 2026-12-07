@@ -3,9 +3,9 @@
 reset role;
 
 insert into auth.users(id, email, raw_user_meta_data) values
-  ('00000000-0000-0000-0000-0000000060a1', '2189600000001@phone.rakeeza.invalid', '{"full_name":"م. الموقع","nationality":"libyan","national_id":"119960000001"}'),
-  ('00000000-0000-0000-0000-0000000060a3', '2189600000003@phone.rakeeza.invalid', '{"full_name":"غريب الموقع","nationality":"libyan","national_id":"119960000003"}'),
-  ('00000000-0000-0000-0000-0000000060a4', '2189600000004@phone.rakeeza.invalid', '{"full_name":"مالك الموقع","nationality":"libyan","national_id":"119960000004"}');
+  ('00000000-0000-0000-0000-0000000060a1', '2189106000001@phone.rakeeza.invalid', '{"full_name":"م. الموقع","nationality":"libyan","national_id":"119910600001"}'),
+  ('00000000-0000-0000-0000-0000000060a3', '2189106000003@phone.rakeeza.invalid', '{"full_name":"غريب الموقع","nationality":"libyan","national_id":"119910600003"}'),
+  ('00000000-0000-0000-0000-0000000060a4', '2189106000004@phone.rakeeza.invalid', '{"full_name":"مالك الموقع","nationality":"libyan","national_id":"119910600004"}');
 
 set role authenticated;
 set app.uid = '00000000-0000-0000-0000-0000000060a4';
@@ -16,7 +16,7 @@ begin
     '[{"position":1,"name":"التحضير والحفر والأساسات","status":"in_progress"},
       {"position":2,"name":"الهيكل الخرساني","status":"not_started"}]'::jsonb, false);
   perform set_config('test.project', v_project::text, false);
-  perform add_project_member(v_project, '2189600000001@phone.rakeeza.invalid', 'engineer');
+  perform add_project_member(v_project, '2189106000001@phone.rakeeza.invalid', 'engineer');
 end $$;
 
 -- 1. The owner saves the pin; who and when are stamped by the database; ranges are checked
