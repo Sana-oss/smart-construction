@@ -131,6 +131,15 @@ export function ExpenseList({ projectName, list, phases, homeHref, notice = null
               <p>{expenseCountAr(list.results ? list.results.count : list.month.count)}</p>
             </div>
 
+            {/* «التصفية والبحث» (S13.2) sits above the list, not under its up to 50 rows: the owner looking for one expense
+                reaches the search without scrolling the whole list (UX review of the expenses screen, 7 Dec 2026). */}
+            <Link href={filterHref} className={styles.quickLink}>
+              <span className={styles.rowText}>
+                <strong>{tf.open}</strong>
+                <small>{tf.openNote}</small>
+              </span>
+            </Link>
+
             {filtered && list.items.length === 0 && (
               <div className={styles.empty}>
                 <strong>{tf.noResults}</strong>
@@ -185,22 +194,13 @@ export function ExpenseList({ projectName, list, phases, homeHref, notice = null
               </p>
             )}
 
-            {/* Design S13.1 quick links: «التصفية والبحث» opens S13.2 with the filter in use. */}
-            <nav className={styles.quickLinks} aria-label={tf.open}>
-              <Link href={filterHref} className={styles.quickLink}>
-                <span className={styles.rowText}>
-                  <strong>{tf.open}</strong>
-                  <small>{tf.openNote}</small>
-                </span>
-              </Link>
-              {/* FR-FIN-05: not in design S13.1; added with the report (decision of 21 Nov 2026). */}
-              <Link href={EXPENSES_REPORT_PATH} className={styles.quickLink}>
-                <span className={styles.rowText}>
-                  <strong>{reportTextAr.open}</strong>
-                  <small>{reportTextAr.openNote}</small>
-                </span>
-              </Link>
-            </nav>
+            {/* FR-FIN-05: not in design S13.1; added with the report (decision of 21 Nov 2026). */}
+            <Link href={EXPENSES_REPORT_PATH} className={styles.quickLink}>
+              <span className={styles.rowText}>
+                <strong>{reportTextAr.open}</strong>
+                <small>{reportTextAr.openNote}</small>
+              </span>
+            </Link>
           </>
         )}
       </div>
