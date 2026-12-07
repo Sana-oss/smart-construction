@@ -12,6 +12,8 @@ import type { PhaseTask } from '../application/tasks';
 import { supabaseTaskGateway } from '../infra/supabase-task-gateway';
 import { getDesignRefs } from '../application/design-refs';
 import { supabaseDesignRefsStore } from '../infra/supabase-design-refs-store';
+import { getSiteLocation } from '../application/site-location';
+import { supabaseSiteLocationStore } from '../infra/supabase-site-location-store';
 import { PROJECTS_PATH } from './routes';
 
 /**
@@ -54,4 +56,9 @@ export async function getProjectTasks(projectId: string): Promise<PhaseTask[]> {
 /** The project's design references (§5.4), or null when none were saved. */
 export async function getDesignRefsView(projectId: string) {
   return getDesignRefs(supabaseDesignRefsStore(await createServerSupabase()), projectId);
+}
+
+/** Where the plot is (FR-PRJ-07), or null when no pin was saved. */
+export async function getSiteLocationView(projectId: string) {
+  return getSiteLocation(supabaseSiteLocationStore(await createServerSupabase()), projectId);
 }

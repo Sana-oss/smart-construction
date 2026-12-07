@@ -4,8 +4,9 @@
 //     tricking an owner into pressing "confirm" on a hidden page).
 //   X-Content-Type-Options: the browser must not guess a file's type (an uploaded "image" run as a script).
 //   Referrer-Policy: other sites learn only our address, not the page the owner came from.
-//   Permissions-Policy: the app asks for the camera (receipt and site photos) and, since 27 Nov 2026, the microphone (voice fill-in
-//     of the quick expense), both for this site only; nothing else.
+//   Permissions-Policy: the app asks for the camera (receipt and site photos), since 27 Nov 2026 the microphone (voice fill-in
+//     of the quick expense) and, since 7 Dec 2026, the location («موقعي الحالي» on «موقع الأرض», FR-PRJ-07, only when pressed),
+//     all for this site only; nothing else.
 // A full Content-Security-Policy for scripts is not set here: Next.js needs a per-request nonce for it,
 // which is a separate, larger change.
 const securityHeaders = [
@@ -13,7 +14,7 @@ const securityHeaders = [
   { key: 'Content-Security-Policy', value: "frame-ancestors 'none'" },
   { key: 'X-Content-Type-Options', value: 'nosniff' },
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
-  { key: 'Permissions-Policy', value: 'camera=(self), microphone=(self), geolocation=()' },
+  { key: 'Permissions-Policy', value: 'camera=(self), microphone=(self), geolocation=(self)' },
 ];
 
 import { readFileSync } from 'node:fs';

@@ -1,0 +1,66 @@
+/* Where the plot is (FR-PRJ-07): the map box and its pin. The rest of the screen uses wizard.module.css. */
+
+.map {
+  block-size: 280px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  overflow: hidden;
+  /* Leaflet's own layers use z-index up to 1000; keep them under the app's bottom bar and dialogs. */
+  isolation: isolate;
+  background: var(--color-surface);
+}
+
+.mapNote {
+  padding: var(--space-4);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-card);
+  font-size: 14px;
+  color: var(--color-text-muted);
+}
+
+/* The pin: a drop-shaped mark in the brand colour, its point on the place (iconAnchor at the bottom centre). */
+.pin {
+  /* Placed by Leaflet (its transform); no look of its own. */
+  background: none;
+  border: 0;
+}
+
+.pinShape {
+  display: block;
+  box-sizing: border-box;
+  inline-size: 28px;
+  block-size: 28px;
+  border: 3px solid var(--color-text);
+  border-radius: 50% 50% 50% 0;
+  background: var(--color-primary);
+  transform-origin: center;
+  rotate: -45deg;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.4);
+}
+
+.coords {
+  font-variant-numeric: tabular-nums;
+}
+
+.row {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.row > * {
+  flex: 1 1 0%;
+  min-inline-size: 0;
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.links a {
+  color: var(--color-accent);
+  min-block-size: 44px;
+  display: inline-flex;
+  align-items: center;
+}
