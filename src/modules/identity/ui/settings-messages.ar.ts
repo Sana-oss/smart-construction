@@ -23,6 +23,7 @@ export const settingsTextAr = {
   account: 'الحساب',
   accountRow: { title: 'حسابي', note: 'الاسم ورقم الهاتف وكلمة المرور', open: 'فتح' },
   aboutRow: { title: 'عن ركيزة', note: 'ما يفعله النظام وما لا يفعله، ورقم النسخة', open: 'فتح' },
+  supportRow: { title: 'الدعم والتواصل', note: 'مشكلة أو اقتراح أو سؤال لفريق ركيزة', open: 'فتح' },
 } as const;
 
 // «عن ركيزة» (owner's decisions of 6 Dec 2026). The safety note is the wording of docs/engineer_review_request.md (owner's choice);

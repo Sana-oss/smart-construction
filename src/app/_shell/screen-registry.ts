@@ -20,7 +20,7 @@ import {
 import { MEMBERS_PATH, SETTINGS_PATH, SHARE_PATH } from '@/modules/identity';
 import { visibleScreens, type GuideScreen, type GuideViewer, type ScreenAccess } from '@/modules/knowledge';
 import { CALCULATORS_PATH, MATERIALS_PATH, PRICES_PATH, REBAR_PATH, STOCK_PATH } from '@/modules/materials';
-import { WEEKLY_REPORT_PATH } from '@/modules/notifications';
+import { SUPPORT_PATH, WEEKLY_REPORT_PATH } from '@/modules/notifications';
 import { DESIGN_REFS_PATH, PHASES_PATH, PROJECT_HOME_PATH, PROJECTS_PATH, SITE_PATH } from '@/modules/projects';
 import { concretePath, issuesPath, READINESS_PATH } from '@/modules/quality';
 import { isFeatureEnabled, type FeatureFlag } from '@/platform/feature-flags';
@@ -67,6 +67,7 @@ export const APP_SCREENS: readonly GuideScreen[] = [
   screen('S05.1', t.share, SHARE_PATH, 'owner'),
   screen('weekly-report', t.weeklyReport, WEEKLY_REPORT_PATH, 'owner'),
   screen('S04.1', t.settings, SETTINGS_PATH, 'member'),
+  screen('support', t.support, SUPPORT_PATH, 'member'),
   screen('S33.1', t.sync, SYNC_PATH, 'write', 'offline'),
   // Phase B (2 Dec 2026): the guided tour, so «كيف أستعمل التطبيق؟» can open it.
   screen('tour', t.tour, TOUR_PATH, 'member', 'tour'),

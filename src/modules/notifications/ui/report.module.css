@@ -6,6 +6,8 @@
   min-block-size: calc(100dvh - var(--bottom-nav-space, 0px));
   max-inline-size: 640px;
   margin-inline: auto;
+  /* The page scrolls as a whole: keep its last line above the fixed bottom navigation (as in members.module.css). */
+  margin-block-end: var(--bottom-nav-space, 0px);
   background: var(--color-surface);
 }
 

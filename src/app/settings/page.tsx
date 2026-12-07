@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation';
 import { getSignedInUserId, SettingsScreen, settingsTextAr, SIGN_IN_PATH } from '@/modules/identity';
 import { SYNC_PATH } from '@/modules/finance';
-import { getWeeklyReportSettings, WEEKLY_REPORT_PATH } from '@/modules/notifications';
+import { getWeeklyReportSettings, SUPPORT_PATH, WEEKLY_REPORT_PATH } from '@/modules/notifications';
 import { getMyAccess, getMyProject } from '@/modules/projects';
 import { isFeatureEnabled } from '@/platform/feature-flags';
 import { BottomNav } from '../_shell/BottomNav';
@@ -36,6 +36,7 @@ export default async function SettingsPage() {
         }
         syncHref={offlineOn ? SYNC_PATH : null}
         install={offlineOn ? { note: <InstallNote />, value: <InstallValue /> } : null}
+        supportHref={access ? SUPPORT_PATH : null}
       />
       <BottomNav active="more" />
     </>
