@@ -3,9 +3,9 @@
 reset role;
 
 insert into auth.users(id, email, raw_user_meta_data) values
-  ('00000000-0000-0000-0000-0000000061a1', '2189610000001@phone.rakeeza.invalid', '{"full_name":"م. الدعم","nationality":"libyan","national_id":"119961000001"}'),
-  ('00000000-0000-0000-0000-0000000061a3', '2189610000003@phone.rakeeza.invalid', '{"full_name":"غريب الدعم","nationality":"libyan","national_id":"119961000003"}'),
-  ('00000000-0000-0000-0000-0000000061a4', '2189610000004@phone.rakeeza.invalid', '{"full_name":"مالك الدعم","nationality":"libyan","national_id":"119961000004"}');
+  ('00000000-0000-0000-0000-0000000061a1', '2189106100001@phone.rakeeza.invalid', '{"full_name":"م. الدعم","nationality":"libyan","national_id":"119910610001"}'),
+  ('00000000-0000-0000-0000-0000000061a3', '2189106100003@phone.rakeeza.invalid', '{"full_name":"غريب الدعم","nationality":"libyan","national_id":"119910610003"}'),
+  ('00000000-0000-0000-0000-0000000061a4', '2189106100004@phone.rakeeza.invalid', '{"full_name":"مالك الدعم","nationality":"libyan","national_id":"119910610004"}');
 
 set role authenticated;
 set app.uid = '00000000-0000-0000-0000-0000000061a4';
@@ -16,7 +16,7 @@ begin
     '[{"position":1,"name":"التحضير والحفر والأساسات","status":"in_progress"},
       {"position":2,"name":"الهيكل الخرساني","status":"not_started"}]'::jsonb, false);
   perform set_config('test.project', v_project::text, false);
-  perform add_project_member(v_project, '2189610000001@phone.rakeeza.invalid', 'engineer');
+  perform add_project_member(v_project, '2189106100001@phone.rakeeza.invalid', 'engineer');
 end $$;
 
 -- 1. The owner sends a message; sender and time are stamped by the database; the checks hold; no update or delete

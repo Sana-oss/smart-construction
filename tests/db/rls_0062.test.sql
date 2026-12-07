@@ -3,8 +3,8 @@
 reset role;
 
 insert into auth.users(id, email, raw_user_meta_data) values
-  ('00000000-0000-0000-0000-0000000062a1', '2189620000001@phone.rakeeza.invalid', '{"full_name":"م. الحد","nationality":"libyan","national_id":"119962000001"}'),
-  ('00000000-0000-0000-0000-0000000062a4', '2189620000004@phone.rakeeza.invalid', '{"full_name":"مالك الحد","nationality":"libyan","national_id":"119962000004"}');
+  ('00000000-0000-0000-0000-0000000062a1', '2189106200001@phone.rakeeza.invalid', '{"full_name":"م. الحد","nationality":"libyan","national_id":"119910620001"}'),
+  ('00000000-0000-0000-0000-0000000062a4', '2189106200004@phone.rakeeza.invalid', '{"full_name":"مالك الحد","nationality":"libyan","national_id":"119910620004"}');
 
 set role authenticated;
 set app.uid = '00000000-0000-0000-0000-0000000062a4';
@@ -15,7 +15,7 @@ begin
     '[{"position":1,"name":"التحضير والحفر والأساسات","status":"in_progress"},
       {"position":2,"name":"الهيكل الخرساني","status":"not_started"}]'::jsonb, false);
   perform set_config('test.project', v_project::text, false);
-  perform add_project_member(v_project, '2189620000001@phone.rakeeza.invalid', 'engineer');
+  perform add_project_member(v_project, '2189106200001@phone.rakeeza.invalid', 'engineer');
 end $$;
 
 -- 1. Five messages within the hour are accepted; the sixth is refused with RK429
