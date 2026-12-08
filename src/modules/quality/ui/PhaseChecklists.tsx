@@ -4,6 +4,7 @@
 
 import Link from 'next/link';
 import type { ChecklistWithProgress } from '../application/checklists';
+import { checklistBar } from '../domain/checklist';
 import { BackIcon } from './icons';
 import { checklistTextAr } from './messages.ar';
 import { checklistPath, newChecklistPath } from './routes';
@@ -38,8 +39,10 @@ export function PhaseChecklists({ phase, checklists, backHref }: Props) {
           </div>
         ) : (
           <ul className={styles.list} aria-label={t.title}>
-            {checklists.map(({ checklist, progress }) => (
-              <li key={checklist.id} className={styles.listRow}>
+            {checklists.map(({ checklist, progress }) => {
+              const bar = checklistBar(progress);
+              return (
+              <li key={checklist.id} className={`${styles.listRow} ${styles.barRow}`}>
                 <Link href={checklistPath(checklist.id)} className={`${styles.rowText} ${styles.rowLink}`} aria-label={t.open(checklist.title)}>
                   <strong>{checklist.title}</strong>
                   <small>
@@ -48,8 +51,14 @@ export function PhaseChecklists({ phase, checklists, backHref }: Props) {
                   </small>
                 </Link>
                 <span className={styles.rowValue}>{checklist.status === 'completed' ? t.completed : `${progress.checked}/${progress.total}`}</span>
+                {/* The row's words already say the counts: the bar is a picture of them, hidden from screen readers. */}
+                <span className={styles.checkBar} aria-hidden="true">
+                  <i style={{ inlineSize: `${bar.okPct}%` }} />
+                  {bar.issuePct > 0 && <i data-issue="" style={{ inlineSize: `${bar.issuePct}%` }} />}
+                </span>
               </li>
-            ))}
+              );
+            })}
           </ul>
         )}
         <p className={styles.hint}>{checklistTextAr.engineerNote}</p>
