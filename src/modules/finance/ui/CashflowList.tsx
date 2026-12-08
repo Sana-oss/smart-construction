@@ -2,10 +2,12 @@
 // Server Component: every number comes from the finance domain (currentLiquidity, cashflowOutlook); this file only
 // displays them (rule R5). The design's card shows «السيولة الحالية» and the 30-day totals; the line
 // «الرصيد المتوقع بعد 30 يومًا» is S18.1's figure, shown here too so the owner sees it where the data is entered.
+// Above the list, the «رصيدك خلال 30 يومًا» chart (BalanceChart; decision of 8 Dec 2026).
 
 import Link from 'next/link';
 import { formatAmount, type Money } from '@/shared-kernel';
 import type { CashflowView } from '../application/cashflow';
+import { BalanceChart } from './BalanceChart';
 import { DeleteMovementButton } from './DeleteMovementButton';
 import { BackIcon } from './icons';
 import { cashflowTextAr as t, expenseTextAr } from './messages.ar';
@@ -87,6 +89,9 @@ export function CashflowList({ view, backHref, notice = null }: Props) {
             {t.overdue(overdue)}
           </p>
         )}
+
+        {/* With no movement at all, the empty state below already says so; the chart would repeat it. */}
+        {view.path && view.items.length > 0 && <BalanceChart path={view.path} />}
 
         {view.items.length === 0 ? (
           <div className={styles.empty}>
