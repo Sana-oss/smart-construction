@@ -613,6 +613,77 @@ ul.list {
   background: repeating-linear-gradient(135deg, var(--color-accent) 0 6px, var(--color-secondary) 6px 10px);
 }
 
+/* The «الصرف شهرًا بشهر» chart of S15.1 (decision of 8 Dec 2026): one column per month in the same card style. The row
+   runs right to left on its own (the page is RTL), so the oldest month is at the right. Columns grow from the bottom. */
+.monthsSummary {
+  margin-block: var(--space-1) var(--space-3);
+  font-size: 14px;
+  line-height: 22px;
+}
+
+.monthsPlot {
+  display: flex;
+  gap: var(--space-2);
+  align-items: stretch;
+  padding-block-start: var(--space-2);
+  border-block-end: 1px solid color-mix(in srgb, var(--color-border) 40%, transparent);
+}
+
+.monthsCol {
+  flex: 1 1 0;
+  min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.monthsValue {
+  font-size: 12px;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The space a column can fill: the full height is the highest month. */
+.monthsBar {
+  display: flex;
+  align-items: flex-end;
+  inline-size: 100%;
+  max-inline-size: 32px;
+  block-size: 112px;
+}
+
+.monthsBar > i {
+  display: block;
+  inline-size: 100%;
+  min-block-size: 3px;
+  border-start-start-radius: 6px;
+  border-start-end-radius: 6px;
+  background: var(--color-accent);
+}
+
+/* A month with no expense: a flat line on the base, not a missing column. */
+.monthsBar > i[data-empty] {
+  background: color-mix(in srgb, var(--color-border) 21%, transparent);
+}
+
+/* The current month, not finished: striped, and said in the note under the chart. */
+.monthsBar > i[data-current] {
+  background: repeating-linear-gradient(135deg, var(--color-accent) 0 6px, color-mix(in srgb, var(--color-accent) 35%, transparent) 6px 10px);
+}
+
+.monthsName {
+  margin-block-end: var(--space-2);
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+.monthsPlot + .chartNote {
+  margin-block-start: var(--space-2);
+}
+
 @media print {
   .chart {
     break-inside: avoid;
