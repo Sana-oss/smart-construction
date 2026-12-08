@@ -20,37 +20,36 @@ function rows(alloc: Record<string, string | null>, spent: Record<string, string
 }
 
 describe('phaseChart (S15.2, the allocated against spent chart)', () => {
-  it('measures every bar against the largest amount of any phase', () => {
-    const chart = phaseChart(rows({ [A]: '100000', [B]: '50000', [C]: '20000' }, { [A]: '25000', [B]: '50000' }));
-    expect(chart.scale.toFixed(3)).toBe('100000.000');
+  it('fills each bar with the share of its own allocation spent', () => {
+    const chart = phaseChart(rows({ [A]: '60000', [B]: '50000', [C]: '20000' }, { [A]: '58000', [B]: '12000' }));
     expect(chart.bars).toEqual([
-      { phaseId: A, allocatedPct: 100, spentPct: 25, over: false },
-      { phaseId: B, allocatedPct: 50, spentPct: 50, over: false },
-      { phaseId: C, allocatedPct: 20, spentPct: 0, over: false },
+      { phaseId: A, fillPct: 96.7, over: false },
+      { phaseId: B, fillPct: 24, over: false },
+      { phaseId: C, fillPct: 0, over: false },
     ]);
   });
 
-  it('lets spending over the allocation set the scale, and keeps the plan’s FR-FIN-11 warning', () => {
-    const chart = phaseChart(rows({ [A]: '40000', [B]: '20000' }, { [A]: '50000', [B]: '21000' }));
-    expect(chart.scale.toFixed(3)).toBe('50000.000');
-    expect(chart.bars[0]).toEqual({ phaseId: A, allocatedPct: 80, spentPct: 100, over: true });
-    // 21000 is 5% over 20000: within D5, so no warning.
-    expect(chart.bars[1]).toEqual({ phaseId: B, allocatedPct: 40, spentPct: 42, over: false });
+  it('stops the fill at a full bar and keeps the plan’s FR-FIN-11 warning', () => {
+    const chart = phaseChart(rows({ [A]: '140000', [B]: '20000' }, { [A]: '161000', [B]: '21000' }));
+    expect(chart.bars[0]).toEqual({ phaseId: A, fillPct: 100, over: true });
+    // 21000 is 5% over 20000: a full bar, but within D5, so no warning.
+    expect(chart.bars[1]).toEqual({ phaseId: B, fillPct: 100, over: false });
   });
 
-  it('shows a phase with spending but no allocation, and leaves out a phase with neither', () => {
+  it('shows a phase with spending but no allocation without a fill, and leaves out a phase with neither', () => {
     const chart = phaseChart(rows({ [A]: '30000' }, { [B]: '10000' }));
-    expect(chart.bars.map((b) => b.phaseId)).toEqual([A, B]);
-    expect(chart.bars[1]).toEqual({ phaseId: B, allocatedPct: null, spentPct: 33.3, over: false });
+    expect(chart.bars).toEqual([
+      { phaseId: A, fillPct: 0, over: false },
+      { phaseId: B, fillPct: null, over: false },
+    ]);
+  });
+
+  it('treats a zero allocation as none', () => {
+    expect(phaseChart(rows({ [A]: '0' }, {})).bars).toEqual([]);
+    expect(phaseChart(rows({ [A]: '0' }, { [A]: '500' })).bars).toEqual([{ phaseId: A, fillPct: null, over: false }]);
   });
 
   it('draws nothing when no phase has an allocation or spending', () => {
-    const chart = phaseChart(rows({}, {}));
-    expect(chart.bars).toEqual([]);
-    expect(chart.scale.isZero()).toBe(true);
-  });
-
-  it('draws nothing when the only allocations are zero and nothing is spent', () => {
-    expect(phaseChart(rows({ [A]: '0' }, {})).bars).toEqual([]);
+    expect(phaseChart(rows({}, {})).bars).toEqual([]);
   });
 });

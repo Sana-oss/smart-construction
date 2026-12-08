@@ -527,118 +527,90 @@ ul.list {
   border-radius: 12px;
 }
 
-/* The «المخصص مقابل المصروف» chart of S15.2 (decision of 8 Dec 2026). Logical properties only, so it runs right to left.
-   Contrast against the card (#525454): the outline #b6baba is 3.9:1 and the bar #90aafc 3.4:1, above the 3:1 graphics need. */
+/* The «المخصص مقابل المصروف» chart of S15.2 (decision of 8 Dec 2026), in the design prototype's own chart style
+   (S15.1 «توزيع مصروفات نوفمبر»: .chart, .chart-row, .progress). Logical properties only, so it runs right to left.
+   The track is the prototype's: --color-border at 21% on the card. */
 .chart {
-  margin: 0;
   padding: var(--space-4);
-  border: 1px solid rgb(255 255 255 / 0.094);
+  border: 1px solid rgb(255 255 255 / 0.125);
   border-radius: 16px;
   background: var(--color-card);
 }
 
-.chart figcaption {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  margin-block-end: var(--space-4);
-}
-
 .chartTitle {
+  margin-block-end: var(--space-1);
   font-size: 16px;
+  line-height: 24px;
 }
 
-.chartLegend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2) var(--space-4);
+.chartNote {
   font-size: 12px;
   color: var(--color-text-muted);
 }
 
-.chartLegend span {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-}
-
-.chartLegend i {
-  display: inline-block;
-  inline-size: 16px;
-  block-size: 10px;
-  border-radius: 3px;
-}
-
-.keyAllocated {
-  border: 2px solid var(--color-border);
-}
-
-.keySpent {
-  background: var(--color-accent);
-}
-
-.keyOver,
-.chartSpent[data-over] {
-  background: repeating-linear-gradient(135deg, var(--color-accent) 0 5px, var(--color-text) 5px 8px);
-}
-
 .chartRows {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
   list-style: none;
   margin: 0;
   padding: 0;
 }
 
 .chartRow {
+  margin-block-start: var(--space-4);
+}
+
+/* The name at the start, the amount at the end (the prototype's .chart-row > div). */
+.chartLine {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  font-size: 14px;
+  line-height: 20px;
 }
 
 .chartName {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  font-size: 14px;
+}
+
+.chartAmount {
+  flex: none;
+}
+
+.chartAmount small {
+  font-size: 12px;
+  color: var(--color-text-muted);
 }
 
 .chartOverTag {
-  padding-inline: var(--space-2);
-  border: 1px solid var(--color-accent);
+  padding: 0 var(--space-2);
   border-radius: 8px;
+  background: var(--color-accent);
+  color: var(--color-bg);
   font-size: 12px;
+  line-height: 18px;
 }
 
-/* One track per phase: the outlined box is the allocation, the filled bar the spending. Both start at the inline start. */
+/* The prototype's .chart .progress: 8px, rounded, the fill in the light accent. */
 .chartTrack {
-  position: relative;
   display: block;
-  block-size: 22px;
+  block-size: 8px;
+  margin-block-start: var(--space-2);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--color-border) 21%, transparent);
+  overflow: hidden;
 }
 
-.chartAllocated {
-  position: absolute;
-  inset-block: 0;
-  inset-inline-start: 0;
-  border: 2px solid var(--color-border);
-  border-radius: 6px;
-}
-
-.chartSpent {
-  position: absolute;
-  inset-block: 6px;
-  inset-inline-start: 0;
-  min-inline-size: 2px;
-  border-radius: 3px;
+.chartTrack > i {
+  display: block;
+  block-size: 100%;
+  border-radius: 8px;
   background: var(--color-accent);
 }
 
-.chartScale {
-  margin-block-start: var(--space-4);
-  font-size: 12px;
-  color: var(--color-text-muted);
+.chartTrack > i[data-over] {
+  background: repeating-linear-gradient(135deg, var(--color-accent) 0 6px, var(--color-secondary) 6px 10px);
 }
 
 @media print {

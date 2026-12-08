@@ -35,9 +35,8 @@ describe('getBudgetView (S15.1, S15.2)', () => {
     ]);
     expect(v.plan.unassigned.toFixed(3)).toBe('250.000');
     expect(v.plan.forPhases.toFixed(3)).toBe('427500.000');
-    // The chart: A's spending (70,000) sets the scale; B has neither an allocation nor spending, so it has no bar.
-    expect(v.chart.scale.toFixed(3)).toBe('70000.000');
-    expect(v.chart.bars).toEqual([{ phaseId: A, allocatedPct: 85.7, spentPct: 100, over: true }]);
+    // The chart: A spent past its allocation (a full bar, with the warning); B has neither, so it has no bar.
+    expect(v.chart.bars).toEqual([{ phaseId: A, fillPct: 100, over: true }]);
   });
 });
 
