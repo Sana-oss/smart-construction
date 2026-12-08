@@ -1,6 +1,7 @@
 import { addMoney, isUuid, toDb } from '@/shared-kernel';
 import { budgetPlan, sumByPhase, validateAllocations, type AllocationError, type AllocationInput, type Allocations, type BudgetPlan } from '../domain/allocation';
 import { budgetSummary, totalSpent, type BudgetSummary } from '../domain/budget';
+import { phaseChart, type PhaseChart } from '../domain/phase-chart';
 import type { ExpenseFailure } from './expense-gateway';
 
 // Use cases: the budget plan (design S15.1 «ميزانية المشروع», S15.2 «توزيع الميزانية»; FR-FIN-11; 3.16 financial part,
@@ -29,6 +30,8 @@ export interface BudgetView {
   summary: BudgetSummary;
   /** S15.2: the allocation and spending of each phase, and the warnings. */
   plan: BudgetPlan;
+  /** S15.2: the allocated against spent chart, drawn from the plan's rows (decision of 8 Dec 2026). */
+  chart: PhaseChart;
 }
 
 export async function getBudgetView(store: BudgetStore, project: ProjectBudget): Promise<BudgetView> {
@@ -40,10 +43,8 @@ export async function getBudgetView(store: BudgetStore, project: ProjectBudget):
   const allocations: Allocations = new Map(project.phases.map((p) => [p.id, null]));
   const parsed = validateAllocations(Object.fromEntries(stored), project.phases.map((p) => p.id));
   if (parsed.ok) for (const [id, amount] of parsed.value) allocations.set(id, amount);
-  return {
-    summary,
-    plan: budgetPlan({ phases: project.phases, allocations, spentByPhase: byPhase, total: project.totalBudgetLyd, contingency: summary.contingency }),
-  };
+  const plan = budgetPlan({ phases: project.phases, allocations, spentByPhase: byPhase, total: project.totalBudgetLyd, contingency: summary.contingency });
+  return { summary, plan, chart: phaseChart(plan.rows) };
 }
 
 export type SaveAllocationsResult =
