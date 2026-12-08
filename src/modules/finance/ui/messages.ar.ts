@@ -397,6 +397,17 @@ export const budgetTextAr = {
     backToBudget: 'العودة للميزانية',
     saved: 'حُفظ توزيع الميزانية.',
     deviationNote: 'التنبيه حين يزيد مصروف المرحلة على مخصصها بأكثر من 10%. هذه نسبة مؤقتة (القرار D5).',
+    /** The allocated against spent chart (decision of 8 Dec 2026). The numbers themselves stay in the list below it. */
+    chart: {
+      title: 'المخصص مقابل المصروف',
+      legendAllocated: 'المخصص',
+      legendSpent: 'المصروف',
+      legendOver: 'تجاوز أكثر من 10%',
+      overTag: 'تجاوز',
+      scale: (amount: string) => `كل الأشرطة بمقياس واحد: الشريط الكامل = ${amount} د.ل`,
+      rowLabel: (name: string, allocated: string | null, spent: string) =>
+        `${name}: ${allocated === null ? 'بلا مخصص' : `المخصص ${allocated} د.ل`}، المصروف ${spent} د.ل`,
+    },
   },
   form: {
     pageTitle: 'تعديل توزيع الميزانية',

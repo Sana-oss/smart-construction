@@ -2,6 +2,7 @@
 // warnings come from the finance domain (budgetPlan); this file only displays them (rule R5).
 // Besides the design's rows (each phase, and «احتياطي المشروع»), two rows keep the totals honest: expenses recorded
 // without a phase, and the money spent before the app (which no phase can claim).
+// Above the list, the «المخصص مقابل المصروف» chart (PhaseChart; decision of 8 Dec 2026).
 
 import Link from 'next/link';
 import type { ReactNode } from 'react';
@@ -10,6 +11,7 @@ import type { BudgetView } from '../application/budget-plan';
 import type { ContingencyUse } from '../domain/extras';
 import { BackIcon } from './icons';
 import { budgetTextAr } from './messages.ar';
+import { PhaseChart } from './PhaseChart';
 import styles from './expense.module.css';
 
 const t = budgetTextAr.phases;
@@ -70,6 +72,9 @@ export function PhaseBudget({ view, extras, phases, spentBeforeLyd, backHref, ed
             {t.overAllocated}
           </p>
         )}
+
+        {/* The allocated against spent chart (decision of 8 Dec 2026); the exact amounts stay in the list below. */}
+        <PhaseChart view={view} phaseName={(id) => nameOf(id)?.name ?? ''} />
 
         <ul className={styles.list} aria-label={t.title}>
           {plan.rows.map((r) => {
