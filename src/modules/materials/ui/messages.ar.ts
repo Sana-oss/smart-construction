@@ -421,6 +421,8 @@ export const qtyTextAr = {
     title: 'بنود المواد',
     count: (n: number) => (n === 1 ? 'بند واحد' : n === 2 ? 'بندان' : `${n} بنود`),
     note: 'الكميات من جدول كميات المشروع',
+    // «المطلوب مقابل المشترى» (decision of 8 Dec 2026): joins the heading, next to the count.
+    toBuy: (n: number) => (n === 0 ? 'اكتمل الشراء' : `بقي شراء ${n}`),
     empty: 'لا بنود في جدول الكميات بعد',
     emptyNote: 'أدخل الكميات مرة واحدة من جدول المهندس، ثم سجّل كل شراء على بنده.',
     remaining: (q: string, unit: string) => `متبقي ${q} ${unit}`,

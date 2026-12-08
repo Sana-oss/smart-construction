@@ -71,6 +71,9 @@ describe('the quantity table (FR-MAT-01, FR-MAT-02)', () => {
     const s = table.items[1].progress;
     expect([s.purchasedQty.toString(), s.remainingQty.toString(), s.allowedQty.toString()]).toEqual(['8', '4', '12.6']);
     expect([table.overCount, table.pendingExpenses]).toEqual([0, 1]);
+    // The line above the table and each line's bar come from the same progress (decision of 8 Dec 2026).
+    expect(table.summary).toEqual({ total: 2, toBuy: 2 });
+    expect(table.items[1].bar).toEqual({ state: 'partial', boughtPct: 63.5, overPct: 0 });
   });
 
   it('refuses a wrong line and passes a duplicate on', async () => {

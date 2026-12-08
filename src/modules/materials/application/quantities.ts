@@ -12,6 +12,7 @@ import {
   type PurchaseError,
   type PurchaseInput,
 } from '../domain/quantities';
+import { quantityBar, quantitySummary, type QuantityBar, type QuantitySummary } from '../domain/quantity-chart';
 
 // Use cases: the quantity table and purchases (3.3 slice 2; FR-MAT-01, FR-MAT-02, FR-MAT-03; design S20.1, S20.2,
 // S21.1). Run on the server as the signed-in user, under RLS. The database audits every change and deletion (0024).
@@ -85,7 +86,9 @@ export interface ItemWithProgress {
 
 export interface QuantityTable {
   /** In the order the owner added them would need a timestamp; by material is what the owner scans for. */
-  items: ItemWithProgress[];
+  items: (ItemWithProgress & { bar: QuantityBar })[];
+  /** «المطلوب مقابل المشترى»: how many lines are still to buy (decision of 8 Dec 2026). */
+  summary: QuantitySummary;
   /** Lines bought past their allowed quantity (FR-MAT-03). */
   overCount: number;
   /** Purchases whose expense is still missing (the dispatch failed): the screen offers to finish them. */
@@ -101,7 +104,8 @@ export async function getQuantityTable(store: QuantityStore, projectId: string):
     }))
     .sort((a, b) => a.item.material.localeCompare(b.item.material, 'ar'));
   return {
-    items: rows,
+    items: rows.map((r) => ({ ...r, bar: quantityBar(r.progress) })),
+    summary: quantitySummary(rows.map((r) => r.progress)),
     overCount: rows.filter((r) => r.progress.isOver).length,
     pendingExpenses: purchases.filter((p) => p.expenseRef === null).length,
   };
