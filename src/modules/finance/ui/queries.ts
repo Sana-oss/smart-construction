@@ -9,6 +9,9 @@ import { readMarketRates } from '../infra/supabase-market-rates';
 import { getCashflow, type CashflowView } from '../application/cashflow';
 import { getBudgetView, type BudgetView, type ProjectBudget } from '../application/budget-plan';
 import { supabaseBudgetStore } from '../infra/supabase-budget-store';
+import { getMonthlySpending } from '../application/monthly-spending';
+import type { MonthlySpending } from '../domain/monthly-spending';
+import { supabaseMonthlyStore } from '../infra/supabase-monthly-store';
 import { getContract, getContracts, type ContractDetail, type ContractsView } from '../application/contracts';
 import { getExtras, type ExtrasView } from '../application/extras';
 import { contractExtras, type ContractExtras } from '../domain/extras';
@@ -58,6 +61,11 @@ export async function getStartRates(): Promise<StartRates> {
 /** The budget and its plan per phase (design S15.1, S15.2). `project` comes from the projects module (the page). */
 export async function getProjectBudget(project: ProjectBudget): Promise<BudgetView> {
   return getBudgetView(supabaseBudgetStore(await createServerSupabase()), project);
+}
+
+/** The «الصرف شهرًا بشهر» chart of the budget screen (S15.1). `today` is the date in Libya. */
+export async function getProjectMonthlySpending(projectId: string, today: string): Promise<MonthlySpending> {
+  return getMonthlySpending(supabaseMonthlyStore(await createServerSupabase()), projectId, today);
 }
 
 /** Extra works and their effect on the contingency (FR-FIN-10). `project` comes from the projects module (the page). */

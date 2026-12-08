@@ -1,13 +1,16 @@
 // Project budget (design S15.1 «ميزانية المشروع»): the hub of the budget screens. Server Component: every number comes
 // from the finance domain (budgetSummary, budgetPlan); this file only displays them (rule R5).
 // The «العقود والدفعات» row links to the contracts screen and shows how many contracts and their value (FR-FIN-08).
+// Under the rows, the «الصرف شهرًا بشهر» chart (MonthlyChart; decision of 8 Dec 2026).
 
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { formatAmount } from '@/shared-kernel';
 import type { BudgetView } from '../application/budget-plan';
 import type { ContingencyUse } from '../domain/extras';
+import type { MonthlySpending } from '../domain/monthly-spending';
 import { BackIcon } from './icons';
+import { MonthlyChart } from './MonthlyChart';
 import { budgetTextAr, contractCountAr } from './messages.ar';
 import styles from './expense.module.css';
 
@@ -20,6 +23,8 @@ interface Props {
   backHref: string;
   /** FR-FIN-08: how many contracts the project has and the sum of their values ("90000.000"). */
   contracts: { count: number; totalValueLyd: string };
+  /** The «الصرف شهرًا بشهر» chart (decision of 8 Dec 2026). */
+  months: MonthlySpending;
   links: { phases: string; extras: string; cashflow: string; contracts: string; decision: string };
 }
 
@@ -44,7 +49,7 @@ function Row({ href, title, note, action }: { href?: string; title: string; note
   );
 }
 
-export function BudgetOverview({ view, extras, contracts, backHref, links }: Props) {
+export function BudgetOverview({ view, extras, contracts, months, backHref, links }: Props) {
   const { summary, plan } = view;
   return (
     <main className={styles.screen}>
@@ -102,6 +107,9 @@ export function BudgetOverview({ view, extras, contracts, backHref, links }: Pro
           />
           <Row href={links.decision} title={t.rows.decision.title} note={t.rows.decision.note} action={t.rows.decision.action} />
         </nav>
+
+        {/* Under the rows, so they stay above the fold at 375x812 (rakeeza-new-screen rule). */}
+        <MonthlyChart spending={months} />
       </div>
     </main>
   );

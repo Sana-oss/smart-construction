@@ -374,6 +374,17 @@ export const budgetTextAr = {
       },
       decision: { title: 'الاستمرار أو التوقف', note: 'مراجعة السيناريو المالي', action: 'مراجعة' },
     },
+    /** The «الصرف شهرًا بشهر» chart (owner's decision of 8 Dec 2026). */
+    months: {
+      title: 'الصرف شهرًا بشهر',
+      thisMonth: (amount: string) => `هذا الشهر حتى الآن: ${amount} د.ل`,
+      average: (amount: string, months: number) =>
+        `متوسط ${months === 1 ? 'الشهر' : months === 2 ? 'الشهرين' : `الأشهر الـ${months}`} قبله: ${amount} د.ل للشهر`,
+      unit: 'الأرقام فوق الأعمدة بالألف دينار؛ العمود المخطّط هو الشهر الحالي ولم ينتهِ.',
+      recordedOnly: 'المصروفات المسجلة في التطبيق فقط؛ ما صُرف قبل التطبيق داخل في البطاقة أعلاه.',
+      empty: (months: number) => `لا مصروفات مسجلة في آخر ${months} أشهر.`,
+      column: (month: string, amount: string, current: boolean) => `${month}: ${amount} د.ل${current ? '، حتى الآن' : ''}`,
+    },
   },
   phases: {
     pageTitle: 'توزيع الميزانية',

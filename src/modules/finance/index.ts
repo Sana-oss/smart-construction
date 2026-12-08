@@ -62,7 +62,7 @@ export { currencyTextAr } from './ui/messages.ar';
 export { BudgetOverview } from './ui/BudgetOverview';
 export { PhaseBudget } from './ui/PhaseBudget';
 export { AllocationForm } from './ui/AllocationForm';
-export { getProjectBudget } from './ui/queries';
+export { getProjectBudget, getProjectMonthlySpending } from './ui/queries';
 export { BUDGET_EDIT_PATH, BUDGET_PATH, BUDGET_PHASES_PATH } from './ui/routes';
 export { budgetTextAr } from './ui/messages.ar';
 
