@@ -130,15 +130,25 @@ export interface CashflowOutlook {
 }
 
 /**
+ * The movements of the next 30 days in the order the outlook applies them: by day (an overdue one counts on `today`), and
+ * on the same day obligations before income (the careful order). Shared by cashflowOutlook and its chart (balancePath),
+ * so the two always agree.
+ */
+export function movementsInWindow<M extends Movement>(movements: readonly M[], today: string): (M & { day: string })[] {
+  const until = addDays(today, CASHFLOW_HORIZON_DAYS);
+  return movements
+    .filter((m) => m.date <= until)
+    .map((m) => ({ ...m, day: m.date < today ? today : m.date }))
+    .sort((a, b) => (a.day === b.day ? (a.kind === b.kind ? 0 : a.kind === 'obligation' ? -1 : 1) : a.day < b.day ? -1 : 1));
+}
+
+/**
  * The next 30 days, day by day. On the same day obligations are paid before income arrives (the careful order:
  * income may come late in the day). Movements after `until` are left out; the list still shows them.
  */
 export function cashflowOutlook(liquidity: MoneyInput, movements: readonly Movement[], today: string): CashflowOutlook {
   const until = addDays(today, CASHFLOW_HORIZON_DAYS);
-  const inWindow = movements
-    .filter((m) => m.date <= until)
-    .map((m) => ({ ...m, day: m.date < today ? today : m.date }))
-    .sort((a, b) => (a.day === b.day ? (a.kind === b.kind ? 0 : a.kind === 'obligation' ? -1 : 1) : a.day < b.day ? -1 : 1));
+  const inWindow = movementsInWindow(movements, today);
 
   let balance = money(liquidity);
   let shortfall: CashflowOutlook['shortfall'] = balance.lt(0) ? { from: today, lowest: balance } : null;

@@ -9,6 +9,7 @@ import {
   type MovementInput,
   type MovementKind,
 } from '../domain/cashflow';
+import { balancePath, type BalancePath } from '../domain/balance-path';
 import type { ExpenseFailure } from './expense-gateway';
 
 // Use cases: obligations and expected income (design S16.1, S16.2; FR-FIN-06, FR-FIN-07), and the cash outlook of
@@ -86,6 +87,8 @@ export interface CashflowView {
   liquidity: Liquidity | null;
   /** Null without liquidity: no balance can be honest without a starting figure. */
   outlook: CashflowOutlook | null;
+  /** The «رصيدك خلال 30 يومًا» chart (decision of 8 Dec 2026). Null without liquidity, like the outlook. */
+  path: BalancePath | null;
   /** Totals of the next 30 days, shown even without liquidity. */
   window: { until: string; income: Money; obligations: Money };
 }
@@ -113,6 +116,7 @@ export async function getCashflow(
     items,
     liquidity,
     outlook: liquidity ? cashflowOutlook(liquidity.amount, movements, today) : null,
+    path: liquidity ? balancePath(liquidity.amount, movements, today) : null,
     window: { until: plain.until, income: plain.income, obligations: plain.obligations },
   };
 }

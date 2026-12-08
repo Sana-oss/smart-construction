@@ -290,6 +290,20 @@ export const cashflowTextAr = {
   deleteConfirm: (title: string) => `حذف «${title}»؟ تبقى قيمه في سجل التدقيق.`,
   // FR-DEC-05 (shown with every result of the outlook)
   disclaimer: 'الحساب تقديري ويعتمد على البيانات المدخلة، وليس نصيحة مالية.',
+  /** The «رصيدك خلال 30 يومًا» chart (decision of 8 Dec 2026). */
+  chart: {
+    title: 'رصيدك خلال 30 يومًا',
+    // \u2066…\u2069 keep a minus sign on the left of the digits inside Arabic text.
+    low: (amount: string, day: string) => `أدنى رصيد: \u2066${amount}\u2069 د.ل في ${day}`,
+    lowToday: (amount: string) => `أدنى رصيد: \u2066${amount}\u2069 د.ل اليوم، ولا ينزل بعده`,
+    below: 'المنطقة المخطّطة تحت خط الصفر: عجز، أي التزام لا يغطيه المال المتاح في موعده.',
+    how: 'يتغيّر الخط في يوم كل التزام (ينزل) أو دخل (يصعد) سجّلته، وفي اليوم نفسه يُدفع الالتزام قبل وصول الدخل.',
+    zero: '0',
+    nothing: 'لا التزامات ولا دخل في الأيام الثلاثين القادمة، فيبقى الرصيد كما هو.',
+    step: (day: string, kind: 'income' | 'obligation', balance: string) =>
+      `${day}: ${kind === 'income' ? 'دخل' : 'التزام'}، والرصيد بعده ${balance} د.ل`,
+    start: (balance: string) => `اليوم: ${balance} د.ل`,
+  },
 
   form: {
     pageTitle: 'إضافة حركة متوقعة',
