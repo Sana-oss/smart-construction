@@ -478,3 +478,95 @@ ul.list {
   border: 1px dashed var(--color-border, currentColor);
   border-radius: 12px;
 }
+
+/* FR-MAT-09: the chart of what the owner paid (S24.2; decision of 8 Dec 2026). The card follows the design prototype's own
+   chart (.chart: card, 16px title, 12px note); the line uses the accent, the gridlines are faint (ui-ux-pro-max
+   «gridline-subtle»). Contrast on the card: the line and markers #90aafc 3.4:1 (above 3:1 for graphics). */
+.priceChart {
+  padding: var(--space-4);
+  border: 1px solid rgb(255 255 255 / 0.125);
+  border-radius: 16px;
+  background: var(--color-card);
+}
+
+.priceChartTitle {
+  margin-block-end: var(--space-2);
+  font-size: 16px;
+  line-height: 24px;
+}
+
+.priceTrend {
+  font-size: 14px;
+  line-height: 24px;
+}
+
+.priceTrendTag {
+  padding: 2px var(--space-2);
+  border-radius: 8px;
+  background: var(--color-accent);
+  color: var(--color-bg);
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.pricePlot {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  margin-block-start: var(--space-4);
+  color: var(--color-accent);
+  overflow: visible;
+}
+
+.priceGrid {
+  stroke: var(--color-border);
+  stroke-opacity: 0.3;
+  stroke-dasharray: 3 4;
+}
+
+.priceArea {
+  fill: currentColor;
+  fill-opacity: 0.15;
+}
+
+.priceLine {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.pricePoint {
+  fill: var(--color-card);
+  stroke: currentColor;
+  stroke-width: 2;
+}
+
+/* The latest price: a filled, larger marker. */
+.priceLast {
+  fill: currentColor;
+  stroke: var(--color-card);
+  stroke-width: 2;
+}
+
+.priceAxis {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-block-start: var(--space-1);
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+.priceRange {
+  margin-block-start: var(--space-2);
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+@media print {
+  .priceChart {
+    break-inside: avoid;
+  }
+}
