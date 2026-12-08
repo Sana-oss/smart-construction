@@ -5,7 +5,7 @@
 
 import Link from 'next/link';
 import { currentPhaseOf } from '../domain/phase-plan';
-import { phaseDelay, phasesOverview, type PhaseDelay } from '../domain/phase-schedule';
+import { phaseDelay, phasesOverview, phaseTimeBar, type PhaseDelay } from '../domain/phase-schedule';
 import type { ProjectPhase } from '../application/project-gateway';
 import type { PhaseTask } from '../application/tasks';
 import { progressByPhase } from '../domain/tasks';
@@ -71,9 +71,10 @@ export function PhasesList({ projectName, phases, tasks, today, homeHref }: Prop
           {phases.map((p) => {
             const isCurrent = p.id === current?.id;
             const status = [phaseStatusAr[p.status], isCurrent ? t.current : null].filter(Boolean).join(' · ');
+            const bar = phaseTimeBar(p, today);
             return (
               <li key={p.id}>
-                <Link href={phasePath(p.id)} className={`${styles.listRow} ${styles.rowLink}`}>
+                <Link href={phasePath(p.id)} className={`${styles.listRow} ${styles.rowLink} ${styles.barRow}`}>
                   <span className={styles.rowText}>
                     <strong>{p.name}</strong>
                     <small>{status}</small>
@@ -84,6 +85,13 @@ export function PhasesList({ projectName, phases, tasks, today, homeHref }: Prop
                     })()}
                   </span>
                   <span className={styles.rowValue}>{delayLabel(phaseDelay(p, today))}</span>
+                  {/* The row's words already say the delay: the bar is a picture of the time, hidden from screen readers. */}
+                  {bar && (
+                    <span className={styles.timeBar} aria-hidden="true">
+                      <i style={{ inlineSize: `${bar.usedPct}%` }} />
+                      {bar.overPct > 0 && <i data-over="" style={{ inlineSize: `${bar.overPct}%` }} />}
+                    </span>
+                  )}
                 </Link>
               </li>
             );
