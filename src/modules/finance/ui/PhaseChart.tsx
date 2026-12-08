@@ -1,9 +1,10 @@
-// The «المخصص مقابل المصروف» chart of the budget per phase (design S15.2; FR-FIN-11; owner's decision of 8 Dec 2026,
-// change register). Server Component: the bar lengths come from the finance domain (phaseChart); this file only draws
-// them (rule R5). Plain HTML and CSS, no chart library: light on a weak network and easy to explain.
-// Each phase gets one track: an outlined box is its allocation, the filled bar inside it is what was spent. A phase over
-// its allocation (FR-FIN-11) gets a striped bar AND the word «تجاوز», so the warning does not rely on colour alone.
-// Screen readers hear one sentence per phase with the amounts; the bars themselves are hidden from them.
+// The «المخصص مقابل المصروف» chart of the budget per phase (S15.2; FR-FIN-11; owner's decision of 8 Dec 2026, change
+// register). Server Component: the fills come from the finance domain (phaseChart) and the amounts from the plan; this
+// file only draws them (rule R5). Plain HTML and CSS, no chart library.
+// Drawn like the design prototype's own chart (S15.1 «توزيع مصروفات نوفمبر»): a card with a title and a note, then per
+// row the name and the amount on one line above a thin rounded bar. Here the full bar is the phase's allocation and the
+// fill what was spent. A phase over its allocation (FR-FIN-11) gets a striped fill AND the word «تجاوز», so the warning
+// does not rely on colour alone. Screen readers hear one sentence per phase with the amounts; the bars are hidden from them.
 
 import type { CSSProperties } from 'react';
 import { formatAmount } from '@/shared-kernel';
@@ -27,46 +28,39 @@ export function PhaseChart({ view, phaseName }: Props) {
   const rowOf = (id: string) => plan.rows.find((r) => r.phaseId === id);
 
   return (
-    <figure className={styles.chart} aria-labelledby="phase-chart-title">
-      <figcaption>
-        <strong id="phase-chart-title" className={styles.chartTitle}>
-          {t.title}
-        </strong>
-        <span className={styles.chartLegend} aria-hidden="true">
-          <span>
-            <i className={styles.keyAllocated} /> {t.legendAllocated}
-          </span>
-          <span>
-            <i className={styles.keySpent} /> {t.legendSpent}
-          </span>
-          <span>
-            <i className={styles.keyOver} /> {t.legendOver}
-          </span>
-        </span>
-      </figcaption>
+    <section className={styles.chart} aria-labelledby="phase-chart-title">
+      <h2 id="phase-chart-title" className={styles.chartTitle}>
+        {t.title}
+      </h2>
+      <p className={styles.chartNote}>{t.subtitle}</p>
 
       <ul className={styles.chartRows}>
         {chart.bars.map((bar) => {
           const row = rowOf(bar.phaseId);
           const name = phaseName(bar.phaseId);
-          const allocated = row?.allocated ? formatAmount(row.allocated) : null;
+          const spent = formatAmount(row?.spent ?? '0');
+          const allocated = bar.fillPct !== null && row?.allocated ? formatAmount(row.allocated) : null;
           return (
             <li key={bar.phaseId} className={styles.chartRow}>
-              <span className={styles.visuallyHidden}>{t.rowLabel(name, allocated, formatAmount(row?.spent ?? '0'))}</span>
-              <span className={styles.chartName} aria-hidden="true">
-                {name}
-                {bar.over && <b className={styles.chartOverTag}>{t.overTag}</b>}
+              <span className={styles.visuallyHidden}>{t.rowLabel(name, allocated, spent)}</span>
+              <span className={styles.chartLine} aria-hidden="true">
+                <span className={styles.chartName}>
+                  {name}
+                  {bar.over && <b className={styles.chartOverTag}>{t.overTag}</b>}
+                </span>
+                <span className={styles.chartAmount}>
+                  <bdi dir="ltr">{spent}</bdi> <small>{allocated !== null ? t.ofAllocation(allocated) : t.noAllocation}</small>
+                </span>
               </span>
-              <span className={styles.chartTrack} aria-hidden="true">
-                {bar.allocatedPct !== null && <span className={styles.chartAllocated} style={width(bar.allocatedPct)} />}
-                <span className={styles.chartSpent} data-over={bar.over || undefined} style={width(bar.spentPct)} />
-              </span>
+              {bar.fillPct !== null && (
+                <span className={styles.chartTrack} aria-hidden="true">
+                  <i data-over={bar.over || undefined} style={width(bar.fillPct)} />
+                </span>
+              )}
             </li>
           );
         })}
       </ul>
-
-      <p className={styles.chartScale}>{t.scale(formatAmount(chart.scale))}</p>
-    </figure>
+    </section>
   );
 }
