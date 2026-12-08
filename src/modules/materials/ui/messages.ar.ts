@@ -34,7 +34,9 @@ export const priceTextAr = {
     pageTitle: 'تاريخ السعر',
     title: (material: string) => `تاريخ سعر ${material}`,
     subtitle: (unit: string) => `لكل ${unit} · أسعار المشروع المسجلة`,
-    latest: 'آخر سعر',
+    /** The card shows what the owner last PAID, like the chart under it (owner's decision of 8 Dec 2026). */
+    latest: 'آخر سعر مدفوع',
+    latestQuote: 'آخر عرض مورد · لا سعر مدفوع بعد',
     transport: (amount: string) => `نقل ${amount} د.ل`,
     noForecast: 'هذه أسعار سجلتها أنت فقط؛ لا توقع لما سيأتي.',
     addUpdate: 'إضافة تحديث للسعر',
@@ -42,6 +44,20 @@ export const priceTextAr = {
     delete: 'حذف',
     deleteLabel: (date: string) => `حذف سعر ${date}`,
     deleteConfirm: (date: string) => `حذف سعر ${date}؟ تبقى قيمه في سجل التدقيق.`,
+    /** FR-MAT-09: the chart of what the owner paid (decision of 8 Dec 2026). */
+    chart: {
+      title: 'تغيّر ما دفعته',
+      // U+2066…U+2069 keep «16.9%» in order inside Arabic text (the % stays after the number).
+      up: (pct: number) => `ارتفع \u2066${pct}%\u2069`,
+      down: (pct: number) => `انخفض \u2066${pct}%\u2069`,
+      flat: 'لم يتغيّر',
+      changed: (amount: string) => `تغيّر ${amount} د.ل`,
+      fromTo: (from: string, to: string, date: string) => `من ${from} إلى ${to} د.ل منذ ${date}`,
+      single: (price: string, date: string) => `سعر مدفوع واحد حتى الآن: ${price} د.ل في ${date}`,
+      range: (low: string, high: string) => `أدنى سعر ${low} · أعلى سعر ${high} د.ل`,
+      needMore: (min: number, have: number) => `يظهر الرسم بعد ${min} أسعار مدفوعة في أيام مختلفة؛ لديك ${have}.`,
+      paidOnly: 'الأسعار المدفوعة فقط، سعر واحد لكل يوم؛ عروض الموردين لا تدخل الرسم.',
+    },
   },
 
   status: {

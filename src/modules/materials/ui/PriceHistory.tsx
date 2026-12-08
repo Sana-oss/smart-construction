@@ -1,10 +1,12 @@
 // One material's price history (design S24.2 «تاريخ سعر …»; FR-MAT-08). Server Component: the records come sorted from
-// the domain (priceHistory). FR-MAT-09's chart is priority 4 and not built: the list shows the same prices as text.
+// the domain (priceHistory). Under the latest price, FR-MAT-09's chart of what the owner paid (PriceChart; decision of
+// 8 Dec 2026); the list under it shows every price as text, quotes included.
 
 import Link from 'next/link';
 import { formatAmount } from '@/shared-kernel';
 import type { PriceWithStatus } from '../application/prices';
 import { DeletePriceButton } from './DeletePriceButton';
+import { PriceChart } from './PriceChart';
 import { BackIcon } from './icons';
 import { priceTextAr } from './messages.ar';
 import { priceNewForPath } from './routes';
@@ -31,7 +33,9 @@ interface Props {
 }
 
 export function PriceHistory({ material, unit, prices, backHref, notice = null }: Props) {
-  const latest = prices[0];
+  // The card shows the last price the owner PAID, so it agrees with the chart under it (owner's decision of 8 Dec 2026).
+  // The list is newest first (priceHistory), so the first paid row is the latest; with only quotes, the latest quote.
+  const shown = prices.find((p) => p.kind === 'paid') ?? prices[0];
   return (
     <main className={styles.screen}>
       <header className={styles.header}>
@@ -51,7 +55,7 @@ export function PriceHistory({ material, unit, prices, backHref, notice = null }
           </p>
         )}
 
-        {!latest ? (
+        {!shown ? (
           <div className={styles.empty}>
             <strong>{t.notFound}</strong>
           </div>
@@ -59,12 +63,14 @@ export function PriceHistory({ material, unit, prices, backHref, notice = null }
           <>
             {/* Design S24.2 summary */}
             <div className={styles.summaryCard}>
-              <small>{t.latest}</small>
+              <small>{shown.kind === 'paid' ? t.latest : t.latestQuote}</small>
               <strong>
-                <Lyd value={latest.priceLyd} />
+                <Lyd value={shown.priceLyd} />
               </strong>
-              <p>{[latest.supplier, fullDateAr(latest.recordedOn)].filter(Boolean).join(' · ')}</p>
+              <p>{[shown.supplier, fullDateAr(shown.recordedOn)].filter(Boolean).join(' · ')}</p>
             </div>
+
+            <PriceChart prices={prices} />
 
             <ul className={styles.list} aria-label={t.title(material)}>
               {prices.map((p) => (
