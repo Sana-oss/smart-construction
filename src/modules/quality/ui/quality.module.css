@@ -481,3 +481,29 @@ fieldset.field {
   border: 1px dashed var(--color-border, currentColor);
   border-radius: 12px;
 }
+
+/* FR-QLT-02, the owner's choice of 8 Dec 2026: a thin bar under each checklist, like the materials and phases bars: the accent for items
+   checked without a problem, striped for items with a problem, the faint track for items not checked yet. */
+.barRow {
+  flex-wrap: wrap;
+  row-gap: var(--space-2);
+}
+
+.checkBar {
+  display: flex;
+  flex: 1 0 100%;
+  block-size: 4px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--color-border) 21%, transparent);
+  overflow: hidden;
+}
+
+.checkBar > i {
+  display: block;
+  block-size: 100%;
+  background: var(--color-accent);
+}
+
+.checkBar > i[data-issue] {
+  background: repeating-linear-gradient(135deg, var(--color-accent) 0 4px, var(--color-secondary) 4px 7px);
+}

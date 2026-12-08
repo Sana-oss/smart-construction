@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  checklistBar,
   checklistProgress,
   checkPhotoStoragePath,
   isCheckPhotoPathOf,
@@ -135,5 +136,27 @@ describe('handoverGap (3.23, FR-PRJ-06)', () => {
     expect(handoverGap(null)).toEqual({ kind: 'not_created' });
     expect(handoverGap({ checked: 2, total: 5, complete: false })).toEqual({ kind: 'incomplete', checked: 2, total: 5 });
     expect(handoverGap({ checked: 5, total: 5, complete: true })).toBeNull();
+  });
+});
+
+describe('checklistBar (the bar under each checklist; decision of 8 Dec 2026)', () => {
+  it('splits checked without a problem, with a problem, and not checked', () => {
+    // 6 ok, 2 issues, 4 unchecked of 12
+    expect(checklistBar({ total: 12, checked: 8, issues: 2 })).toEqual({ okPct: 50, issuePct: 16.7 });
+  });
+
+  it('all checked with problems: full, part striped; all sound: full solid', () => {
+    expect(checklistBar({ total: 10, checked: 10, issues: 3 })).toEqual({ okPct: 70, issuePct: 30 });
+    expect(checklistBar({ total: 12, checked: 12, issues: 0 })).toEqual({ okPct: 100, issuePct: 0 });
+  });
+
+  it('nothing checked, or an empty list: an empty bar', () => {
+    expect(checklistBar({ total: 10, checked: 0, issues: 0 })).toEqual({ okPct: 0, issuePct: 0 });
+    expect(checklistBar({ total: 0, checked: 0, issues: 0 })).toEqual({ okPct: 0, issuePct: 0 });
+  });
+
+  it('agrees with checklistProgress («لا تنطبق» counts as checked without a problem)', () => {
+    const p = checklistProgress([{ result: 'ok' }, { result: 'issue' }, { result: null }, { result: 'na' }]);
+    expect(checklistBar(p)).toEqual({ okPct: 50, issuePct: 25 });
   });
 });

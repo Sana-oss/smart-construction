@@ -142,6 +142,17 @@ export function checklistProgress(items: ItemState[]): ChecklistProgress {
   };
 }
 
+/**
+ * The thin bar under each checklist in the phase's list (FR-QLT-02; the owner's choice of 8 Dec 2026), from the same progress.
+ * Solid = items checked without a problem (sound or not applicable); striped = items with a problem; empty = not checked.
+ * It draws what the owner recorded; it never says the work is ready (decision D2).
+ */
+export function checklistBar(p: Pick<ChecklistProgress, 'total' | 'checked' | 'issues'>): { okPct: number; issuePct: number } {
+  if (p.total === 0) return { okPct: 0, issuePct: 0 };
+  const r = (n: number) => Math.round((n / p.total) * 1000) / 10;
+  return { okPct: r(p.checked - p.issues), issuePct: r(p.issues) };
+}
+
 // ---------------------------------------------------------------------------------------------------------------
 // The item photo (slice 2; FR-QLT-01). One photo per item, replaceable. Compressed in the browser like site photos and
 // receipts (shared-kernel/images.ts), stored in the private bucket of 0013 under the project's folder.
