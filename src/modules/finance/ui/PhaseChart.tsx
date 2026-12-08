@@ -26,13 +26,15 @@ export function PhaseChart({ view, phaseName }: Props) {
   const { chart, plan } = view;
   if (chart.bars.length === 0) return null;
   const rowOf = (id: string) => plan.rows.find((r) => r.phaseId === id);
+  // The note explains the bar; when no phase has an allocation there is no bar to explain (owner's request, 8 Dec 2026).
+  const anyBar = chart.bars.some((b) => b.fillPct !== null);
 
   return (
     <section className={styles.chart} aria-labelledby="phase-chart-title">
       <h2 id="phase-chart-title" className={styles.chartTitle}>
         {t.title}
       </h2>
-      <p className={styles.chartNote}>{t.subtitle}</p>
+      {anyBar && <p className={styles.chartNote}>{t.subtitle}</p>}
 
       <ul className={styles.chartRows}>
         {chart.bars.map((bar) => {
