@@ -57,6 +57,32 @@ export function phaseDelay(p: PhaseSchedule, today: string): PhaseDelay {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
+// The time bar under each phase (S09.1; FR-PRJ-03; the owner's choice of 8 Dec 2026, among three prototypes). Not a
+// Gantt (FR-PRJ-03 «لا Gantt»): each phase has its own scale, its planned span; there is no shared timeline. The solid part is the time used of the planned span,
+// from the PLANNED start (a late start eats the plan's time) to the actual end, or to today while the phase is not
+// finished; time past the planned end is striped. No bar without both planned dates. A late START shows only in the
+// row's words (phaseDelay), not in the bar: the bar claims no delay before the planned end passes (owner, 8 Dec 2026).
+
+export interface PhaseTimeBar {
+  /** Share of the bar used within the planned span (0–100). */
+  usedPct: number;
+  /** Share past the planned end (0 unless late at the finish). */
+  overPct: number;
+}
+
+export function phaseTimeBar(p: PhaseSchedule, today: string): PhaseTimeBar | null {
+  if (!p.plannedStart || !p.plannedEnd) return null;
+  // A phase marked done without dates counts as finished on plan.
+  const until = p.actualEnd ?? (p.status === 'done' ? p.plannedEnd : today);
+  const plannedDays = Math.max(daysBetween(p.plannedStart, p.plannedEnd), 1);
+  const used = Math.max(daysBetween(p.plannedStart, until), 0);
+  const scale = Math.max(plannedDays, used);
+  const within = Math.min(used, plannedDays);
+  const r = (n: number) => Math.round((n / scale) * 1000) / 10;
+  return { usedPct: r(within), overPct: r(used - within) };
+}
+
+// ---------------------------------------------------------------------------------------------------------------
 // Editing a phase's status and dates. The server checks again (and the database's constraints check a third time).
 
 export type PhaseScheduleField = 'status' | 'plannedStart' | 'plannedEnd' | 'actualStart' | 'actualEnd';

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { daysBetween, isPhaseClose, isPhaseStart, phaseDelay, phasesOverview, validatePhaseSchedule, type PhaseSchedule } from './phase-schedule';
+import { daysBetween, isPhaseClose, isPhaseStart, phaseDelay, phasesOverview, phaseTimeBar, validatePhaseSchedule, type PhaseSchedule } from './phase-schedule';
 
 const TODAY = '2026-11-18';
 const phase = (p: Partial<PhaseSchedule>): PhaseSchedule => ({
@@ -145,5 +145,37 @@ describe('isPhaseClose (FR-QLT-07)', () => {
     expect(isPhaseClose('closing', 'done')).toBe(true);
     expect(isPhaseClose('done', 'done')).toBe(false);
     expect(isPhaseClose('in_progress', 'closing')).toBe(false);
+  });
+});
+
+describe('phaseTimeBar (the time bar under each phase; decision of 8 Dec 2026)', () => {
+  it('needs both planned dates', () => {
+    expect(phaseTimeBar(phase({ plannedStart: '2026-11-01' }), TODAY)).toBeNull();
+    expect(phaseTimeBar(phase({}), TODAY)).toBeNull();
+  });
+
+  it('running within its plan: the share of the planned days gone by today', () => {
+    expect(phaseTimeBar(phase({ plannedStart: '2026-11-08', plannedEnd: '2026-11-28' }), TODAY)).toEqual({ usedPct: 50, overPct: 0 });
+  });
+
+  it('running past its planned end: the overrun is its own part of the bar', () => {
+    // planned 10 days, 20 gone by today
+    expect(phaseTimeBar(phase({ plannedStart: '2026-10-29', plannedEnd: '2026-11-08' }), TODAY)).toEqual({ usedPct: 50, overPct: 50 });
+  });
+
+  it('finished late: measured to the actual end, not today', () => {
+    const p = phase({ status: 'done', plannedStart: '2026-09-01', plannedEnd: '2026-09-11', actualEnd: '2026-09-16' });
+    expect(phaseTimeBar(p, TODAY)).toEqual({ usedPct: 66.7, overPct: 33.3 });
+  });
+
+  it('marked done without an actual end counts as finished on plan; a future phase has used nothing', () => {
+    expect(phaseTimeBar(phase({ status: 'done', plannedStart: '2026-09-01', plannedEnd: '2026-09-11' }), TODAY)).toEqual({ usedPct: 100, overPct: 0 });
+    expect(phaseTimeBar(phase({ status: 'not_started', plannedStart: '2026-12-01', plannedEnd: '2026-12-11' }), TODAY)).toEqual({ usedPct: 0, overPct: 0 });
+  });
+
+  it('a late start shows in the words, not the bar, until the planned end passes', () => {
+    const p = phase({ plannedStart: '2026-11-08', plannedEnd: '2026-11-28', actualStart: '2026-11-17' });
+    expect(phaseDelay(p, TODAY)).toMatchObject({ kind: 'late', basis: 'start' });
+    expect(phaseTimeBar(p, TODAY)).toEqual({ usedPct: 50, overPct: 0 });
   });
 });
