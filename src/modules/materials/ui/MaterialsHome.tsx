@@ -57,6 +57,7 @@ export function MaterialsHome({ table, notice = null, stockEnabled = false }: Pr
         <section aria-labelledby="items-title">
           <h2 id="items-title" className={styles.label}>
             {q.title} · {q.count(table.items.length)}
+            {table.items.length > 0 && ` · ${q.toBuy(table.summary.toBuy)}`}
           </h2>
           {table.items.length === 0 ? (
             <div className={styles.empty}>
@@ -67,14 +68,19 @@ export function MaterialsHome({ table, notice = null, stockEnabled = false }: Pr
             <>
               <p className={styles.hint}>{q.note}</p>
               <ul className={styles.list} aria-label={q.title}>
-                {table.items.map(({ item, progress }) => (
-                  <li key={item.id} className={styles.listRow}>
+                {table.items.map(({ item, progress, bar }) => (
+                  <li key={item.id} className={`${styles.listRow} ${styles.barRow}`}>
                     <Link href={itemPath(item.id)} className={`${styles.rowText} ${styles.rowLink}`} aria-label={q.open(item.material)}>
                       <strong>{item.material}</strong>
                       <small>{q.progress(formatAmount(progress.plannedQty), formatAmount(progress.purchasedQty), item.unit)}</small>
                     </Link>
                     <span className={styles.rowValue}>
                       {progress.isOver ? q.over(formatAmount(progress.overBy), item.unit) : q.remaining(formatAmount(progress.remainingQty), item.unit)}
+                    </span>
+                    {/* The bar repeats the row's words as a picture: hidden from screen readers. */}
+                    <span className={styles.qtyBar} aria-hidden="true">
+                      <i style={{ inlineSize: `${bar.boughtPct}%` }} />
+                      {bar.overPct > 0 && <i data-over="" style={{ inlineSize: `${bar.overPct}%` }} />}
                     </span>
                   </li>
                 ))}
