@@ -2,7 +2,7 @@ import { isUuid, money, toDb, type Money } from '@/shared-kernel';
 import { cashflowOutlook, type CashflowOutlook, type Movement } from '@/modules/finance';
 import type { PriceWarnings } from '@/modules/materials';
 import { validateReview, type Review, type ReviewError, type ReviewInput } from '../domain/review';
-import { scenarioCosts, validateComparison, type ComparisonError, type ComparisonInput, type ComparisonInputs, type ScenarioCost } from '../domain/scenarios';
+import { scenarioBars, scenarioCosts, validateComparison, type ComparisonError, type ComparisonInput, type ComparisonInputs, type ScenarioBar, type ScenarioCost } from '../domain/scenarios';
 
 // Use cases: the continue-or-pause comparison (design S18.1, S18.2; FR-DEC-01, 02, 03, 05; slice 3 of 3.7).
 // Runs on the server as the signed-in user, under RLS. The comparison is computed fresh every time from the owner's
@@ -78,6 +78,8 @@ export async function saveReview(store: ComparisonStore, command: ReviewInput & 
 export interface ScenarioView extends ScenarioCost {
   /** The 30-day outlook with this scenario's cost NOW paid today; null without liquidity or cost. */
   outlook: CashflowOutlook | null;
+  /** Its bar in the comparison chart (one scale for the three). */
+  bar: ScenarioBar;
 }
 
 export interface ComparisonView {
@@ -128,6 +130,7 @@ export function buildComparison(
   today: string,
 ): ComparisonView {
   const costs = scenarioCosts(stored ? toInputs(stored.inputs) : emptyInputs());
+  const bars = scenarioBars(costs);
   const outlook = (now: Money | null) =>
     cash.liquidity === null || now === null
       ? null
@@ -136,7 +139,7 @@ export function buildComparison(
     stored,
     liquidity: cash.liquidity,
     base: cash.liquidity === null ? null : cashflowOutlook(cash.liquidity, cash.movements, today),
-    scenarios: costs.map((c) => ({ ...c, outlook: outlook(c.costNow) })),
+    scenarios: costs.map((c, i) => ({ ...c, outlook: outlook(c.costNow), bar: bars[i] })),
     priceWarnings,
   };
 }

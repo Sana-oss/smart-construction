@@ -199,6 +199,30 @@
   overflow-wrap: anywhere;
 }
 
+/* S18.1 chart: each scenario's total as one bar, the three on one scale. The row wraps so the bar takes a full line. */
+.barRow {
+  flex-wrap: wrap;
+}
+
+.scenarioBar {
+  display: flex;
+  flex: 1 0 100%;
+  block-size: 6px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--color-border) 21%, transparent);
+  overflow: hidden;
+}
+
+.scenarioBar i {
+  background: var(--color-accent);
+}
+
+/* The cash badge under a scenario's name (the .tone marker of FR-DEC-08). */
+.scenarioTone {
+  margin-block-start: var(--space-2);
+  font-size: 14px;
+}
+
 /* Bottom actions (design .app-actions) */
 .actions {
   flex-shrink: 0;

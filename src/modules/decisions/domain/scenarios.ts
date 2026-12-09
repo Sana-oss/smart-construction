@@ -167,3 +167,35 @@ export function scenarioCosts(inputs: ComparisonInputs): ScenarioCost[] {
     ),
   ];
 }
+
+/** One scenario's bar in the comparison chart (S18.1): a share of the largest total, and how far it is from the cheapest. */
+export interface ScenarioBar {
+  scenario: Scenario;
+  /** The total as a percent of the scale (one decimal): display geometry, not money. Zero when incomplete. */
+  totalPct: number;
+  /** Lowest total among the complete scenarios (ties: every one of them). */
+  cheapest: boolean;
+  /** total − the lowest total; null when this scenario has no total. */
+  moreThanCheapest: Money | null;
+}
+
+/**
+ * The three scenarios on ONE shared scale (the largest total), so their lengths can be compared. It states facts only
+ * (which costs least, by how much); it never says which way to choose (FR-DEC-05).
+ */
+export function scenarioBars(costs: readonly ScenarioCost[]): ScenarioBar[] {
+  const totals = costs.flatMap((c) => (c.total === null ? [] : [c.total]));
+  const lowest = totals.reduce<Money | null>((a, b) => (a === null || b.lt(a) ? b : a), null);
+  const scale = totals.reduce<Money | null>((a, b) => (a === null || b.gt(a) ? b : a), null);
+  const pct = (m: Money) => (scale === null || scale.isZero() ? 0 : Number(m.dividedBy(scale).times(1000).toDecimalPlaces(0)) / 10);
+  return costs.map((c) =>
+    c.total === null || lowest === null
+      ? { scenario: c.scenario, totalPct: 0, cheapest: false, moreThanCheapest: null }
+      : {
+          scenario: c.scenario,
+          totalPct: pct(c.total),
+          cheapest: c.total.eq(lowest),
+          moreThanCheapest: subMoney(c.total, lowest),
+        },
+  );
+}
