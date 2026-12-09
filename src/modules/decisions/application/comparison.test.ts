@@ -103,3 +103,26 @@ describe('buildComparison (S18.1): the timing rule for each scenario', () => {
     expect(v.scenarios.every((s) => s.costNow === null && s.missing.includes('remainingWorks'))).toBe(true);
   });
 });
+
+describe('buildComparison: the S18.1 chart and the cash badge together (the staging test of 9 Dec 2026)', () => {
+  it('puts each bar on its own scenario, and the cheapest way can still run out of money', () => {
+    // Balance 9,700, no other movements. Remaining 30,000; phase 8,000; pause 1,500 + 500 + 1,000; prices +10%.
+    const v = buildComparison(
+      stored({ remainingWorks: '30000.000', phaseId: PHASE, phaseCost: '8000.000', protection: '1500.000', storage: '500.000', restart: '1000.000', priceChangePct: '10' }),
+      { liquidity: money('9700'), movements: [] },
+      noWarnings,
+      TODAY,
+    );
+    const rows = v.scenarios.map((s) => [s.scenario, s.total?.toFixed(3), s.bar.scenario, s.bar.totalPct, s.bar.cheapest, s.bar.moreThanCheapest?.toFixed(3), s.outlook?.shortfall?.from ?? 'enough']);
+    expect(rows).toEqual([
+      // 30,000 now: 9,700 − 30,000 = −20,300 today.
+      ['continue', '30000.000', 'continue', 83.3, true, '0.000', TODAY],
+      // 3,000 now, 33,000 later: 9,700 − 3,000 = 6,700, enough.
+      ['pause', '36000.000', 'pause', 100, false, '6000.000', 'enough'],
+      // 8,000 + 3,000 = 11,000 now (9,700 − 11,000 = −1,300), 22,000 × 1.1 = 24,200 later.
+      ['finish_phase', '35200.000', 'finish_phase', 97.8, false, '5200.000', TODAY],
+    ]);
+    expect(v.scenarios[0].outlook?.shortfall?.lowest.toFixed(3)).toBe('-20300.000');
+    expect(v.scenarios[2].outlook?.shortfall?.lowest.toFixed(3)).toBe('-1300.000');
+  });
+});

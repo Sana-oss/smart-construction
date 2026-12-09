@@ -102,7 +102,7 @@ export function DecisionOverview({ view, phases, backHref, pricesHref, notice = 
 
         {!hasFigures && <p className={styles.errorSummary}>{t.noFigures}</p>}
 
-        {hasFigures && <p className={styles.hint}>{t.barLegend}</p>}
+        {hasFigures && <p className={styles.hint}>{view.scenarios.some((s) => s.bar.totalPct > 0) ? t.barLegend : t.barsNeedComplete}</p>}
 
         <ul className={styles.list} aria-label={t.scenarios}>
           {view.scenarios.map((s) => (
