@@ -102,34 +102,48 @@ export function DecisionOverview({ view, phases, backHref, pricesHref, notice = 
 
         {!hasFigures && <p className={styles.errorSummary}>{t.noFigures}</p>}
 
+        {hasFigures && <p className={styles.hint}>{t.barLegend}</p>}
+
         <ul className={styles.list} aria-label={t.scenarios}>
           {view.scenarios.map((s) => (
-            <li key={s.scenario} className={styles.listRow}>
+            <li key={s.scenario} className={`${styles.listRow} ${styles.barRow}`}>
               <span className={styles.rowText}>
                 <strong>{scenarioName(s.scenario, phaseName)}</strong>
                 {s.costNow !== null && s.costLater !== null && (
                   <small>{t.nowLater(formatAmount(s.costNow), formatAmount(s.costLater))}</small>
                 )}
-                {s.outlook &&
-                  (s.outlook.shortfall ? (
-                    <small>
-                      {t.shortfallBefore(dayMonthAr(s.outlook.shortfall.from))} <Amount value={s.outlook.shortfall.lowest} /> {decisionTextAr.lyd}
-                    </small>
-                  ) : (
-                    <small>{t.afterNow(formatAmount(s.outlook.balanceAtEnd))}</small>
-                  ))}
+                {/* Does the money last 30 days with this way's cost paid now? Icon and words, never colour alone (FR-DEC-08). */}
+                {s.outlook && (
+                  <span className={`${styles.tone} ${styles.scenarioTone}`} data-tone={s.outlook.shortfall ? 'red' : 'green'}>
+                    <span aria-hidden="true">{s.outlook.shortfall ? '✕' : '✓'}</span>{' '}
+                    {s.outlook.shortfall ? t.shortfallFrom(dayMonthAr(s.outlook.shortfall.from)) : t.enoughCash}
+                  </span>
+                )}
                 {s.missing.length > 0 && <small>{t.missing(s.missing.map((m) => decisionTextAr.missingInput[m]).join('، '))}</small>}
               </span>
               <span className={styles.rowValue}>
                 {s.total !== null ? (
                   <>
                     <Amount value={s.total} /> {decisionTextAr.lyd}
-                    <small>{t.total}</small>
+                    {s.bar.moreThanCheapest !== null &&
+                      (s.bar.cheapest ? (
+                        <small>{t.cheapest}</small>
+                      ) : (
+                        <small>
+                          <bdi dir="ltr">+{formatAmount(s.bar.moreThanCheapest)}</bdi> {t.moreThanCheapest}
+                        </small>
+                      ))}
                   </>
                 ) : (
                   t.incomplete
                 )}
               </span>
+              {s.bar.totalPct > 0 && (
+                // The words carry the figures; the bar only shows the lengths (one scale for the three).
+                <span className={styles.scenarioBar} aria-hidden="true">
+                  <i style={{ inlineSize: `${s.bar.totalPct}%` }} />
+                </span>
+              )}
             </li>
           ))}
         </ul>

@@ -25,10 +25,12 @@ export const decisionTextAr = {
       finish_phase: (phase: string | null) => (phase ? `إكمال «${phase}» ثم التوقف` : 'إكمال مرحلة ثم التوقف'),
     },
     nowLater: (now: string, later: string) => `الآن ${now} د.ل · لاحقًا ${later} د.ل`,
-    afterNow: (balance: string) => `الرصيد بعد 30 يومًا: ${balance} د.ل`,
-    // Split around the amount, so the minus sign stays in place (<bdi dir="ltr">).
-    shortfallBefore: (date: string) => `عجز من ${date}: ينزل الرصيد إلى`,
-    total: 'التكلفة حتى الإكمال',
+    // The chart states facts only (FR-DEC-05): which way costs least, whether the money lasts; never which to choose.
+    barLegend: 'التكلفة حتى الإكمال لكل طريق: الخط الأطول هو الأغلى.',
+    cheapest: 'الأرخص',
+    moreThanCheapest: 'عن الأرخص',
+    enoughCash: 'المال يكفي 30 يومًا',
+    shortfallFrom: (date: string) => `عجز من ${date}`,
     missing: (items: string) => `ناقص: ${items}`,
     incomplete: 'ناقص',
     priceChange: (pct: string) => `تغير الأسعار المفترض لما يُشترى لاحقًا: ${pct}%`,

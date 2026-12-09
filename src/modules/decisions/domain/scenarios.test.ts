@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { money } from '@/shared-kernel';
-import { readPercent, scenarioCosts, validateComparison, type ComparisonInputs } from './scenarios';
+import { readPercent, scenarioBars, scenarioCosts, validateComparison, type ComparisonInputs } from './scenarios';
 
 const PHASE = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 const fixed = (m: { toFixed: (n: number) => string } | null) => (m === null ? null : m.toFixed(3));
@@ -114,5 +114,47 @@ describe('scenarioCosts (FR-DEC-01): now and later', () => {
     // A missing pause cost counts as 0, but stays listed as missing.
     const partial = scenarioCosts(inputs({ remainingWorks: m('1000'), protection: m('100') }))[1];
     expect([fixed(partial.costNow), partial.missing]).toEqual(['100.000', ['storage', 'restart']]);
+  });
+});
+
+describe('scenarioBars: one shared scale, facts only (S18.1, FR-DEC-05)', () => {
+  const full: ComparisonInputs = {
+    remainingWorks: money('100000'),
+    materialsOnHand: null,
+    phaseId: 'p1',
+    phaseCost: money('40000'),
+    protection: money('5000'),
+    storage: money('2000'),
+    restart: money('3000'),
+    priceChangePct: '10',
+  };
+
+  it('scales every bar by the largest total and says how much more than the cheapest', () => {
+    // continue 100,000 + 0; pause 10,000 + 110,000 = 120,000; finish 50,000 + 66,000 = 116,000. Scale 120,000.
+    const [c, p, f] = scenarioBars(scenarioCosts(full));
+    expect(c).toMatchObject({ totalPct: 83.3, cheapest: true });
+    expect(c.moreThanCheapest!.toString()).toBe('0');
+    expect(p).toMatchObject({ totalPct: 100, cheapest: false });
+    expect(p.moreThanCheapest!.toString()).toBe('20000');
+    expect(f).toMatchObject({ totalPct: 96.7, cheapest: false });
+    expect(f.moreThanCheapest!.toString()).toBe('16000');
+  });
+
+  it('marks every scenario that ties for the lowest total', () => {
+    const bars = scenarioBars(scenarioCosts({ ...full, protection: money('0'), storage: money('0'), restart: money('0'), priceChangePct: '0' }));
+    expect(bars.map((b) => b.cheapest)).toEqual([true, true, true]);
+    expect(bars.map((b) => b.totalPct)).toEqual([100, 100, 100]);
+  });
+
+  it('gives an incomplete scenario no bar and no difference, and leaves the others on their own scale', () => {
+    const [c, p, f] = scenarioBars(scenarioCosts({ ...full, phaseId: null, phaseCost: null }));
+    expect(f).toMatchObject({ totalPct: 0, cheapest: false, moreThanCheapest: null });
+    expect(c.cheapest).toBe(true);
+    expect(p.totalPct).toBe(100);
+  });
+
+  it('draws nothing when the remaining works are missing', () => {
+    const bars = scenarioBars(scenarioCosts({ ...full, remainingWorks: null }));
+    expect(bars.every((b) => b.totalPct === 0 && b.moreThanCheapest === null && !b.cheapest)).toBe(true);
   });
 });
