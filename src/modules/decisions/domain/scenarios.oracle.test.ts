@@ -116,11 +116,14 @@ describe('continue-or-pause math against an independent oracle (FR-DEC-01, FR-DE
     for (let i = 0; i < CASES; i++) {
       const costs = scenarioCosts(toInputs(generate(r)));
       const bars = scenarioBars(costs);
-      const totals = costs.flatMap((c) => (c.total === null ? [] : [milli(c.total.toFixed(3))]));
+      // Only complete scenarios are compared (no missing figure), and only when there are at least two.
+      const isComplete = (k: number) => costs[k].total !== null && costs[k].missing.length === 0;
+      const complete = costs.flatMap((c, k) => (isComplete(k) ? [milli(c.total!.toFixed(3))] : []));
+      const totals = complete.length < 2 ? [] : complete;
       const lowest = totals.length ? totals.reduce((a, b) => (b < a ? b : a)) : null;
       const highest = totals.length ? totals.reduce((a, b) => (b > a ? b : a)) : null;
       bars.forEach((b, k) => {
-        const t = costs[k].total === null ? null : milli(costs[k].total!.toFixed(3));
+        const t = !isComplete(k) || totals.length === 0 ? null : milli(costs[k].total!.toFixed(3));
         if (t === null) {
           expect(b).toMatchObject({ totalPct: 0, cheapest: false, moreThanCheapest: null });
           return;
@@ -136,7 +139,7 @@ describe('continue-or-pause math against an independent oracle (FR-DEC-01, FR-DE
         if (t === highest && highest !== 0n) expect(b.totalPct).toBe(100);
       });
       // A longer bar never belongs to a cheaper scenario.
-      const drawn = costs.map((c, k) => ({ t: c.total, p: bars[k].totalPct })).filter((x) => x.t !== null);
+      const drawn = costs.map((c, k) => ({ t: c.total, p: bars[k].totalPct })).filter((_x, k) => isComplete(k) && totals.length > 0);
       for (const a of drawn) for (const b of drawn) if (a.t!.lt(b.t!)) expect(a.p).toBeLessThanOrEqual(b.p);
     }
   });

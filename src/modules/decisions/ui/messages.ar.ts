@@ -26,7 +26,8 @@ export const decisionTextAr = {
     },
     nowLater: (now: string, later: string) => `الآن ${now} د.ل · لاحقًا ${later} د.ل`,
     // The chart states facts only (FR-DEC-05): which way costs least, whether the money lasts; never which to choose.
-    barLegend: 'التكلفة حتى الإكمال لكل طريق: الخط الأطول هو الأغلى.',
+    barLegend: 'التكلفة حتى الإكمال لكل طريق: الخط الأطول هو الأغلى. الطريق الناقص لا يدخل المقارنة.',
+    barsNeedComplete: 'تظهر المقارنة بالخطوط عندما تكتمل أرقام طريقين على الأقل.',
     cheapest: 'الأرخص',
     moreThanCheapest: 'عن الأرخص',
     enoughCash: 'المال يكفي 30 يومًا',

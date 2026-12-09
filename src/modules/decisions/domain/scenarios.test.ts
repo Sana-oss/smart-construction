@@ -146,6 +146,22 @@ describe('scenarioBars: one shared scale, facts only (S18.1, FR-DEC-05)', () => 
     expect(bars.map((b) => b.totalPct)).toEqual([100, 100, 100]);
   });
 
+  it('leaves out a scenario with a missing pause cost, even when it would look cheapest (owner, 9 Dec 2026)', () => {
+    // No protection, storage or restart, prices −10%: pause would total 90,000 < continue 100,000, but it is not complete.
+    const [c, p, f] = scenarioBars(scenarioCosts({ ...full, protection: null, storage: null, restart: null, priceChangePct: '-10' }));
+    expect(p).toMatchObject({ totalPct: 0, cheapest: false, moreThanCheapest: null });
+    expect(f).toMatchObject({ totalPct: 0, cheapest: false, moreThanCheapest: null });
+    // Only continue is complete: nothing to compare it with, so no bar and no «الأرخص».
+    expect(c).toMatchObject({ totalPct: 0, cheapest: false, moreThanCheapest: null });
+  });
+
+  it('compares the complete scenarios among themselves when one is incomplete', () => {
+    // Finish-a-phase lacks its phase; continue 100,000 and pause 120,000 are compared.
+    const [c, p] = scenarioBars(scenarioCosts({ ...full, phaseId: null, phaseCost: null }));
+    expect(c).toMatchObject({ totalPct: 83.3, cheapest: true });
+    expect([p.totalPct, p.moreThanCheapest!.toFixed(3)]).toEqual([100, '20000.000']);
+  });
+
   it('gives an incomplete scenario no bar and no difference, and leaves the others on their own scale', () => {
     const [c, p, f] = scenarioBars(scenarioCosts({ ...full, phaseId: null, phaseCost: null }));
     expect(f).toMatchObject({ totalPct: 0, cheapest: false, moreThanCheapest: null });

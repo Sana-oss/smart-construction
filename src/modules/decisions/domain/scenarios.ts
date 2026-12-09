@@ -182,14 +182,19 @@ export interface ScenarioBar {
 /**
  * The three scenarios on ONE shared scale (the largest total), so their lengths can be compared. It states facts only
  * (which costs least, by how much); it never says which way to choose (FR-DEC-05).
+ * Only COMPLETE scenarios are compared (owner's decision of 9 Dec 2026): one with a missing figure (a pause cost counted
+ * as 0, FR-DEC-03) could look cheaper than it is, so it gets no bar and no «الأرخص». With fewer than two complete
+ * scenarios there is nothing to compare, and no bar is drawn.
  */
 export function scenarioBars(costs: readonly ScenarioCost[]): ScenarioBar[] {
-  const totals = costs.flatMap((c) => (c.total === null ? [] : [c.total]));
+  const complete = (c: ScenarioCost) => c.total !== null && c.missing.length === 0;
+  const compared = costs.filter(complete);
+  const totals = compared.length < 2 ? [] : compared.map((c) => c.total!);
   const lowest = totals.reduce<Money | null>((a, b) => (a === null || b.lt(a) ? b : a), null);
   const scale = totals.reduce<Money | null>((a, b) => (a === null || b.gt(a) ? b : a), null);
   const pct = (m: Money) => (scale === null || scale.isZero() ? 0 : Number(m.dividedBy(scale).times(1000).toDecimalPlaces(0)) / 10);
   return costs.map((c) =>
-    c.total === null || lowest === null
+    c.total === null || lowest === null || !complete(c)
       ? { scenario: c.scenario, totalPct: 0, cheapest: false, moreThanCheapest: null }
       : {
           scenario: c.scenario,
