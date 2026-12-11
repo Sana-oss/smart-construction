@@ -12,6 +12,7 @@ import {
   type PurchaseError,
   type PurchaseInput,
 } from '../domain/quantities';
+import { latestPaidPrice, purchasesAsPrices, type PriceRecord } from '../domain/price';
 import { quantityBar, quantitySummary, type QuantityBar, type QuantitySummary } from '../domain/quantity-chart';
 
 // Use cases: the quantity table and purchases (3.3 slice 2; FR-MAT-01, FR-MAT-02, FR-MAT-03; design S20.1, S20.2,
@@ -114,10 +115,18 @@ export async function getQuantityTable(store: QuantityStore, projectId: string):
 export interface ItemDetail extends ItemWithProgress {
   /** Newest first. */
   purchases: PurchaseRecord[];
+  /** «آخر سعر مدفوع» for this material and unit: the newest of the price log's paid prices and every line's purchases (owner's
+   * decision of 11 Dec 2026), so it is the same figure as on the price screens. Null when nothing was paid yet. */
+  lastPaid: PriceRecord | null;
 }
 
 /** Design S20.2. null = not in this project (or not visible to this user). */
-export async function getItemDetail(store: QuantityStore, projectId: string, itemId: string): Promise<ItemDetail | null> {
+export async function getItemDetail(
+  store: QuantityStore,
+  projectId: string,
+  itemId: string,
+  priceLog: readonly PriceRecord[] = [],
+): Promise<ItemDetail | null> {
   if (!isUuid(itemId)) return null;
   const [items, purchases] = await Promise.all([store.listItems(projectId), store.listPurchases(projectId)]);
   const item = items.find((i) => i.id === itemId.toLowerCase());
@@ -125,7 +134,8 @@ export async function getItemDetail(store: QuantityStore, projectId: string, ite
   const mine = purchases
     .filter((p) => p.itemId === item.id)
     .sort((a, b) => (a.purchasedOn === b.purchasedOn ? b.createdAt.localeCompare(a.createdAt) : b.purchasedOn.localeCompare(a.purchasedOn)));
-  return { item, progress: itemProgress(item.plannedQty, item.wastePct, mine.map((p) => p.qty)), purchases: mine };
+  const lastPaid = latestPaidPrice([...priceLog, ...purchasesAsPrices(items, purchases)], item.material, item.unit);
+  return { item, progress: itemProgress(item.plannedQty, item.wastePct, mine.map((p) => p.qty)), purchases: mine, lastPaid };
 }
 
 // ---------------------------------------------------------------------------------------------------------------

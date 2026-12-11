@@ -19,7 +19,7 @@ describe('dollarOutlook', () => {
     const rows = weekly(60, (i) => 7 + i / 100); // 60 weeks, a straight rise
     const today = day(59 * 7);
     const o = dollarOutlook(rows, today);
-    expect(o.latest).toEqual({ date: today, rate: '7.59', ageDays: 0, stale: false });
+    expect(o.latest).toEqual({ date: today, rate: '7.590', ageDays: 0, stale: false });
     expect(o).toMatchObject({ points: 60, fromDate: day(0) });
     expect(o.horizons.map((h) => h.months)).toEqual([1, 3, 6]);
     const first = o.horizons[0]!;

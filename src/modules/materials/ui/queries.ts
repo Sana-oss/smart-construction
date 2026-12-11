@@ -11,7 +11,7 @@ import {
 } from '../application/calculators';
 import { getLineMarketPrice, getMarketMaterials, getReviewQueue, type ReviewQueue } from '../application/market';
 import { getItemDetail, getQuantityTable, type ItemDetail, type QuantityTable } from '../application/quantities';
-import { getPriceHistory, getPriceLog, type PriceLog, type PriceWithStatus } from '../application/prices';
+import { getPriceHistory, getPriceLog, getPurchasePrices, type PriceLog, type PriceWithStatus } from '../application/prices';
 import { getStockItem, getStockOverview, getUncountedLinesOfPhase, type StockItem, type StockOverview } from '../application/stock';
 import { priceWarnings, type PriceWarnings } from '../domain/price';
 import type { RebarInput } from '../domain/calculators';
@@ -27,17 +27,23 @@ import type { RemainingLine } from '../domain/remaining';
 
 /** The price log (design S24.1). `today` is the date in Libya. */
 export async function getProjectPriceLog(projectId: string, today: string): Promise<PriceLog> {
-  return getPriceLog(supabasePriceStore(await createServerSupabase()), projectId, today);
+  const supabase = await createServerSupabase();
+  return getPriceLog(supabasePriceStore(supabase), projectId, today, await getPurchasePrices(supabaseQuantityStore(supabase), projectId));
 }
 
 /** One material's history (design S24.2). */
 export async function getProjectPriceHistory(projectId: string, material: string, unit: string, today: string): Promise<PriceWithStatus[]> {
-  return getPriceHistory(supabasePriceStore(await createServerSupabase()), projectId, material, unit, today);
+  const supabase = await createServerSupabase();
+  const bought = await getPurchasePrices(supabaseQuantityStore(supabase), projectId);
+  return getPriceHistory(supabasePriceStore(supabase), projectId, material, unit, today, bought);
 }
 
 /** What the price log says should not be trusted as it is (for the 3.7 comparison, FR-DEC-03). */
 export async function getProjectPriceWarnings(projectId: string, today: string): Promise<PriceWarnings> {
-  return priceWarnings(await supabasePriceStore(await createServerSupabase()).list(projectId), today);
+  // A recent purchase is a recent price too (one rule, 11 Dec 2026): it keeps a material from being called «قديم».
+  const supabase = await createServerSupabase();
+  const [logged, bought] = await Promise.all([supabasePriceStore(supabase).list(projectId), getPurchasePrices(supabaseQuantityStore(supabase), projectId)]);
+  return priceWarnings([...logged, ...bought], today);
 }
 
 /** The rebar calculator (design S22): the stored coefficient, and the calculation when the form was sent. */
@@ -66,7 +72,8 @@ export async function getQuantityTableView(projectId: string): Promise<QuantityT
 
 /** One line (design S20.2). null = not in this project. */
 export async function getItemDetailView(projectId: string, itemId: string): Promise<ItemDetail | null> {
-  return getItemDetail(supabaseQuantityStore(await createServerSupabase()), projectId, itemId);
+  const supabase = await createServerSupabase();
+  return getItemDetail(supabaseQuantityStore(supabase), projectId, itemId, await supabasePriceStore(supabase).list(projectId));
 }
 
 /** Stock count (design S25.1). `withMoney`: may this user see money? Only then are purchases read and consumption shown. */

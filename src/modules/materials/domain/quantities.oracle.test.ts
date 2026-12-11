@@ -47,7 +47,7 @@ describe('quantities against the oracle', () => {
       expect([ms(p.purchasedQty), ms(p.allowedQty), ms(p.remainingQty), p.isOver, ms(p.overBy)]).toEqual([
         purchased,
         allowed,
-        max0(planned - purchased),
+        max0(allowed - purchased),
         over > 0n,
         max0(over),
       ]);

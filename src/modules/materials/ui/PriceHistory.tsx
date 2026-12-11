@@ -78,7 +78,7 @@ export function PriceHistory({ material, unit, prices, backHref, notice = null }
                   <span className={styles.rowText}>
                     <strong>{fullDateAr(p.recordedOn)}</strong>
                     <small>
-                      {[p.supplier, p.kind === 'paid' ? priceTextAr.status.paid : null, p.transportLyd ? t.transport(formatAmount(p.transportLyd)) : null, p.note]
+                      {[p.supplier, p.fromPurchaseItemId ? t.fromPurchase : p.kind === 'paid' ? priceTextAr.status.paid : null, p.transportLyd ? t.transport(formatAmount(p.transportLyd)) : null, p.note]
                         .filter(Boolean)
                         .join(' · ')}
                       <StatusTag status={p.status} />
@@ -86,7 +86,7 @@ export function PriceHistory({ material, unit, prices, backHref, notice = null }
                   </span>
                   <span className={styles.rowValue}>
                     <Lyd value={p.priceLyd} />
-                    <DeletePriceButton id={p.id} material={material} unit={unit} date={fullDateAr(p.recordedOn)} />
+                    {!p.fromPurchaseItemId && <DeletePriceButton id={p.id} material={material} unit={unit} date={fullDateAr(p.recordedOn)} />}
                   </span>
                 </li>
               ))}

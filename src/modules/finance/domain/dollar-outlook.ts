@@ -80,7 +80,8 @@ export function dollarOutlook(rows: readonly DatedValue[], today: string): Dolla
   const latest = last
     ? (() => {
         const ageDays = Math.round((utc(today) - utc(last.date)) / DAY_MS);
-        return { date: last.date, rate: String(last.value), ageDays, stale: ageDays > DOLLAR_STALE_DAYS };
+        // Three places, like the forecasts under it and the weekly report (the market stores four: 11.5700).
+        return { date: last.date, rate: new Decimal(last.value).toFixed(3), ageDays, stale: ageDays > DOLLAR_STALE_DAYS };
       })()
     : null;
   const horizons = DOLLAR_HORIZONS_MONTHS.map((months): DollarHorizon => {

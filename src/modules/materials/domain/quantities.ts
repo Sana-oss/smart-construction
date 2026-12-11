@@ -175,7 +175,8 @@ export interface ItemProgress {
   purchasedQty: Decimal;
   /** planned × (1 + waste %): what may be bought before the warning (FR-MAT-03). */
   allowedQty: Decimal;
-  /** «المتبقي للشراء» = planned − purchased, never below 0 (FR-MAT-02). */
+  /** «المتبقي للشراء» = allowed (planned + waste) − purchased, never below 0 (FR-MAT-02 as changed by the owner on 11 Dec 2026:
+   * one remaining figure on every screen, the same one the completion forecast uses). */
   remainingQty: Decimal;
   /** Purchases above the allowed quantity (FR-MAT-03: 5.8 of an allowed 5.5 warns, 5.4 does not). */
   isOver: boolean;
@@ -188,7 +189,7 @@ export function itemProgress(plannedQty: Decimal.Value, wastePct: Decimal.Value,
   const waste = new D(wastePct);
   const purchased = purchasedQtys.reduce<Decimal>((sum, q) => sum.plus(new D(q)), new D(0));
   const allowed = planned.times(new D(100).plus(waste)).div(100).toDecimalPlaces(3);
-  const remaining = Decimal.max(planned.minus(purchased), 0);
+  const remaining = Decimal.max(allowed.minus(purchased), 0);
   const over = purchased.minus(allowed);
   return {
     plannedQty: planned,

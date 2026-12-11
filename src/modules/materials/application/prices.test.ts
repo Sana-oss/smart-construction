@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { PriceRecord } from '../domain/price';
+import { latestPaidPrice, purchasesAsPrices, type PriceRecord } from '../domain/price';
 import { addPrice, getPriceHistory, getPriceLog, removePrice, type PriceStore } from './prices';
 
 const PROJECT = '11111111-1111-4111-8111-111111111111';
@@ -93,5 +93,45 @@ describe('getPriceLog and getPriceHistory (S24.1, S24.2)', () => {
       ['2', 'expiring'],
       ['3', 'expired'],
     ]);
+  });
+});
+
+describe('one «آخر سعر مدفوع» everywhere (owner, 11 Dec 2026)', () => {
+  // The cement case of the staging check: paid 32.5 (1 Nov) and 34.25 (1 Dec) in the log, a 35 quote (8 Dec), a purchase at
+  // 32.5 on a quantity line (10 Dec). Every screen must now say 32.5 (10 Dec) is the last paid price, with the quote apart.
+  const log = [
+    rec({ id: 'a', material: 'إسمنت', unit: 'كيس', priceLyd: '32.500', recordedOn: '2026-11-01' }),
+    rec({ id: 'b', material: 'إسمنت', unit: 'كيس', priceLyd: '34.250', recordedOn: '2026-12-01' }),
+    rec({ id: 'c', material: 'إسمنت', unit: 'كيس', priceLyd: '35.000', kind: 'quote', recordedOn: '2026-12-08', expiresOn: '2026-12-31' }),
+  ];
+  const bought = purchasesAsPrices(
+    [{ id: 'item', material: ' إسمنت ', unit: 'كيس' }],
+    [{ id: 'p', itemId: 'item', unitPriceLyd: '32.500', supplier: 'مورد ب', purchasedOn: '2026-12-10', createdAt: '2026-12-10T09:00:00Z' }],
+  );
+  const today = '2026-12-11';
+
+  it('the price list shows the newest paid price, purchases included, and the older quote is not shown apart', async () => {
+    const view = await getPriceLog(fakeStore(log), PROJECT, today, bought);
+    expect(view.materials).toHaveLength(1);
+    expect([view.materials[0].shown.priceLyd, view.materials[0].shown.recordedOn]).toEqual(['32.500', '2026-12-10']);
+    expect(view.materials[0].quoteAside).toBeNull();
+  });
+
+  it('a quote newer than the last paid price is shown apart, never as the price', async () => {
+    const view = await getPriceLog(fakeStore(log), PROJECT, today);
+    expect(view.materials[0].shown.priceLyd).toBe('34.250');
+    expect(view.materials[0].quoteAside?.priceLyd).toBe('35.000');
+  });
+
+  it('the history puts the purchase first among paid prices; latestPaidPrice agrees', async () => {
+    const history = await getPriceHistory(fakeStore(log), PROJECT, 'إسمنت', 'كيس', today, bought);
+    expect(history.map((p) => p.id)).toEqual(['p', 'c', 'b', 'a']);
+    expect(history.find((p) => p.kind === 'paid')?.fromPurchaseItemId).toBe('item');
+    expect(latestPaidPrice([...log, ...bought], 'إسمنت', 'كيس')?.id).toBe('p');
+  });
+
+  it('only quotes: the quote is the figure, nothing apart', async () => {
+    const view = await getPriceLog(fakeStore([log[2]]), PROJECT, today);
+    expect([view.materials[0].shown.kind, view.materials[0].quoteAside]).toEqual(['quote', null]);
   });
 });

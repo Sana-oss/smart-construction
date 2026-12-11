@@ -32,7 +32,7 @@ interface Props {
 }
 
 export function ItemDetailScreen({ detail, phaseName, notice = null, finishExpense, market = null }: Props) {
-  const { item, progress, purchases } = detail;
+  const { item, progress, purchases, lastPaid } = detail;
   const last = purchases[0];
   const unit = (v: Parameters<typeof formatAmount>[0], label: string) => (
     <>
@@ -91,7 +91,13 @@ export function ItemDetailScreen({ detail, phaseName, notice = null, finishExpen
         <ul className={styles.list} aria-label={item.material}>
           {row(t.allowed, progress.wastePct.gt(0) ? t.allowedNote(formatAmount(progress.wastePct)) : t.noWaste, unit(progress.allowedQty, item.unit))}
           {last && row(t.lastPurchase, [dayMonthAr(last.purchasedOn), last.supplier].filter(Boolean).join(' · '), unit(last.qty, item.unit))}
-          {last && row(t.lastPrice, t.perUnit(item.unit), unit(last.unitPriceLyd, qtyTextAr.lyd))}
+          {/* The same «آخر سعر مدفوع» as the price screens: price log or any line's purchase, whichever is newer (11 Dec 2026). */}
+          {lastPaid &&
+            row(
+              t.lastPrice,
+              [t.perUnit(item.unit), dayMonthAr(lastPaid.recordedOn), lastPaid.supplier].filter(Boolean).join(' · '),
+              unit(lastPaid.priceLyd, qtyTextAr.lyd),
+            )}
           {item.source && row(t.source, item.source, '')}
           {item.verifiedBy && row(t.verifiedBy, item.verifiedBy, '')}
         </ul>
