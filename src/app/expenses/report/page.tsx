@@ -25,6 +25,7 @@ export default async function ExpenseReportPage({ searchParams }: { searchParams
         phases={project.phases.map((p) => ({ id: p.id, name: p.name }))}
         spentBeforeLyd={project.spentBeforeLyd}
         today={today}
+        projectName={project.name}
         backHref={EXPENSES_PATH}
       />
       <BottomNav active="expenses" />

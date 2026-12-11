@@ -516,6 +516,192 @@ ul.list {
   }
 }
 
+/* The printed copy of the expenses report (owner's request of 11 Dec 2026): a letterhead with the logo, a summary band and two
+   tables, black on white with the brand blue for the rules and headings. Paper only: .printOnly hides it on screen. Sizes in pt,
+   as on paper; logical properties only, so it reads right to left. */
+@media print {
+  .doc {
+    color: var(--color-text);
+    font-size: 10pt;
+    line-height: 1.5;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .docHead {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12pt;
+    padding-block-end: 10pt;
+    border-block-end: 3pt solid var(--color-print-brand);
+  }
+
+  .docBrand {
+    display: flex;
+    align-items: center;
+    gap: 8pt;
+  }
+
+  .docBrand img {
+    inline-size: 46pt;
+    block-size: auto;
+  }
+
+  .docBrand strong {
+    display: block;
+    font-size: 16pt;
+    color: var(--color-print-brand);
+  }
+
+  .docBrand small {
+    display: block;
+    font-size: 8.5pt;
+    color: var(--color-text-muted);
+  }
+
+  .docTitle {
+    text-align: end;
+  }
+
+  .docTitle h2 {
+    margin: 0 0 4pt;
+    font-size: 18pt;
+    color: var(--color-print-brand);
+  }
+
+  .docTitle dl {
+    display: grid;
+    grid-template-columns: auto auto;
+    justify-content: end;
+    gap: 1pt 8pt;
+    margin: 0;
+    font-size: 9pt;
+  }
+
+  .docTitle dt {
+    color: var(--color-text-muted);
+  }
+
+  .docTitle dd {
+    margin: 0;
+    font-weight: 600;
+  }
+
+  .docSummary {
+    display: flex;
+    gap: 6pt;
+    margin-block: 12pt;
+    break-inside: avoid;
+  }
+
+  .docSummary > div {
+    flex: 1;
+    padding: 6pt 8pt;
+    border: 1px solid var(--color-border);
+    border-radius: 4pt;
+  }
+
+  .docSummary small {
+    display: block;
+    font-size: 8.5pt;
+    color: var(--color-text-muted);
+  }
+
+  .docSummary strong {
+    font-size: 12pt;
+  }
+
+  .docSummary .docTotal {
+    flex: 1.6;
+    border-color: var(--color-print-brand);
+    background: color-mix(in srgb, var(--color-print-brand) 7%, white);
+  }
+
+  .docSummary .docTotal strong {
+    font-size: 15pt;
+    color: var(--color-print-brand);
+  }
+
+  .docHeading {
+    margin-block: 12pt 4pt;
+    font-size: 11pt;
+    color: var(--color-print-brand);
+    break-after: avoid;
+  }
+
+  .docTable {
+    inline-size: 100%;
+    font-variant-numeric: tabular-nums;
+    border-collapse: collapse;
+    font-size: 9pt;
+  }
+
+  .docTable thead {
+    display: table-header-group; /* the headings repeat on every printed page */
+  }
+
+  .docTable th,
+  .docTable td {
+    padding: 4pt 6pt;
+    border-block-end: 0.75pt solid var(--color-border);
+    text-align: start;
+    vertical-align: top;
+  }
+
+  .docTable thead th {
+    background: var(--color-print-brand);
+    color: white;
+    font-weight: 700;
+  }
+
+  .docTable tbody tr:nth-child(even) {
+    background: color-mix(in srgb, var(--color-print-brand) 4%, white);
+  }
+
+  .docTable tbody th {
+    font-weight: 600;
+  }
+
+  /* Amounts and counts line up at the end of their column. */
+  .docTable td:last-child,
+  .docTable th:last-child {
+    text-align: end;
+    white-space: nowrap;
+  }
+
+  .docTable tr {
+    break-inside: avoid;
+  }
+
+  .docTable tfoot th,
+  .docTable tfoot td {
+    border-block-start: 1.5pt solid var(--color-print-brand);
+    border-block-end: none;
+    font-weight: 700;
+  }
+
+  .docTable tr[data-over] th {
+    text-decoration: underline;
+  }
+
+  .docOver {
+    font-weight: 700;
+  }
+
+  .docFoot {
+    margin-block-start: 14pt;
+    padding-block-start: 6pt;
+    border-block-start: 0.75pt solid var(--color-border);
+    font-size: 8.5pt;
+    color: var(--color-text-muted);
+  }
+
+  .docFoot p {
+    margin: 0 0 2pt;
+  }
+}
+
 /* Voice fill-in (27 Nov 2026): the button and its notes, above the fields. */
 .voiceBox {
   display: flex;

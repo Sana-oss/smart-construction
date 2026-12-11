@@ -12,3 +12,13 @@ export function formatAmount(value: MoneyInput): string {
   const decimals = frac.replace(/0+$/, '');
   return `${d.isNegative() ? '-' : ''}${grouped}${decimals ? `.${decimals}` : ''}`;
 }
+
+/**
+ * Money with all three decimals ("4,000.500"), for printed tables where the amounts of a column must line up (the printed
+ * expenses report, 11 Dec 2026). Display only.
+ */
+export function formatAmountFixed(value: MoneyInput): string {
+  const d = new Decimal(value).toDecimalPlaces(3);
+  const [int, frac] = d.abs().toFixed(3).split('.');
+  return `${d.isNegative() ? '-' : ''}${int.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}.${frac}`;
+}
