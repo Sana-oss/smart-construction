@@ -116,7 +116,16 @@ export function DecisionOverview({ view, phases, backHref, pricesHref, notice = 
                 {s.outlook && (
                   <span className={`${styles.tone} ${styles.scenarioTone}`} data-tone={s.outlook.shortfall ? 'red' : 'green'}>
                     <span aria-hidden="true">{s.outlook.shortfall ? '✕' : '✓'}</span>{' '}
-                    {s.outlook.shortfall ? t.shortfallFrom(dayMonthAr(s.outlook.shortfall.from)) : t.enoughCash}
+                    {/* FR-DEC-01: each way shows the money left after 30 days, or the deficit and how low it goes. */}
+                    {s.outlook.shortfall ? (
+                      <span>
+                        {t.shortfallFrom(dayMonthAr(s.outlook.shortfall.from))} <Amount value={s.outlook.shortfall.lowest} /> {decisionTextAr.lyd}
+                      </span>
+                    ) : (
+                      <span>
+                        {t.enoughCash} <Amount value={s.outlook.balanceAtEnd} /> {decisionTextAr.lyd}
+                      </span>
+                    )}
                   </span>
                 )}
                 {s.missing.length > 0 && <small>{t.missing(s.missing.map((m) => decisionTextAr.missingInput[m]).join('، '))}</small>}
