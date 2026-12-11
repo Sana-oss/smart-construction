@@ -81,3 +81,21 @@ describe('getExpenseReport, a period between two dates (decision of 21 Nov 2026)
   });
 });
 
+
+describe('the printed copy\u2019s itemised lines (11 Dec 2026)', () => {
+  it('lists every expense of the period, oldest first, with its words; the lines add up to the total', async () => {
+    const store: ExpenseReportStore = {
+      expensesIn: vi.fn(async () => [
+        { phaseId: A, expenseType: 'labor' as const, amountLyd: '4000.500', paidOn: '2026-12-11', title: 'عمال', payee: null },
+        { phaseId: null, expenseType: 'services' as const, amountLyd: '2000.000', paidOn: '2026-11-20', title: 'نقل', payee: 'سائق' },
+        { phaseId: A, expenseType: 'materials' as const, amountLyd: '12345.678', paidOn: '2026-12-11', title: 'حديد', payee: 'مورد أ' },
+      ]),
+      allocations: vi.fn(async () => new Map()),
+    };
+    const v = await getExpenseReport(store, project, forPeriod('all'), '2026-12-11');
+    expect(v.lines.map((l) => l.title)).toEqual(['نقل', 'حديد', 'عمال']);
+    expect(v.lines[0]).toEqual({ paidOn: '2026-11-20', title: 'نقل', payee: 'سائق', phaseId: null, expenseType: 'services', amountLyd: '2000.000' });
+    const sum = v.lines.reduce((s, l) => s + BigInt(l.amountLyd.replace('.', '')), 0n);
+    expect(sum).toBe(BigInt(v.report.total.toFixed(3).replace('.', '')));
+  });
+});

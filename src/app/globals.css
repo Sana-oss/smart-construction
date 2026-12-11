@@ -124,10 +124,24 @@ body:has([data-bottom-nav]) {
     --color-text-muted: #333333;
     --color-border: #888888;
     --color-nav: #ffffff;
+    /* The brand blue (#223991, the app icon's background, src/app/_shell/brand-icon.tsx) for a printed letterhead (11 Dec 2026). */
+    --color-print-brand: #223991;
   }
 
   [data-bottom-nav] {
     display: none !important;
+  }
+
+  /* A4 with even margins, and the page number at the foot of each sheet (browsers that support page margin boxes). */
+  @page {
+    size: A4;
+    margin: 14mm 12mm 16mm;
+
+    @bottom-center {
+      content: counter(page) ' / ' counter(pages);
+      font-size: 9pt;
+      color: #555555;
+    }
   }
 }
 

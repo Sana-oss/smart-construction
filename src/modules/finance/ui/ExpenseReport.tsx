@@ -9,8 +9,9 @@ import type { ExpenseReportView } from '../application/expense-report';
 import { EXPENSE_PERIODS, filterQuery, NO_FILTER } from '../domain/expense-filter';
 import { REPORT_TYPES, type ReportRow, type ReportType, type TypeTotals } from '../domain/expense-report';
 import { BackIcon } from './icons';
-import { periodLabelAr, longDateAr } from './period-label';
+import { periodLabelAr } from './period-label';
 import { PrintButton } from './PrintButton';
+import { PrintedExpenseReport } from './PrintedExpenseReport';
 import { expenseCountAr, expensePeriodAr, expenseTextAr, expenseTypeAr, reportTextAr } from './messages.ar';
 import { EXPENSES_REPORT_EXPORT_PATH, EXPENSES_REPORT_PATH } from './routes';
 import styles from './expense.module.css';
@@ -39,6 +40,8 @@ interface Props {
   spentBeforeLyd: string;
   /** The date in Libya, for the line a printed copy carries ("printed on ..."). */
   today: string;
+  /** For the printed copy's letterhead. */
+  projectName: string;
   backHref: string;
 }
 
@@ -64,14 +67,20 @@ function PhaseRow({ row, name }: { row: ReportRow; name: string }) {
   );
 }
 
-export function ExpenseReport({ view, phases, spentBeforeLyd, today, backHref }: Props) {
+export function ExpenseReport({ view, phases, spentBeforeLyd, today, projectName, backHref }: Props) {
   const { report, period } = view;
   const periodLabel = periodLabelAr(view);
   const exportQuery = filterQuery({ ...NO_FILTER, period, from: view.from, to: view.to });
   const nameOf = (id: string | null) => (id === null ? t.noPhase : (phases.find((p) => p.id === id)?.name ?? t.noPhase));
+  const notes = [
+    report.withPlan ? t.deviationNote : t.planNote,
+    ...(report.withPlan && !money(spentBeforeLyd).isZero() ? [t.before(formatAmount(spentBeforeLyd))] : []),
+  ];
   return (
     <main className={styles.screen}>
-      <header className={styles.header}>
+      {/* On paper: the letterhead and tables below replace the screen (11 Dec 2026). */}
+      <PrintedExpenseReport view={view} projectName={projectName} periodLabel={periodLabel} today={today} nameOf={nameOf} notes={notes} />
+      <header className={`${styles.header} ${styles.noPrint}`}>
         <Link href={backHref} className={`${styles.iconButton} ${styles.noPrint}`} aria-label={expenseTextAr.back}>
           <BackIcon />
         </Link>
@@ -81,10 +90,7 @@ export function ExpenseReport({ view, phases, spentBeforeLyd, today, backHref }:
         </div>
       </header>
 
-      <div className={styles.scroll}>
-        <p className={styles.printOnly}>
-          {t.periodLine(periodLabel)} · {t.printedOn(longDateAr(today))}
-        </p>
+      <div className={`${styles.scroll} ${styles.noPrint}`}>
 
         <form action={EXPENSES_REPORT_PATH} method="get" className={`${styles.field} ${styles.noPrint}`}>
           <label htmlFor="period" className={styles.label}>
@@ -143,8 +149,11 @@ export function ExpenseReport({ view, phases, spentBeforeLyd, today, backHref }:
           ))}
         </ul>
 
-        <p className={styles.hint}>{report.withPlan ? t.deviationNote : t.planNote}</p>
-        {report.withPlan && !money(spentBeforeLyd).isZero() && <p className={styles.hint}>{t.before(formatAmount(spentBeforeLyd))}</p>}
+        {notes.map((n) => (
+          <p key={n} className={styles.hint}>
+            {n}
+          </p>
+        ))}
       </div>
 
       <div className={`${styles.actions} ${styles.noPrint}`}>

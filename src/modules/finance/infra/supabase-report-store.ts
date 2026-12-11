@@ -14,10 +14,12 @@ export function supabaseReportStore(supabase: SupabaseClient): ExpenseReportStor
       // Amounts arrive as text, never as JS numbers (data rules).
       let query = supabase
         .from('expenses')
-        .select('phase_id, expense_type, amount_lyd::text', { count: 'exact' })
+        .select('phase_id, expense_type, amount_lyd::text, paid_on, title, payee', { count: 'exact' })
         .eq('project_id', projectId);
       if (range) query = query.gte('paid_on', range.from).lt('paid_on', range.to);
-      const { data, error, count } = await query.returns<{ phase_id: string | null; expense_type: string | null; amount_lyd: string }[]>();
+      const { data, error, count } = await query.returns<
+        { phase_id: string | null; expense_type: string | null; amount_lyd: string; paid_on: string | null; title: string | null; payee: string | null }[]
+      >();
       if (error) throw new Error(`expenses unavailable: ${error.message}`);
       const rows = data ?? [];
       // Supabase caps a response at 1,000 rows. Fewer rows than the count = a wrong total: refuse it (FR-FIN-05).
@@ -26,6 +28,9 @@ export function supabaseReportStore(supabase: SupabaseClient): ExpenseReportStor
         phaseId: r.phase_id,
         expenseType: isExpenseType(r.expense_type) ? r.expense_type : null,
         amountLyd: r.amount_lyd,
+        paidOn: r.paid_on,
+        title: r.title,
+        payee: r.payee,
       }));
     },
 

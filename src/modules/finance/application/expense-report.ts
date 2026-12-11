@@ -8,6 +8,27 @@ import { expenseReport, type ExpenseReport } from '../domain/expense-report';
 // under RLS. Planned against actual only for «كل الفترات»: an allocation covers the whole project, and the app does not
 // split it over months on its own (nor over two dates the owner picks).
 
+/** One expense as the store gives it. The words and the date are for the printed report's itemised table only. */
+export interface ReportStoreRow {
+  phaseId: string | null;
+  expenseType: ExpenseType | null;
+  amountLyd: string;
+  paidOn?: string | null;
+  title?: string | null;
+  payee?: string | null;
+}
+
+/** One line of the printed report's itemised table (owner's request of 11 Dec 2026: a letterhead and a tidier printed copy). */
+export interface ReportLine {
+  paidOn: string | null;
+  title: string | null;
+  payee: string | null;
+  phaseId: string | null;
+  expenseType: ExpenseType | null;
+  /** Decimal string, as stored; the same rows as the totals, so the table adds up to report.total. */
+  amountLyd: string;
+}
+
 /** Port. The Supabase adapter is infra/supabase-report-store.ts; tests use a fake. */
 export interface ExpenseReportStore {
   /**
@@ -17,7 +38,7 @@ export interface ExpenseReportStore {
   expensesIn(
     projectId: string,
     range: MonthRange | null,
-  ): Promise<{ phaseId: string | null; expenseType: ExpenseType | null; amountLyd: string }[]>;
+  ): Promise<ReportStoreRow[]>;
   /** phase id -> allocation (decimal string). */
   allocations(projectId: string): Promise<Map<string, string>>;
 }
@@ -32,6 +53,8 @@ export interface ExpenseReportView {
   /** The dates the period covers (from <= paid_on < to), or null for «كل الفترات». */
   range: MonthRange | null;
   report: ExpenseReport;
+  /** Every expense of the period, oldest first (then by title): the itemised table of the printed copy. */
+  lines: ReportLine[];
 }
 
 /**
@@ -64,5 +87,15 @@ export async function getExpenseReport(
     periodError: filter.periodError,
     range,
     report: expenseReport({ phases: project.phases, expenses, allocations }),
+    lines: expenses
+      .map((e) => ({
+        paidOn: e.paidOn ?? null,
+        title: e.title ?? null,
+        payee: e.payee ?? null,
+        phaseId: e.phaseId,
+        expenseType: e.expenseType,
+        amountLyd: e.amountLyd,
+      }))
+      .sort((a, b) => (a.paidOn ?? '').localeCompare(b.paidOn ?? '') || (a.title ?? '').localeCompare(b.title ?? '', 'ar')),
   };
 }
