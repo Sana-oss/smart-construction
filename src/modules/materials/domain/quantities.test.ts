@@ -73,9 +73,11 @@ describe('itemProgress (FR-MAT-02, FR-MAT-03)', () => {
     expect(itemProgress('5', '10', ['5.5']).isOver).toBe(false);
   });
 
-  it('remaining = planned − purchased, never below 0', () => {
+  it('remaining = allowed (planned + waste) − purchased, never below 0 (owner, 11 Dec 2026)', () => {
     const p = itemProgress('12', '0', ['5', '3']);
     expect([p.purchasedQty.toString(), p.remainingQty.toString(), p.allowedQty.toString()]).toEqual(['8', '4', '12']);
+    const withWaste = itemProgress('500', '5', ['200']);
+    expect([withWaste.remainingQty.toString(), withWaste.allowedQty.toString()]).toEqual(['325', '525']);
     const over = itemProgress('12', '5', ['13']);
     expect([over.remainingQty.toString(), over.allowedQty.toString(), over.isOver, over.overBy.toString()]).toEqual(['0', '12.6', true, '0.4']);
   });

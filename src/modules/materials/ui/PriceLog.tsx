@@ -1,5 +1,5 @@
 // Price log (design S24.1 «سجل الأسعار»; FR-MAT-08, FR-MAT-10). Server Component: one row per material and unit with
-// its latest price, from the domain (latestPrices); this file only displays it (rule R5).
+// its latest PAID price (purchases included, 11 Dec 2026) and a newer quote apart, from the domain (latestPrices); this file only displays it (rule R5).
 
 import Link from 'next/link';
 import { formatAmount } from '@/shared-kernel';
@@ -58,12 +58,18 @@ export function PriceLog({ log, backHref, notice = null }: Props) {
                   <Link href={priceHistoryPath(m.material, m.unit)} className={`${styles.rowText} ${styles.rowLink}`} aria-label={t.openLabel(m.material, m.unit)}>
                     <strong>{m.material}</strong>
                     <small>
-                      {t.lastUpdate(dayMonthAr(m.latest.recordedOn), m.unit)}
+                      {t.lastUpdate(dayMonthAr(m.shown.recordedOn), m.unit)}
                       <StatusTag status={m.status} />
                     </small>
+                    {m.quoteAside && (
+                      <small>
+                        {t.quoteAside(formatAmount(m.quoteAside.priceLyd), dayMonthAr(m.quoteAside.recordedOn))}
+                        <StatusTag status={m.quoteAside.status} />
+                      </small>
+                    )}
                   </Link>
                   <span className={styles.rowValue}>
-                    <bdi dir="ltr">{formatAmount(m.latest.priceLyd)}</bdi> {priceTextAr.lyd}
+                    <bdi dir="ltr">{formatAmount(m.shown.priceLyd)}</bdi> {priceTextAr.lyd}
                   </span>
                 </li>
               ))}

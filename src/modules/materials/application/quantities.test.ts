@@ -69,7 +69,7 @@ describe('the quantity table (FR-MAT-01, FR-MAT-02)', () => {
     const table = await getQuantityTable(store, PROJECT);
     expect(table.items.map((r) => r.item.material)).toEqual(['أسمنت', 'حديد تسليح']);
     const s = table.items[1].progress;
-    expect([s.purchasedQty.toString(), s.remainingQty.toString(), s.allowedQty.toString()]).toEqual(['8', '4', '12.6']);
+    expect([s.purchasedQty.toString(), s.remainingQty.toString(), s.allowedQty.toString()]).toEqual(['8', '4.6', '12.6']);
     expect([table.overCount, table.pendingExpenses]).toEqual([0, 1]);
     // The line above the table and each line's bar come from the same progress (decision of 8 Dec 2026).
     expect(table.summary).toEqual({ total: 2, toBuy: 2 });
@@ -119,6 +119,17 @@ describe('recordPurchase (FR-MAT-02, FR-MAT-03, decision D2)', () => {
     const again = await recordPurchase(store, PROJECT, id, { qty: '1', unitPrice: '10', clientOpId: op(4) }, TODAY);
     expect(again.ok && again.duplicate).toBe(true);
     expect((await getItemDetail(store, PROJECT, id))!.purchases).toHaveLength(1);
+  });
+
+  it('a line’s «آخر سعر مدفوع» is the newest of its purchases and the price log (owner, 11 Dec 2026)', async () => {
+    const { store, id } = await line();
+    await recordPurchase(store, PROJECT, id, { qty: '1', unitPrice: '10', clientOpId: op(5), purchasedOn: '2026-11-05' }, TODAY);
+    const logged = {
+      id: 'log', material: 'حديد تسليح', unit: 'طن', priceLyd: '12.000', kind: 'paid' as const, supplier: null, recordedOn: '2026-11-07',
+      expiresOn: null, transportLyd: null, note: null, createdAt: '2026-11-07T10:00:00Z',
+    };
+    expect((await getItemDetail(store, PROJECT, id, [logged]))!.lastPaid?.priceLyd).toBe('12.000');
+    expect((await getItemDetail(store, PROJECT, id, []))!.lastPaid?.priceLyd).toBe('10.000');
   });
 
   it('asks before buying past the allowed quantity (5 + 10% = 5.5), then logs the confirmation', async () => {

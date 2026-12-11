@@ -139,6 +139,46 @@ export interface PriceRecord {
   note: string | null;
   /** ISO timestamp; orders two prices of the same day. */
   createdAt: string;
+  /** Set when the price comes from a purchase on a quantity line (purchasesAsPrices), not from the price log: it is shown, never
+   * deleted from the price screens (the purchase is the record). */
+  fromPurchaseItemId?: string;
+}
+
+/**
+ * One rule for «آخر سعر مدفوع» (owner's decision of 11 Dec 2026): what the owner paid is BOTH the price log's paid prices AND the
+ * purchases recorded on quantity lines, matched by material and unit (materialKey). This turns each purchase into a paid price, so
+ * the price list, the price history and its chart, and the line's page all read the same newest paid price.
+ */
+export function purchasesAsPrices(
+  items: readonly { id: string; material: string; unit: string }[],
+  purchases: readonly { id: string; itemId: string; unitPriceLyd: string; supplier: string | null; purchasedOn: string; createdAt: string }[],
+): PriceRecord[] {
+  const byId = new Map(items.map((i) => [i.id, i]));
+  const out: PriceRecord[] = [];
+  for (const p of purchases) {
+    const item = byId.get(p.itemId);
+    if (!item) continue;
+    out.push({
+      id: p.id,
+      material: item.material,
+      unit: item.unit,
+      priceLyd: p.unitPriceLyd,
+      kind: 'paid',
+      supplier: p.supplier,
+      recordedOn: p.purchasedOn,
+      expiresOn: null,
+      transportLyd: null,
+      note: null,
+      createdAt: p.createdAt,
+      fromPurchaseItemId: item.id,
+    });
+  }
+  return out;
+}
+
+/** The newest price the owner paid for this material and unit (price log or purchase), or null. */
+export function latestPaidPrice(records: readonly PriceRecord[], material: string, unit: string): PriceRecord | null {
+  return priceHistory(records, material, unit).find((r) => r.kind === 'paid') ?? null;
 }
 
 /**
@@ -179,6 +219,10 @@ export interface MaterialPrices {
   material: string;
   unit: string;
   latest: PriceRecord;
+  /** The newest price the owner paid (log or purchase): the figure the list shows. Null when only quotes exist. */
+  latestPaid: PriceRecord | null;
+  /** The newest supplier quote, shown apart as «أحدث عرض». Null when none. */
+  latestQuote: PriceRecord | null;
   count: number;
 }
 
@@ -192,7 +236,15 @@ export function latestPrices(records: readonly PriceRecord[]): MaterialPrices[] 
   return [...groups.entries()]
     .map(([key, rows]) => {
       const sorted = [...rows].sort(newestFirst);
-      return { key, material: sorted[0].material, unit: sorted[0].unit, latest: sorted[0], count: rows.length };
+      return {
+        key,
+        material: sorted[0].material,
+        unit: sorted[0].unit,
+        latest: sorted[0],
+        latestPaid: sorted.find((r) => r.kind === 'paid') ?? null,
+        latestQuote: sorted.find((r) => r.kind === 'quote') ?? null,
+        count: rows.length,
+      };
     })
     .sort((a, b) => newestFirst(a.latest, b.latest));
 }

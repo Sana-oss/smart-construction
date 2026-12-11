@@ -28,6 +28,8 @@ export const priceTextAr = {
     openLabel: (material: string, unit: string) => `تاريخ سعر ${material} لكل ${unit}`,
     added: 'حُفظ السعر.',
     deleted: 'حُذف السعر، وبقي أثره في سجل التدقيق.',
+    /** Owner's decision of 11 Dec 2026: the row shows the last PAID price; a newer quote is shown apart. */
+    quoteAside: (price: string, date: string) => `أحدث عرض مورد: ${price} د.ل · ${date}`,
   },
 
   history: {
@@ -37,6 +39,8 @@ export const priceTextAr = {
     /** The card shows what the owner last PAID, like the chart under it (owner's decision of 8 Dec 2026). */
     latest: 'آخر سعر مدفوع',
     latestQuote: 'آخر عرض مورد · لا سعر مدفوع بعد',
+    /** A purchase recorded on a quantity line counts as a paid price (11 Dec 2026); it is changed from its line, not here. */
+    fromPurchase: 'شراء مسجل في بند المواد',
     transport: (amount: string) => `نقل ${amount} د.ل`,
     noForecast: 'هذه أسعار سجلتها أنت فقط؛ لا توقع لما سيأتي.',
     addUpdate: 'إضافة تحديث للسعر',
@@ -440,13 +444,13 @@ export const qtyTextAr = {
   item: {
     subtitle: (phase: string | null) => (phase ? `تفاصيل بند · ${phase}` : 'تفاصيل بند'),
     planned: 'الكمية المطلوبة',
-    purchasedLine: (purchased: string, remaining: string, unit: string) => `المشترى: ${purchased} ${unit} · المتبقي للتوريد: ${remaining} ${unit}`,
+    purchasedLine: (purchased: string, remaining: string, unit: string) => `المشترى: ${purchased} ${unit} · المتبقي للشراء مع الهدر: ${remaining} ${unit}`,
     allowed: 'المسموح مع الهدر',
     allowedNote: (pct: string) => `نسبة هدر ${pct}% من المهندس`,
     noWaste: 'دون نسبة هدر',
     over: (q: string, unit: string) => `اشتُري فوق المسموح بـ ${q} ${unit}. راجع الكمية مع المهندس.`,
     lastPurchase: 'آخر عملية شراء',
-    lastPrice: 'آخر سعر مسجل',
+    lastPrice: 'آخر سعر مدفوع',
     perUnit: (unit: string) => `لكل ${unit}`,
     source: 'المصدر',
     verifiedBy: 'المراجع',

@@ -1,4 +1,3 @@
-import Decimal from 'decimal.js';
 import { lineMarketPrice, type MarketMaterial, type MarketPrice } from './market';
 import { materialKey, quoteStatus, type PriceRecord } from './price';
 import { itemProgress } from './quantities';
@@ -6,7 +5,8 @@ import { itemProgress } from './quantities';
 // What is still to buy, and the last price known for it (FR-DEC-07; slice 3 of docs/forecast_plan.md, owner's decision of
 // 5 Dec 2026: the dollar moves that price to the phase's day, in the decisions module). Pure: no database.
 //
-// Still to buy = the allowed quantity (planned + the owner's waste) − what was bought, never below zero.
+// Still to buy = the allowed quantity (planned + the owner's waste) − what was bought, never below zero: itemProgress's
+// remainingQty, the same figure the materials screens show (owner's decision of 11 Dec 2026).
 // The last known price is the NEWEST of: the line's own purchases, the owner's price log for the same material and unit (an
 // expired quote is never used: FR-DEC-03), and the approved market price when its unit is the line's (the project's city, else
 // general). On the same day: a purchase, then the price log, then the market. Units are never converted.
@@ -48,7 +48,7 @@ export function remainingLines(input: RemainingInput): RemainingLine[] {
   for (const item of input.items) {
     const own = input.purchases.filter((p) => p.itemId === item.id);
     const progress = itemProgress(item.plannedQty, item.wastePct, own.map((p) => p.qty));
-    const left = Decimal.max(progress.allowedQty.minus(progress.purchasedQty), 0);
+    const left = progress.remainingQty; // allowed − bought: the figure the materials screens show
     if (left.lte(0)) continue;
 
     const candidates: { priceLyd: string; date: string; source: PriceSource; at: string }[] = [];

@@ -21,11 +21,14 @@ export function supabaseCashflowStore(supabase: SupabaseClient): CashflowStore {
           .from('obligations')
           .select('id, title, amount_lyd::text, due_on, creditor')
           .eq('project_id', projectId)
+          // A paid obligation is no longer coming, as the daily alert reads it (0059); the screen deletes on payment today.
+          .eq('paid', false)
           .returns<{ id: string; title: string; amount_lyd: string; due_on: string; creditor: string }[]>(),
         supabase
           .from('expected_income')
           .select('id, title, amount_lyd::text, expected_on, source')
           .eq('project_id', projectId)
+          .eq('received', false)
           .returns<{ id: string; title: string; amount_lyd: string; expected_on: string; source: string }[]>(),
       ]);
       if (ob.error || inc.error) throw new Error(`movements unavailable: ${(ob.error ?? inc.error)!.message}`);
