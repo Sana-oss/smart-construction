@@ -36,11 +36,11 @@ test.describe.serial('foreign currency (3.18)', () => {
     await page.getByText('دُفع بعملة أخرى').click();
 
     // Another currency starts empty: the owner types it.
-    await page.getByLabel('العملة').selectOption({ label: 'يورو (EUR)' });
+    await page.getByLabel('العملة', { exact: true }).selectOption({ label: 'يورو (EUR)' });
     await expect(page.getByLabel(/سعر الصرف/)).toHaveValue('');
 
     // The dollar starts at the market rate, with its source; the owner changes it to what they paid.
-    await page.getByLabel('العملة').selectOption({ label: 'دولار أمريكي (USD)' });
+    await page.getByLabel('العملة', { exact: true }).selectOption({ label: 'دولار أمريكي (USD)' });
     await expect(page.getByLabel(/سعر الصرف/)).toHaveValue(marketRate);
     await expect(page.locator('#rate-hint')).toContainText('السوق الموازي');
     await expect(page.locator('#rate-hint')).toContainText('fulus.ly');
